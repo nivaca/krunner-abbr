@@ -68,6 +68,18 @@ def make_tarball(ver: str, dest: Path) -> Path:
     return tarball
 
 
+def keep_in_dist(made: Path, pattern: str, root: Path = HERE) -> Path:
+    """Copy MADE to dist/, deleting the older files of PATTERN there."""
+    # dist/ guarda solo lo más reciente de cada clase: el .rpm, el .tar.gz y el .zip.
+    dist = root / "dist"
+    dist.mkdir(exist_ok=True)
+    for old in dist.glob(pattern):
+        if old.name != made.name:
+            old.unlink()
+    shutil.copy2(made, dist / made.name)
+    return dist / made.name
+
+
 def make_spec(ver: str, release: str, dest: Path) -> Path:
     date = datetime.now().strftime("%a %b %d %Y")
     changelog = f"* {date} {git_identity()} - {ver}-{release}\n- Build from the git working tree"
@@ -121,7 +133,10 @@ def main() -> None:
         run(["copr-cli", "build", args.copr, str(srpm)])
 
     # The newest binary RPM goes to dist/ too, in place of the older ones (the packages
-    # stay in build/rpm/ as well).
+    # stay in build/rpm/ as well), and so does the source tarball: dist/ keeps the newest
+    # .rpm, .tar.gz and .zip (build_zip.py copies the zip).
+    if not only_source:
+        print("Copied to dist/:", keep_in_dist(tarball, f"{NAME}-*.tar.gz").name)
     binary = sorted(r for r in out.glob("*.rpm") if not r.name.endswith(".src.rpm"))
     if binary:
         dist = HERE / "dist"

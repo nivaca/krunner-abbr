@@ -9,13 +9,14 @@
 The files are the same as for the RPM (see build_rpm.py): the git working tree, also
 the files not committed yet, but not the ignored ones. They go in a krunner-abbr-VERSION/
 folder inside the zip, and keep their permissions, so ./install.sh still runs after unzip.
+The zip of the default place is copied to dist/ too, in place of the older ones.
 """
 
 import argparse
 import zipfile
 from pathlib import Path
 
-from build_rpm import BUILD, HERE, NAME, source_files, version
+from build_rpm import BUILD, HERE, NAME, keep_in_dist, source_files, version
 
 
 def make_zip(ver: str, dest: Path) -> int:
@@ -41,6 +42,9 @@ def main() -> None:
     dest = (args.output or BUILD / f"{NAME}-{ver}.zip").expanduser().resolve()
     count = make_zip(ver, dest)
     print(f"{NAME} {ver}: {count} files in {dest}")
+    # Con -o el zip va adonde se pidió y no se copia a dist/.
+    if args.output is None:
+        print("Copied to dist/:", keep_in_dist(dest, f"{NAME}-*.zip").name)
 
 
 if __name__ == "__main__":
