@@ -71,7 +71,7 @@ Optional things, only for some functions:
 
 | What | For what |
 |---|---|
-| PyQt6 (`python3-pyqt6`) or PySide6 (`python3-pyside6`) | The settings dialog, the window without KRunner, and the form that shows all the questions of an abbreviation in one window. Without them, the questions come one by one with `kdialog`. PyQt6 is tried first. PySide6 is tried in a separate process, because it crashes when its `shiboken6` is of another version (for example one installed with pip in `~/.local` over the one of Fedora). With the variable `PY_ABBR_QT=pyside6` you can choose PySide6. |
+| PyQt6 (`python3-pyqt6`) or PySide6 (`python3-pyside6`) | The settings dialog, the window without KRunner, and the form that shows all the questions of an abbreviation in one window. Without them, the questions come one by one with `kdialog`. PyQt6 is tried first. PySide6 is tried in a separate process, because it crashes when its `shiboken6` is of another version (for example one installed with pip in `~/.local` over the one of Fedora). With the variable `PY_ABBR_QT=pyside6` you can choose PySide6 (and `PY_ABBR_QT=none` works as if there were no Qt). |
 | `kdialog` | Questions when there is no Qt for Python. |
 | `ydotool` (with its service) | Pasting, only if the Plasma portal does not work (see below). |
 | `wl-clipboard` | Formatted text (HTML) on the clipboard, and `{selection}`. |
@@ -123,12 +123,20 @@ again on the next query:
 
 ## Fedora package
 
+The easiest is [Copr](https://copr.fedorainfracloud.org/coprs/nivaca/py-abbr/), for
+Fedora 44, 45 and Rawhide; `dnf` updates it then with the rest of the system:
+
+    sudo dnf copr enable nivaca/py-abbr
+    sudo dnf install py-abbr
+
+If you had krunner-abbr, this package replaces it. You can also make the RPM yourself:
+
 It is possible to make an RPM, for installing it like any other program:
 
     sudo dnf install rpm-build rpm-sign
     ./build_rpm.py
     sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
-    sudo dnf install build/rpm/py-abbr-4.0.0-1.fc45.noarch.rpm
+    sudo dnf install build/rpm/py-abbr-4.0.1-1.fc45.noarch.rpm
 
 The script takes the version from `__version__` in `py_abbr.py` and the files of the
 git folder (also the ones not committed yet), and leaves the packages in `build/rpm/`.
@@ -141,9 +149,9 @@ Other options:
 - `./build_rpm.py --release 2` for a second package of the same version.
 - `./build_rpm.py --mock fedora-44-x86_64` builds it again in a clean system with `mock`,
   the best test that no dependency is missing.
-- `./build_rpm.py --copr nivaca/py-abbr` sends it to [Copr](https://copr.fedorainfracloud.org),
-  after you created the project there and configured `copr-cli`. Then other people install
-  it with `sudo dnf copr enable nivaca/py-abbr` and `sudo dnf install py-abbr`.
+- `./build_rpm.py --copr nivaca/py-abbr` sends the source package to Copr, which builds
+  it for each Fedora of the project (this needs `copr-cli` and its token in
+  `~/.config/copr`). `tools/release.py --publish` does it by itself after each release.
 
 The package does not need Plasma, so it can be installed also in GNOME and other desktops
 for the window; there the files for KRunner are simply not used. It recommends
@@ -166,8 +174,8 @@ Each release on GitHub and Codeberg has the RPM, a ZIP of the program (unzip it 
 
 The packages of a release are made with `tools/release.py`: it runs the tests, builds the
 signed RPM, the ZIP and the source, signs them and checks every signature, and keeps the
-newest ones in `dist/`. With `--publish` it also makes the signed tag and the releases on
-GitHub and Codeberg. `--dry-run` shows the steps first.
+newest ones in `dist/`. With `--publish` it also makes the signed tag, the releases on
+GitHub and Codeberg, and the build on Copr. `--dry-run` shows the steps first.
 
 Note: use the package **or** `install.sh`, not both. If both are installed, the copy of
 `install.sh` in your home folder wins; run `./uninstall.sh` before installing the RPM.

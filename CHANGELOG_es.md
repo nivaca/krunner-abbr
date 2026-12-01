@@ -5,6 +5,17 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.0.1 — 2026-12-01
+
+- **En Copr.** `sudo dnf copr enable nivaca/py-abbr` y `sudo dnf install
+  py-abbr` lo instalan en Fedora 44, 45 y Rawhide. `tools/release.py
+  --publish` manda allí cada versión (`--no-copr` para no hacerlo).
+- Las pruebas de la ventana no se podían cargar donde no hay Qt (como en
+  las compilaciones de Copr), en lugar de saltarse.
+- `install.sh` y `uninstall.sh` detienen el runner y la ventana sin
+  importar desde qué carpeta se iniciaron: un runner iniciado por un
+  enlace a la carpeta (como `~/dev`) seguía con el código viejo.
+
 ## 4.0.0 — 2026-12-01
 
 - **Un nombre nuevo: py-abbr.** Ya no es solo un complemento de KRunner,

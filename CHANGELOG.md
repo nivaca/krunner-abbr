@@ -4,6 +4,18 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.0.1 — 2026-12-01
+
+- **On Copr.** `sudo dnf copr enable nivaca/py-abbr` and `sudo dnf
+  install py-abbr` install it on Fedora 44, 45 and Rawhide.
+  `tools/release.py --publish` sends each release there (`--no-copr` to
+  skip it).
+- The tests of the window failed to load where there is no Qt (as in the
+  builds of Copr), instead of being skipped.
+- `install.sh` and `uninstall.sh` stop the runner and the window whatever
+  folder they were started from: a runner started through a link to the
+  folder (like `~/dev`) kept running the old code.
+
 ## 4.0.0 — 2026-12-01
 
 - **A new name: py-abbr.** It is no longer only a KRunner plugin, so

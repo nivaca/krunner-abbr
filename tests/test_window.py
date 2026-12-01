@@ -39,7 +39,10 @@ class Window(unittest.TestCase):
         self.window.refresh()
         return [r.id.split("\x1f")[0] for r in self.window.results]
 
-    def key(self, key, modifiers=Qt.KeyboardModifier.NoModifier):
+    def key(self, key, modifiers=None):
+        # (sin Qt.… como valor por omisión: se evalúa aunque falte Qt y se salten las pruebas)
+        if modifiers is None:
+            modifiers = Qt.KeyboardModifier.NoModifier
         self.window.eventFilter(self.window.line,
                                 QKeyEvent(QEvent.Type.KeyPress, key, modifiers))
 

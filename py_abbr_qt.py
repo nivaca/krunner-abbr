@@ -10,7 +10,8 @@ en otro proceso, y PyQt6, que no tiene ese problema, va primero. Los demás mód
 
 El código usa siempre los nombres completos de las enumeraciones (Qt.AlignmentFlag.AlignLeft,
 no Qt.AlignLeft), los únicos que PyQt6 acepta. La variable de entorno PY_ABBR_QT=pyside6
-o =pyqt6 fija una de las dos.
+o =pyqt6 fija una de las dos, y =none hace como si no hubiera ninguna (para probar lo que
+pasa sin Qt, como en las compilaciones de Copr).
 """
 
 import importlib
@@ -34,6 +35,8 @@ def works(name: str) -> bool:
 def choose() -> str:
     # KRUNNER_ABBR_QT: su nombre hasta la 3.0.0
     wanted = (os.environ.get("PY_ABBR_QT") or os.environ.get("KRUNNER_ABBR_QT", "")).lower()
+    if wanted == "none":
+        raise ImportError("no Qt binding: PY_ABBR_QT=none")
     order = [b for b in BINDINGS if b.lower() == wanted] or list(BINDINGS)
     for name in order:
         # la primera se importa sin probar: PyQt6 no aborta, solo da ImportError

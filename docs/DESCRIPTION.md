@@ -183,7 +183,12 @@ the tests, builds the RPM, the ZIP and the source, signs each of them
 with a detached signature, writes `SHA256SUMS` and signs it, and checks
 every signature with only the published key.  With `--publish` it also
 makes the signed tag and the releases on GitHub and on Codeberg (there
-through its API).
+through its API).  Since 4.0.1 it also sends the source package to Copr,
+which builds it for Fedora 44, 45 and Rawhide, so the program installs
+and updates with `dnf`.  The first build there failed and taught me
+something: Copr has no Qt, and one test of the window used a Qt name in
+a default argument, which Python reads even when the test is skipped.
+Now the tests also run, before each release, with Qt blocked.
 
 The RPM required Plasma until then.  Now that the window works on other
 desktops, this was the only thing that stopped installing it on GNOME,

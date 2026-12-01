@@ -4,7 +4,7 @@
 """Hace los paquetes de una versión de py-abbr, firmados, y si se pide los publica.
 
     python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
-                             [--no-tests] [--dry-run] [--yes]
+                             [--no-tests] [--no-copr] [--dry-run] [--yes]
 
 Sin --publish solo construye y firma, en este orden:
 
@@ -27,13 +27,16 @@ Con --publish, después (nunca con --working-tree):
 8. hace la versión en GitHub (gh) y en Codeberg (por su API, tools/codeberg.py), o
    reemplaza sus archivos si ya existe; las notas son la sección de la versión en
    CHANGELOG.md, o --notes-file;
-9. borra build/release/: las forjas ya tienen esos archivos.
+9. borra build/release/: las forjas ya tienen esos archivos;
+10. manda el RPM de código a Copr (proyecto nivaca/py-abbr), que lo compila para cada
+    Fedora del proyecto y espera el resultado; salvo con --no-copr.
 
 Antes de hacer nada muestra las órdenes y pregunta; --yes no pregunta y --dry-run solo
 las muestra.
 """
 
 import argparse
+import os
 import re
 import shlex
 import shutil
@@ -53,6 +56,7 @@ import build_zip  # noqa: E402
 NAME = build_rpm.NAME
 RELEASE = ROOT / "build" / "release"
 GITHUB = "nivaca/py-abbr"
+COPR = "nivaca/py-abbr"
 
 
 def sh(*cmd: str, check: bool = True, capture: bool = False) -> subprocess.CompletedProcess:
@@ -90,6 +94,8 @@ class Release:
                 sys.exit(f"{tool} is missing: sudo dnf install {package}")
         if self.args.publish and not shutil.which("gh"):
             sys.exit("gh is missing: sudo dnf install gh")
+        if self.args.publish and not self.args.no_copr and not shutil.which("copr-cli"):
+            sys.exit("copr-cli is missing: sudo dnf install copr-cli (or use --no-copr)")
         self.fingerprint = build_rpm.signing_fingerprint(build_rpm.SIGNING_KEY)
         if self.args.working_tree:
             if self.args.publish:
@@ -115,6 +121,8 @@ class Release:
         if not self.args.no_tests:
             self.step("Run the tests, in parallel",
                       lambda: sh(sys.executable, "tools/test.py"))
+            # otra vez sin Qt, como en Copr: las pruebas de las ventanas deben saltarse
+            self.step("Run them again without Qt (as on Copr)", self.tests_without_qt)
         self.step("Build, sign and check the RPM",
                   lambda: sh(sys.executable, "build_rpm.py"))
         self.step(f"Gather the RPM, the ZIP and the source in {RELEASE.relative_to(ROOT)}/",
@@ -122,6 +130,11 @@ class Release:
         self.step("Sign them, with SHA256SUMS, and check each signature with the public key",
                   self.sign)
         self.step("Keep the newest RPM, ZIP and .tar.gz in dist/", self.keep)
+
+    def tests_without_qt(self) -> None:
+        print("+ PY_ABBR_QT=none tools/test.py", flush=True)
+        subprocess.run([sys.executable, "tools/test.py"], cwd=ROOT, check=True,
+                       env={**os.environ, "PY_ABBR_QT": "none"})
 
     def gather(self) -> None:
         shutil.rmtree(RELEASE, ignore_errors=True)
@@ -166,6 +179,11 @@ class Release:
         self.step("Codeberg: make the release, or replace its files (its API)", self.codeberg)
         self.step(f"Delete {RELEASE.relative_to(ROOT)}/ (the forges have it)",
                   lambda: shutil.rmtree(RELEASE))
+        if not self.args.no_copr:
+            # Copr compila el RPM de código para cada Fedora del proyecto y lo firma con
+            # su propia clave; copr-cli espera hasta que termina
+            self.step(f"Copr: build the source RPM for every Fedora of {COPR}",
+                      lambda: sh(sys.executable, "build_rpm.py", "--copr", COPR))
 
     def notes(self) -> Path:
         path = RELEASE / "NOTES.md"
@@ -241,6 +259,8 @@ def main(argv=None) -> int:
     ap.add_argument("--notes-file", metavar="FILE",
                     help="release notes (default: the version's section of CHANGELOG.md)")
     ap.add_argument("--no-tests", action="store_true", help="don't run the tests")
+    ap.add_argument("--no-copr", action="store_true",
+                    help="with --publish: don't send the build to Copr")
     ap.add_argument("-n", "--dry-run", action="store_true", help="only show the steps")
     ap.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
     return Release(ap.parse_args(argv)).run()
