@@ -49,6 +49,8 @@ Las versiones publicadas están en
 - **Un proyecto de uv**: `pyproject.toml` y `uv.lock`, para correr el
   programa y sus pruebas desde la carpeta con `uv sync` y `uv run` (véase
   el README). No es un paquete de Python; el RPM y el ZIP siguen igual.
+  `tools/release.py` corre también las pruebas en su entorno, después de
+  revisar que `uv.lock` siga al día (`--no-uv` lo salta).
 - `docs/THIRD-PARTY.md` y `docs/TERCEROS_es.md`: el software que usa
   py-abbr y los colores tomados de Breeze, Nord y Solarized, con sus
   autores y licencias.

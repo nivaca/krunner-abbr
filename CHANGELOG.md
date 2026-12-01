@@ -47,6 +47,8 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
 - **A uv project**: `pyproject.toml` and `uv.lock`, to run the program and
   its tests from the folder with `uv sync` and `uv run` (see the README).
   It is not a Python package; the RPM and the ZIP stay as they are.
+  `tools/release.py` runs the tests in its environment too, after
+  checking that `uv.lock` still matches (`--no-uv` skips it).
 - `docs/THIRD-PARTY.md` and `docs/TERCEROS_es.md`: the software that
   py-abbr uses and the colors taken from Breeze, Nord and Solarized, with
   their authors and licences.

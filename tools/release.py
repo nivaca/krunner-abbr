@@ -4,7 +4,7 @@
 """Hace los paquetes de una versión de py-abbr, firmados, y si se pide los publica.
 
     python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
-                             [--no-tests] [--no-copr] [--dry-run] [--yes]
+                             [--no-tests] [--no-uv] [--no-copr] [--dry-run] [--yes]
 
 Sin --publish solo construye y firma, en este orden:
 
@@ -12,7 +12,10 @@ Sin --publish solo construye y firma, en este orden:
    build_rpm.py) y, salvo con --working-tree, que el repositorio esté en main y sin nada
    por confirmar (así los paquetes son los de HEAD);
 2. corre las pruebas, cada archivo en un proceso propio, a la vez (tools/test.py; salvo
-   con --no-tests);
+   con --no-tests): con el Python del sistema, otra vez sin Qt (como en Copr), y otra en
+   el entorno de uv (uv sync --locked, que también revisa que uv.lock siga a
+   pyproject.toml; salvo con --no-uv, porque compilar dbus-python y PyGObject necesita
+   los paquetes -devel que dice el README);
 3. hace el RPM firmado y comprobado (build_rpm.py), el ZIP y el código fuente (.tar.gz),
    y los reúne en build/release/ con la clave pública;
 4. los firma (tools/sign_release.py: ARCHIVO.asc, SHA256SUMS y SHA256SUMS.asc) y
@@ -95,6 +98,9 @@ class Release:
                 sys.exit(f"{tool} is missing: sudo dnf install {package}")
         if self.args.publish and not shutil.which("gh"):
             sys.exit("gh is missing: sudo dnf install gh")
+        if not self.args.no_tests and not self.args.no_uv and not shutil.which("uv"):
+            sys.exit("uv is missing: install it, or use --no-uv to skip the tests in its "
+                     "environment")
         if self.args.publish and not self.args.no_copr and not shutil.which("copr-cli"):
             sys.exit("copr-cli is missing: sudo dnf install copr-cli (or use --no-copr)")
         self.fingerprint = build_rpm.signing_fingerprint(build_rpm.SIGNING_KEY)
@@ -125,6 +131,9 @@ class Release:
                       lambda: sh(sys.executable, "tools/test.py"))
             # otra vez sin Qt, como en Copr: las pruebas de las ventanas deben saltarse
             self.step("Run them again without Qt (as on Copr)", self.tests_without_qt)
+            if not self.args.no_uv:
+                # el entorno del proyecto de uv: sus versiones, de uv.lock
+                self.step("Run them again in the uv environment (uv.lock)", self.tests_in_uv)
         self.step("Build, sign and check the RPM",
                   lambda: sh(sys.executable, "build_rpm.py"))
         self.step(f"Gather the RPM, the ZIP and the source in {RELEASE.relative_to(ROOT)}/",
@@ -132,6 +141,11 @@ class Release:
         self.step("Sign them, with SHA256SUMS, and check each signature with the public key",
                   self.sign)
         self.step("Keep the newest RPM, ZIP and .tar.gz in dist/", self.keep)
+
+    def tests_in_uv(self) -> None:
+        # --locked: falla si uv.lock ya no corresponde a pyproject.toml
+        sh("uv", "sync", "--locked")
+        sh("uv", "run", "--locked", "tools/test.py")
 
     def tests_without_qt(self) -> None:
         print("+ PY_ABBR_QT=none tools/test.py", flush=True)
@@ -262,6 +276,9 @@ def main(argv=None) -> int:
     ap.add_argument("--notes-file", metavar="FILE",
                     help="release notes (default: the version's section of CHANGELOG.md)")
     ap.add_argument("--no-tests", action="store_true", help="don't run the tests")
+    ap.add_argument("--no-uv", action="store_true",
+                    help="don't run the tests in the uv environment (it needs the -devel "
+                         "packages of D-Bus, GObject Introspection and cairo)")
     ap.add_argument("--no-copr", action="store_true",
                     help="with --publish: don't send the build to Copr")
     ap.add_argument("-n", "--dry-run", action="store_true", help="only show the steps")

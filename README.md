@@ -173,7 +173,9 @@ Each release on GitHub and Codeberg has the RPM, a ZIP of the program (unzip it 
     gpg --verify SHA256SUMS.asc SHA256SUMS
     sha256sum --check --ignore-missing SHA256SUMS
 
-The packages of a release are made with `tools/release.py`: it runs the tests, builds the
+The packages of a release are made with `tools/release.py`: it runs the tests (with the
+Python of the system, without Qt as on Copr, and in the uv environment of `uv.lock`; this
+last one needs the `-devel` packages of the uv section, or `--no-uv`), builds the
 signed RPM, the ZIP and the source, signs them and checks every signature, and keeps the
 newest ones in `dist/`. With `--publish` it also publishes it, always in this order: the build on Copr first
 (if it fails, nothing else is published), then the signed tag and the releases on GitHub
