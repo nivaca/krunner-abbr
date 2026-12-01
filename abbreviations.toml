@@ -104,7 +104,17 @@ min_prefix_chars = 2   # also suggest abbreviations starting with what you typed
 cmd_timeout = 2.0      # seconds allowed for {cmd:...} placeholders
 notify = true          # notification after every copy (run-on-Enter results and errors always notify)
 rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/krunner-abbr)
-disabled_groups = []   # groups not offered in KRunner, e.g. ["LaTeX"]
+disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]
+
+[window]               # only for the window without KRunner (krunner_abbr_app.py)
+font = ""              # a font family, e.g. "Noto Serif"; "" = the font of the system
+font_size = 0          # points; 0 = the size of the system
+color_scheme = "system"  # "system", "light" or "dark"
+width = 680            # pixels, 400 to 1600
+rows = 8               # results seen without scrolling, 3 to 20
+preview = true         # the whole result under the list
+hide_on_blur = true    # close the window when another window gets the focus
+tray_icon = true       # the icon in the system tray
 
 [abbr]
 # --- dates & times

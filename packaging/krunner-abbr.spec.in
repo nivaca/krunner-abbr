@@ -2,19 +2,25 @@
 Name:           krunner-abbr
 Version:        @VERSION@
 Release:        @RELEASE@%{?dist}
-Summary:        KRunner plugin for expanding abbreviations
+Summary:        Abbreviation expander for KRunner and other Linux desktops
 License:        GPL-3.0-or-later
 URL:            https://github.com/nivaca/krunner-abbr
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
+# para las pruebas de %check
+BuildRequires:  python3 >= 3.14
+BuildRequires:  python3-dbus
+BuildRequires:  python3-gobject
 
 Requires:       python3 >= 3.14
 Requires:       python3-dbus
 Requires:       python3-gobject
-Requires:       plasma-workspace
-Recommends:     python3-pyside6
+Requires:       hicolor-icon-theme
+# Plasma is not required: without KRunner the plugin files are only unused, and
+# the window ("krunner-abbr app") works on any desktop. KDE extras only with Plasma.
+Recommends:     (python3-pyqt6 or python3-pyside6)
 Recommends:     wl-clipboard
-Recommends:     kdialog
+Recommends:     (kdialog if plasma-workspace)
 Recommends:     python3-pyyaml
 Suggests:       ydotool
 
@@ -22,13 +28,18 @@ Suggests:       ydotool
 Type a keyword and an abbreviation in KRunner and get the expansion on the
 clipboard, or pasted in the window you were using: dates in any format and
 language, clipboard transformations, small forms, links that open in the
-browser, Latin and Spanish helpers, and more.
+browser, Latin and Spanish helpers, and more. The same abbreviations work
+without KRunner too, in a small window of their own ("krunner-abbr app").
 
 %prep
 %autosetup
 
 %build
 # nothing to build: plain Python
+
+%check
+# every test file in a process of its own, all at once (the Qt ones skip without Qt)
+python3 tools/test.py
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}
@@ -39,14 +50,23 @@ install -Dm 644 packaging/krunner-abbr.desktop \
 sed -i 's/__VERSION__/%{version}/' %{buildroot}%{_datadir}/krunner/dbusplugins/krunner-abbr.desktop
 install -Dm 644 packaging/io.github.nivaca.AbbrKRunner.service \
     %{buildroot}%{_datadir}/dbus-1/services/io.github.nivaca.AbbrKRunner.service
+install -Dm 644 packaging/io.github.nivaca.AbbrApp.desktop \
+    %{buildroot}%{_datadir}/applications/io.github.nivaca.AbbrApp.desktop
+install -Dm 644 packaging/io.github.nivaca.AbbrApp.svg \
+    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg
 
 %files
 %license LICENSE
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
+# sin Plasma nadie más crea estas carpetas
+%dir %{_datadir}/krunner
+%dir %{_datadir}/krunner/dbusplugins
 %{_datadir}/krunner/dbusplugins/krunner-abbr.desktop
 %{_datadir}/dbus-1/services/io.github.nivaca.AbbrKRunner.service
+%{_datadir}/applications/io.github.nivaca.AbbrApp.desktop
+%{_datadir}/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg
 
 %changelog
 @CHANGELOG@

@@ -17,7 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
-import krunner_abbr as k
+from krunner_abbr_config import Config, CONFIG_FILE, toml_key, toml_str
 
 
 class Skip(Exception):
@@ -146,8 +146,8 @@ def convert(match: dict) -> tuple[str, dict]:
 def to_toml(abbrs: dict[str, dict]) -> str:
     out = []
     for key, abbr in abbrs.items():
-        out += ["", f"[abbr.{k.toml_key(key)}]"]
-        out += [f"{name} = {k.toml_str(value)}" for name, value in abbr.items()]
+        out += ["", f"[abbr.{toml_key(key)}]"]
+        out += [f"{name} = {toml_str(value)}" for name, value in abbr.items()]
     return "\n".join(out) + "\n"
 
 
@@ -173,7 +173,7 @@ def import_espanso(path: Path, existing: set[str]) -> tuple[dict[str, dict], lis
 
 
 def main(path: str, write: bool) -> None:
-    cfg = k.Config(k.CONFIG_FILE)
+    cfg = Config(CONFIG_FILE)
     cfg.reload_if_changed()
     try:
         abbrs, notes = import_espanso(Path(path), set(cfg.abbrs))
@@ -189,8 +189,8 @@ def main(path: str, write: bool) -> None:
         return
     if not abbrs:
         sys.exit("nothing to import")
-    shutil.copy2(k.CONFIG_FILE, k.CONFIG_FILE.with_name(k.CONFIG_FILE.name + ".bak"))
-    with k.CONFIG_FILE.open("a") as f:
+    shutil.copy2(CONFIG_FILE, CONFIG_FILE.with_name(CONFIG_FILE.name + ".bak"))
+    with CONFIG_FILE.open("a") as f:
         f.write(f"\n# imported from espanso: {Path(path).name}{toml}")
-    print(f"added {len(abbrs)} abbreviations to {k.CONFIG_FILE} "
-          f"(previous version: {k.CONFIG_FILE.name}.bak)", file=sys.stderr)
+    print(f"added {len(abbrs)} abbreviations to {CONFIG_FILE} "
+          f"(previous version: {CONFIG_FILE.name}.bak)", file=sys.stderr)

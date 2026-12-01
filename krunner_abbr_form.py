@@ -13,26 +13,26 @@ one kdialog per prompt). The settings dialog calls run_form directly.
 import json
 import sys
 
-import krunner_abbr as k
+from krunner_abbr_template import YES, choices
 
 
 def run_form(prompts: list, title: str = "Abbreviations", parent=None) -> list[str] | None:
     """Show the form; the answers in prompt order, or None if cancelled."""
-    from PySide6.QtCore import QDate, Qt
-    from PySide6.QtWidgets import (
+    from krunner_abbr_qt.QtCore import QDate, Qt
+    from krunner_abbr_qt.QtWidgets import (
         QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
         QPlainTextEdit,
     )
 
     dlg = QDialog(parent)
     dlg.setWindowTitle(title)
-    dlg.setWindowFlag(Qt.WindowStaysOnTopHint)
+    dlg.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
     dlg.setMinimumWidth(420)
     form = QFormLayout(dlg)
     getters = []
     for name, label, default in prompts:
         if name == "opt":
-            w = QCheckBox(label, checked=default.strip().lower() in k.YES)
+            w = QCheckBox(label, checked=default.strip().lower() in YES)
             form.addRow("", w)
             getters.append(lambda w=w: "1" if w.isChecked() else "")
             continue
@@ -43,7 +43,7 @@ def run_form(prompts: list, title: str = "Abbreviations", parent=None) -> list[s
             getters.append(lambda w=w: w.date().toString("yyyy-MM-dd"))
         elif name == "choose":
             w = QComboBox()
-            w.addItems(k.choices(default))
+            w.addItems(choices(default))
             getters.append(w.currentText)
         elif name == "asktext":
             w = QPlainTextEdit(default)
@@ -53,20 +53,20 @@ def run_form(prompts: list, title: str = "Abbreviations", parent=None) -> list[s
             w = QLineEdit(default)
             getters.append(w.text)
         form.addRow(f"{label}:", w)
-    buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
     buttons.accepted.connect(dlg.accept)
     buttons.rejected.connect(dlg.reject)
     form.addRow(buttons)
     dlg.activateWindow()
-    if dlg.exec() != QDialog.Accepted:
+    if dlg.exec() != QDialog.DialogCode.Accepted:
         return None
     return [get() for get in getters]
 
 
 def main() -> None:
     try:
-        from PySide6.QtWidgets import QApplication
-    except ImportError as e:
+        from krunner_abbr_qt.QtWidgets import QApplication
+    except ImportError as e:  # ni PyQt6 ni PySide6: el runner pregunta con kdialog
         print(e, file=sys.stderr)
         sys.exit(2)
     try:

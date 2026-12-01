@@ -4,8 +4,51 @@ Los cambios notables de krunner-abbr. Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/krunner-abbr/releases) y
 [Codeberg](https://codeberg.org/nivaca/krunner-abbr/releases).
 
-## Sin publicar
+## 3.0.0 — 2026-12-01
 
+- **Una ventana sin KRunner.** `krunner_abbr_app.py` (`krunner-abbr app`
+  con el RPM) es una ventanita de búsqueda con las mismas abreviaturas,
+  filtros y configuración, para Plasma y para otros escritorios. Un atajo
+  global con esa orden la muestra o la esconde; queda en segundo plano,
+  con un icono en la bandeja donde la hay. Mayús+Enter pega. Usa PyQt6, o
+  PySide6 cuando este funciona.
+- Los resultados y lo que hace Enter están ahora en un solo módulo,
+  `krunner_abbr_engine.py`, que usan KRunner y la ventana. El runner de
+  KRunner funciona como antes.
+- Fuera de KWin, la ventana donde se pega se averigua con `xprop` en X11.
+- La ventana es solo la línea de búsqueda mientras no se escribe nada,
+  como en KRunner; los resultados y la vista previa se abren debajo al
+  escribir.
+- El icono de la bandeja es propio del programa: una tecla con «ab» y
+  tres puntos, dibujada con el color del texto del tema. El icono de
+  portapapeles de antes lo hacía parecer un gestor del portapapeles. La
+  entrada del menú de aplicaciones usa la misma tecla, como icono propio
+  (`io.github.nivaca.AbbrApp.svg`), blanca con letras oscuras.
+- El diálogo de configuración tiene una pestaña Window, con las opciones de
+  la ventana en una tabla nueva `[window]` del archivo: fuente y tamaño,
+  colores (como el sistema, claros u oscuros), ancho, número de
+  resultados visibles, la vista previa, cerrarse al perder el foco, el
+  icono de la bandeja y arrancar con la sesión (escondida en la bandeja).
+  La ventana sigue los cambios al instante. Las explicaciones de la
+  pestaña General dicen qué opciones son solo para KRunner.
+- El RPM ya no exige Plasma (`plasma-workspace`), así que se puede
+  instalar en GNOME y otros escritorios para usar la ventana. Recomienda
+  PyQt6 o PySide6, y `kdialog` solo cuando Plasma está.
+- El diálogo de configuración y el formulario usan PyQt6 o PySide6, el
+  que funcione (primero PyQt6). PySide6 se cae cuando su `shiboken6` es de
+  otra versión (una copia de pip en `~/.local` encima de la de Fedora), y
+  entonces el diálogo no se abría.
+- Más rápido: el portapapeles se lee una vez por consulta, no una vez por
+  cada abreviatura que lo usa (la lista completa tarda 5 ms en vez de 14);
+  el atajo de la ventana responde en unos 35 ms, porque la orden solo carga
+  D-Bus cuando la ventana ya está abierta.
+- El código está reorganizado: cada módulo importa lo que necesita, sin la
+  vieja fachada de `krunner_abbr.py`, y la ventana tiene su propio módulo.
+- Pruebas: `tools/test.py` las corre todas a la vez (50 pruebas), también
+  en el `%check` del RPM.
+- Versiones firmadas: el RPM siempre se firma y se comprueba, y
+  `tools/release.py` hace el RPM, el ZIP y el código fuente con sus firmas y
+  `SHA256SUMS`. Los metadatos del paquete usan nicolasvaughan@proton.me.
 - `build_rpm.py` copia también el RPM más reciente en `dist/`, en lugar
   de los anteriores que hubiera allí.
 - Los archivos compilados de `__pycache__` ya no están en el repositorio,

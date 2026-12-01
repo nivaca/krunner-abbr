@@ -10,7 +10,9 @@ DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/krunner-abbr"
 
 rm -fv "$DATA/krunner/dbusplugins/krunner-abbr.desktop" \
-       "$DATA/dbus-1/services/$SERVICE.service"
+       "$DATA/dbus-1/services/$SERVICE.service" \
+       "$DATA/applications/io.github.nivaca.AbbrApp.desktop" \
+       "$DATA/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg"
 
 if [[ "${1:-}" == "--purge" ]]; then
     rm -rfv "$CONF"
@@ -19,5 +21,6 @@ else
 fi
 
 pkill -f "$HERE/krunner_abbr.py" || true
+pkill -f "$HERE/krunner_abbr_app.py" || true
 kquitapp6 krunner 2>/dev/null || true
 echo "Uninstalled."

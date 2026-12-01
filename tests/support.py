@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""Lo común de las pruebas: una configuración de prueba y un escritorio de mentira.
+
+Se importa antes que los módulos del programa. Pone XDG_CONFIG_HOME, XDG_STATE_HOME y
+XDG_CACHE_HOME en una carpeta temporal, con una copia de la configuración de ejemplo, así
+que ninguna prueba toca la del usuario. desktop() reemplaza el portapapeles, el pegado y
+las notificaciones en todos los módulos que los importan.
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+WORK = Path(tempfile.mkdtemp(prefix="krunner-abbr-test-"))
+for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
+    os.environ[name] = str(WORK / name.lower())
+(WORK / "xdg_config_home" / "krunner-abbr").mkdir(parents=True)
+CONFIG = WORK / "xdg_config_home" / "krunner-abbr" / "abbreviations.toml"
+shutil.copy(ROOT / "abbreviations.toml", CONFIG)
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.pop("XDG_ACTIVATION_TOKEN", None)
+
+# los módulos que importan algo de krunner_abbr_desktop con "from … import"
+USERS = ("krunner_abbr_desktop", "krunner_abbr_template", "krunner_abbr_match",
+         "krunner_abbr_engine", "krunner_abbr_help", "krunner_abbr_window")
+
+
+class Desktop:
+    """What the program did to the desktop, instead of doing it."""
+
+    def __init__(self, clipboard: str = ""):
+        self.clipboard = clipboard
+        self.history: list[str] = []
+        self.reads = 0
+        self.copied: list[tuple[str, str | None]] = []
+        self.pasted: list[tuple[str, int]] = []
+        self.notes: list[tuple] = []
+        self.opened: list[str] = []
+
+    def get_clipboard(self) -> str:
+        self.reads += 1
+        return self.clipboard
+
+    def get_clipboard_history(self) -> list[str]:
+        return [self.clipboard, *self.history] if self.clipboard else list(self.history)
+
+    def get_clipboard_entry(self, pos: int) -> str:
+        entries = self.get_clipboard_history()
+        return entries[pos - 1] if 0 < pos <= len(entries) else ""
+
+    def set_clipboard(self, text: str, html_text: str | None = None) -> None:
+        self.copied.append((text, html_text))
+
+    def paste_clipboard(self, combo: str = "ctrl+v", back: int = 0) -> None:
+        self.pasted.append((combo, back))
+
+    def notify(self, *args) -> None:
+        self.notes.append(args)
+
+    def open_url(self, target: str) -> None:
+        self.opened.append(target.strip())
+
+
+def desktop(clipboard: str = "") -> Desktop:
+    """Put a new Desktop in every module that uses the real one, and return it."""
+    import importlib
+
+    fake = Desktop(clipboard)
+    for modname in USERS:
+        try:
+            mod = importlib.import_module(modname)
+        except ImportError:  # the window needs Qt
+            continue
+        for name in ("get_clipboard", "get_clipboard_history", "get_clipboard_entry",
+                     "set_clipboard", "paste_clipboard", "notify", "open_url"):
+            if hasattr(mod, name):
+                setattr(mod, name, getattr(fake, name))
+    return fake
+
+
+def has_qt() -> bool:
+    import importlib
+
+    try:
+        importlib.import_module("krunner_abbr_qt")
+        return True
+    except ImportError:
+        return False
+
+
+def config():
+    """A fresh Config of the test configuration, loaded."""
+    from krunner_abbr_config import CONFIG_FILE, Config
+
+    cfg = Config(CONFIG_FILE)
+    cfg.reload_if_changed()
+    return cfg

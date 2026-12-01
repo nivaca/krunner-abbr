@@ -198,7 +198,7 @@ def terminal_prompt(name: str, label: str, default: str) -> str | None:
 
 
 def form_prompt(prompts: list[tuple[str, str, str]], title: str) -> dict | None:
-    """Ask everything in one Qt form; one kdialog per prompt if PySide6 is missing."""
+    """Ask everything in one Qt form; one kdialog per prompt if Qt is missing."""
     try:
         res = subprocess.run([sys.executable, str(FORM_APP), title], input=json.dumps(prompts),
                              capture_output=True, text=True)

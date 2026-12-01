@@ -29,6 +29,51 @@ TERMINAL_PASTE_KEYS = {app: "ctrl+shift+v" for app in (
 )}
 
 
+# la tabla [window]: solo para la ventana sin KRunner
+WINDOW_DEFAULTS = {
+    "font": "",               # family; "" = the font of the system
+    "font_size": 0.0,         # points; 0 = the size of the system
+    "color_scheme": "system",  # "system", "light" or "dark"
+    "width": 680,             # pixels
+    "rows": 8,                # results visible without scrolling
+    "preview": True,          # the whole result under the list
+    "hide_on_blur": True,     # close when another window gets the focus
+    "tray_icon": True,        # the icon in the system tray
+}
+COLOR_SCHEMES = ("system", "light", "dark")
+WIDTH_RANGE = (400, 1600)
+ROWS_RANGE = (3, 20)
+
+
+def window_settings(table: dict, old: dict | None = None) -> dict:
+    """The [window] table with every value checked; wrong ones fall back to the default.
+
+    old is [settings], where tray_icon was before it moved to [window].
+    """
+    out = dict(WINDOW_DEFAULTS)
+    if old and isinstance(old.get("tray_icon"), bool):
+        out["tray_icon"] = old["tray_icon"]
+    for key, default in WINDOW_DEFAULTS.items():
+        value = table.get(key)
+        if value is None:
+            continue
+        # un número donde va un número, etc.; lo demás se ignora
+        if isinstance(default, bool):
+            if isinstance(value, bool):
+                out[key] = value
+        elif isinstance(default, (int, float)):
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                out[key] = type(default)(value)
+        elif isinstance(value, str):
+            out[key] = value.strip()
+    if out["color_scheme"] not in COLOR_SCHEMES:
+        out["color_scheme"] = "system"
+    out["width"] = min(max(out["width"], WIDTH_RANGE[0]), WIDTH_RANGE[1])
+    out["rows"] = min(max(out["rows"], ROWS_RANGE[0]), ROWS_RANGE[1])
+    out["font_size"] = 0.0 if out["font_size"] < 4 else min(out["font_size"], 72.0)
+    return out
+
+
 # ---------------------------------------------------------------- config
 
 
@@ -108,6 +153,7 @@ class Config:
         self.notify = True
         self.paste_keys: dict[str, str] = dict(TERMINAL_PASTE_KEYS)
         self.rank_by_use = True
+        self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
         self.disabled_groups: list[str] = []
         self.abbrs: dict[str, dict] = {}  # by lowercase key; without disabled groups
         self.aliases: dict[str, str] = {}  # lowercase alias -> lowercase key
@@ -116,10 +162,12 @@ class Config:
 
     def reload_if_changed(self) -> None:
         try:
-            mtime = self.path.stat().st_mtime
+            stat = self.path.stat()
         except FileNotFoundError:
             self.abbrs, self.error = {}, f"{self.path} not found"
             return
+        # también el tamaño: dos escrituras en el mismo instante pueden tener la misma hora
+        mtime = (stat.st_mtime_ns, stat.st_size)
         if mtime == self.mtime:
             return
         self.mtime = mtime
@@ -138,6 +186,7 @@ class Config:
         self.paste_keys.update({app.lower(): str(keys).lower()
                                 for app, keys in data.get("paste_keys", {}).items()})
         self.rank_by_use = bool(settings.get("rank_by_use", True))
+        self.window = window_settings(data.get("window", {}), settings)
         self.disabled_groups = [str(g) for g in settings.get("disabled_groups", [])]
         off = {g.lower() for g in self.disabled_groups}
         abbrs, disabled = {}, {}

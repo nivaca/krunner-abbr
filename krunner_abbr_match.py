@@ -228,15 +228,20 @@ def keyword_alone(cfg: Config, query: str) -> bool:
     return bool(cfg.prefix) and strip_trigger(query.strip(), cfg.prefix) == ""
 
 
-def find_matches(cfg: Config, query: str) -> list[tuple[dict, str, int]]:
-    """Return (abbr, arg, category) for every abbreviation matching query."""
+def find_matches(cfg: Config, query: str,
+                 clipboard: str | None = None) -> list[tuple[dict, str, int]]:
+    """Return (abbr, arg, category) for every abbreviation matching query.
+
+    clipboard, if given, is used for `when` instead of reading the clipboard again.
+    """
     query = query.strip()
     if cfg.prefix:
         query = strip_trigger(query, cfg.prefix)
         if query is None:
             return []
         if not query:  # just the keyword: list everything, clipboard suggestions first
-            clipboard = get_clipboard() if any(a.get("when") for a in cfg.abbrs.values()) else ""
+            if clipboard is None:
+                clipboard = get_clipboard() if any(a.get("when") for a in cfg.abbrs.values()) else ""
             return [(abbr, "", HIGH if clipboard_matches(abbr, clipboard) else LOW)
                     for _, abbr in sorted(cfg.abbrs.items())]
     if not query:

@@ -14,17 +14,18 @@ import argparse
 import locale
 import sys
 
-# the façade: the other scripts and the tests use these names as krunner_abbr.X
-from krunner_abbr_config import *  # noqa: F401,F403
-from krunner_abbr_desktop import *  # noqa: F401,F403
-from krunner_abbr_filters import *  # noqa: F401,F403
-from krunner_abbr_match import *  # noqa: F401,F403
-from krunner_abbr_template import *  # noqa: F401,F403
-
 if sys.version_info < (3, 14):
     sys.exit("krunner-abbr needs Python 3.14 or later.")
 
-__version__ = "2.0.1"
+# cada módulo importa lo suyo; este archivo es solo la línea de órdenes
+from krunner_abbr_config import CONFIG_FILE, EXAMPLE_CONFIG, Config  # noqa: E402
+from krunner_abbr_filters import one_line  # noqa: E402
+from krunner_abbr_match import (BUILTINS, HIGHEST, LAZY_TIMEOUT, builtin_matches,  # noqa: E402
+                                find_matches)
+from krunner_abbr_template import (ask_prompts, collect_answers, expand, is_lazy,  # noqa: E402
+                                   needs_input, terminal_prompt)
+
+__version__ = "3.0.0"
 
 SUBTEXT_MAX = 80
 

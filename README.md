@@ -11,6 +11,10 @@ shell commands, conversions of case and of quotes, Latin and Spanish helpers, li
 that open in the browser, and more. Everything is in one text file that you can edit by
 hand or with a settings dialog.
 
+The same abbreviations work also without KRunner, in a small window of their own
+that opens with a shortcut, in Plasma and in other desktops (GNOME and others). See
+[The window without KRunner](#the-window-without-krunner).
+
 I wrote it for my own work (mostly LaTeX, Latin and Spanish texts), so many examples
 come from there, but it is general.
 
@@ -23,6 +27,7 @@ come from there, but it is general.
 - [First steps](#first-steps)
 - [Built-in commands](#built-in-commands)
 - [Copying and pasting](#copying-and-pasting)
+- [The window without KRunner](#the-window-without-krunner)
 - [The configuration file](#the-configuration-file)
 - [Placeholders](#placeholders)
 - [Prompts and the form](#prompts-and-the-form)
@@ -42,8 +47,9 @@ come from there, but it is general.
 
 ## Requirements
 
-- KDE Plasma 6 with KRunner (Wayland or X11). It was developed on Fedora with KWin on
-  Wayland.
+- For the KRunner plugin: KDE Plasma 6 with KRunner (Wayland or X11). It was developed
+  on Fedora with KWin on Wayland. The [window without KRunner](#the-window-without-krunner)
+  works also in other desktops, like GNOME; there Plasma is not needed.
 - Python 3.14 or newer, with `dbus-python` and PyGObject (`python3-dbus` and
   `python3-gobject` on Fedora). Normally they are installed already with Plasma.
 - Klipper (the Plasma clipboard), or else `wl-clipboard` (`wl-copy`, `wl-paste`) or
@@ -53,8 +59,8 @@ Optional things, only for some functions:
 
 | What | For what |
 |---|---|
-| PySide6 (`python3-pyside6`) | The settings dialog, and the form that shows all the questions of an abbreviation in one window. Without it, the questions come one by one with `kdialog`. |
-| `kdialog` | Questions when PySide6 is not there. |
+| PyQt6 (`python3-pyqt6`) or PySide6 (`python3-pyside6`) | The settings dialog, the window without KRunner, and the form that shows all the questions of an abbreviation in one window. Without them, the questions come one by one with `kdialog`. PyQt6 is tried first. PySide6 is tried in a separate process, because it crashes when its `shiboken6` is of another version (for example one installed with pip in `~/.local` over the one of Fedora). With the variable `KRUNNER_ABBR_QT=pyside6` you can choose PySide6. |
+| `kdialog` | Questions when there is no Qt for Python. |
 | `ydotool` (with its service) | Pasting, only if the Plasma portal does not work (see below). |
 | `wl-clipboard` | Formatted text (HTML) on the clipboard, and `{selection}`. |
 | PyYAML (`python3-pyyaml`) | Importing espanso files. |
@@ -107,12 +113,16 @@ again on the next query:
 
 It is possible to make an RPM, for installing it like any other program:
 
-    sudo dnf install rpm-build
+    sudo dnf install rpm-build rpm-sign
     ./build_rpm.py
-    sudo dnf install build/rpm/krunner-abbr-2.0.1-1.fc45.noarch.rpm
+    sudo rpm --import packaging/RPM-GPG-KEY-krunner-abbr
+    sudo dnf install build/rpm/krunner-abbr-3.0.0-1.fc45.noarch.rpm
 
 The script takes the version from `__version__` in `krunner_abbr.py` and the files of the
 git folder (also the ones not committed yet), and leaves the packages in `build/rpm/`.
+The packages are always signed with my key (the public part is
+`packaging/RPM-GPG-KEY-krunner-abbr`), and the script checks each signature as `dnf`
+does, only with this public key. Before building, it runs the tests with `%check`.
 Other options:
 
 - `./build_rpm.py --srpm` makes only the source package.
@@ -123,10 +133,29 @@ Other options:
   after you created the project there and configured `copr-cli`. Then other people install
   it with `sudo dnf copr enable nivaca/krunner-abbr` and `sudo dnf install krunner-abbr`.
 
+The package does not need Plasma, so it can be installed also in GNOME and other desktops
+for the window; there the files for KRunner are simply not used. It recommends
+`kdialog` only when Plasma is installed.
+
 The package puts the program in `/usr/share/krunner-abbr`, and a command
 `krunner-abbr` (`krunner-abbr --list`, `krunner-abbr settings`…). Your configuration is
 created the first time the runner starts, from the example, and only when there is no
 file (or link) yet. The files for the package are in the folder `packaging/`.
+
+### Releases
+
+Each release on GitHub and Codeberg has the RPM, a ZIP of the program (unzip it and run
+`./install.sh`) and the source (`.tar.gz`), each one with its signature (`.asc`), and
+`SHA256SUMS` with its signature too. To check what you downloaded:
+
+    gpg --import RPM-GPG-KEY-krunner-abbr
+    gpg --verify SHA256SUMS.asc SHA256SUMS
+    sha256sum --check --ignore-missing SHA256SUMS
+
+The packages of a release are made with `tools/release.py`: it runs the tests, builds the
+signed RPM, the ZIP and the source, signs them and checks every signature, and keeps the
+newest ones in `dist/`. With `--publish` it also makes the signed tag and the releases on
+GitHub and Codeberg. `--dry-run` shows the steps first.
 
 Note: use the package **or** `install.sh`, not both. If both are installed, the copy of
 `install.sh` in your home folder wins; run `./uninstall.sh` before installing the RPM.
@@ -242,6 +271,70 @@ between the braces, ready to write. The runner does this by pressing the Left ar
 needed number of times. When the text is only copied, `{cursor}` is simply removed.
 
 
+## The window without KRunner
+
+You can use the abbreviations also without KRunner: `krunner_abbr_app.py` is a small
+search window with the same abbreviations, the same filters and the same configuration
+file. It works in Plasma and also in other desktops, for example GNOME. It needs PyQt6
+or PySide6 (see [Requirements](#requirements)).
+
+    ./krunner_abbr_app.py          # from the folder of the program
+    krunner-abbr app               # with the Fedora package
+
+The first time, this starts the program and shows the window. After that, the same
+command shows the window again, or hides it if it is open. So the best is to give the
+command a global shortcut:
+
+- **Plasma:** System Settings → Keyboard → Shortcuts → Add New → Application, and choose
+  "Abbreviations" (after `./install.sh` it is in the menu). Then give it the keys you want.
+- **GNOME:** Settings → Keyboard → Keyboard Shortcuts → Custom Shortcuts, with the
+  command `krunner-abbr app` (or the full path of `krunner_abbr_app.py`).
+
+In the window you do not write the keyword: write `isod`, `sig Ana`, `|upper text`,
+`case text`, `clip word`, `settings` or `help` directly. Like KRunner, the window is only
+the search line while nothing is written, and the results open below it when you start
+to write (to see all the abbreviations, write `list`). Under the list you see the whole
+result before copying it; for the abbreviations that ask something or run on Enter, you
+see the template.
+
+| Key | What it does |
+|---|---|
+| Enter | Copies the result (as in KRunner, `\|paste` at the end pastes it too). |
+| Shift+Enter | Copies and pastes it in the window where you were. |
+| Up, Down, Page Up, Page Down | Move in the list. |
+| Alt+T | Copies the template of the abbreviation, not the result. |
+| Alt+E | Opens the abbreviation in the settings dialog. |
+| Esc | Closes the window. It closes also when you click somewhere else. |
+
+The program stays running in the background, so the window opens fast. If the desktop
+has a system tray, there is an icon with a menu (open, settings, help, the list of
+abbreviations, quit): a small key with "ab" and three dots, in the color of the text of
+your theme. The entry in the application menu has the same key, white with dark letters,
+so it can be seen on light and dark menus. In GNOME the tray needs the AppIndicator extension. Without the icon, close
+the program with `krunner_abbr_app.py --quit`.
+
+The settings dialog has a tab **Window** only for this window. There you choose:
+
+- the font and its size (or the ones of the system),
+- the colors: as the system, light or dark (only the window changes),
+- the width, and how many results are seen without scrolling,
+- if the whole result is shown under the list,
+- if the window closes when you click in another window,
+- the tray icon, and if the window starts with the session (hidden, only in the tray).
+
+The window takes the changes at once when you save; the start with the session works
+from the next login. In the file these options are in the table `[window]` (see
+[The configuration file](#the-configuration-file)).
+
+Pasting works as explained above. Only one thing is different in other desktops: in
+KWin the program asks which window has the focus (for the terminals), and in X11 it
+asks with `xprop`; in GNOME on Wayland nobody can tell this, so it always pastes with
+Ctrl+V. For a terminal there, use Enter and paste yourself.
+
+The window and KRunner can be used at the same time; both read the same file and count
+the uses together.
+
+
 ## The configuration file
 
 Everything is in `~/.config/krunner-abbr/abbreviations.toml`, in [TOML](https://toml.io)
@@ -250,7 +343,7 @@ press in KRunner. You don't need to restart anything. If the file has an error, 
 runner keeps the last good version and the error appears in the settings dialog and in
 the logs.
 
-The file has three parts: `[settings]`, `[abbr]` and, if you need it, `[paste_keys]`.
+The file has these parts: `[settings]`, `[window]` (only for the window without KRunner), `[abbr]` and, if you need it, `[paste_keys]`.
 
 ### `[settings]`
 
@@ -271,7 +364,38 @@ disabled_groups = []
 | `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
-| `disabled_groups` | `[]` | Groups that are not offered in KRunner, for example `["LaTeX"]`. |
+| `disabled_groups` | `[]` | Groups that are not offered in KRunner nor in the window, for example `["LaTeX"]`. |
+
+### `[window]`
+
+Only for the [window without KRunner](#the-window-without-krunner). The settings dialog
+writes them in its tab Window.
+
+```toml
+[window]
+font = ""
+font_size = 0
+color_scheme = "system"
+width = 680
+rows = 8
+preview = true
+hide_on_blur = true
+tray_icon = true
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `font` | `""` | A font family, for example `"Noto Serif"`. Empty is the font of the system. |
+| `font_size` | `0` | The size in points. `0` is the size of the system. The search line is 30% bigger. |
+| `color_scheme` | `"system"` | `"system"`, `"light"` or `"dark"`. It changes only the window. |
+| `width` | `680` | Width of the window in pixels, from 400 to 1600. |
+| `rows` | `8` | How many results are seen without scrolling, from 3 to 20. |
+| `preview` | `true` | The whole result under the list. |
+| `hide_on_blur` | `true` | The window closes when another window gets the focus. |
+| `tray_icon` | `true` | The icon in the system tray. |
+
+A wrong value (a word where a number goes, a width of 5000) is not an error: the window
+uses the nearest good value, or the default.
 
 ### `[abbr]`
 
@@ -381,7 +505,7 @@ the command in a small script and call the script.
 When an abbreviation has one or more prompts (`{ask}`, `{asktext}`, `{choose}`, `{opt}`,
 `{askdate}`), KRunner does not show the result; it shows the description, and the
 questions come when you press Enter. All of them appear together, in one small window
-(this needs PySide6; without it, `kdialog` asks them one after the other). If you
+(this needs PyQt6 or PySide6; without them, `kdialog` asks them one after the other). If you
 cancel, nothing is copied.
 
 The same label is asked only once, also when it is used several times. So
@@ -572,7 +696,7 @@ are also a good documentation of the syntax. Some of them:
 
 ## The settings dialog
 
-`ex settings`, or `./krunner_abbr_settings.py` (needs PySide6).
+`ex settings`, or `./krunner_abbr_settings.py` (needs PyQt6 or PySide6).
 
 - **General:** keyword, suggestions, command timeout, notifications,
   ranking by use, disabled groups.
@@ -633,6 +757,11 @@ as `abbreviations.toml.bak`.
 
 With `--expand`, the prompts are asked in the terminal.
 
+The tests run with `python3 tools/test.py`: every test file in a process of its own, all at
+the same time. They use a copy of the example configuration and never touch your clipboard.
+
+    ./krunner_abbr_app.py [--hidden | --show | --quit]   # the window without KRunner
+
 
 ## Where things are saved
 
@@ -644,6 +773,8 @@ With `--expand`, the prompts are asked in the terminal.
 | `~/.cache/krunner-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |
 | `~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service` | The registration in D-Bus. |
+| `~/.local/share/applications/io.github.nivaca.AbbrApp.desktop` | The window without KRunner, in the application menu. |
+| `~/.local/share/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg` | Its icon in the menu. |
 
 
 ## Known limits and problems

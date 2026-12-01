@@ -13,6 +13,7 @@ case "${1:-}" in
 esac
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$HERE/krunner_abbr.py")"
 SERVICE=io.github.nivaca.AbbrKRunner
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/krunner-abbr"
@@ -27,7 +28,7 @@ Icon=edit-paste
 Type=Service
 X-KDE-PluginInfo-Author=Nicolas Vaughan
 X-KDE-PluginInfo-Name=krunner-abbr
-X-KDE-PluginInfo-Version=2.0
+X-KDE-PluginInfo-Version=$VERSION
 X-KDE-PluginInfo-License=GPL-3.0-or-later
 X-KDE-PluginInfo-EnabledByDefault=true
 X-Plasma-API=DBus2
@@ -43,6 +44,22 @@ cat > "$DATA/dbus-1/services/$SERVICE.service" <<EOF
 [D-BUS Service]
 Name=$SERVICE
 Exec=/usr/bin/python3 $HERE/krunner_abbr.py
+EOF
+
+# the window without KRunner ("Abbreviations" in the application menu), with its icon
+mkdir -p "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
+cp "$HERE/packaging/io.github.nivaca.AbbrApp.svg" "$DATA/icons/hicolor/scalable/apps/"
+cat > "$DATA/applications/io.github.nivaca.AbbrApp.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Abbreviations
+GenericName=Abbreviation expander
+Comment=Expand abbreviations and copy or paste them, without KRunner
+Icon=io.github.nivaca.AbbrApp
+Exec=/usr/bin/python3 $HERE/krunner_abbr_app.py
+Terminal=false
+Categories=Utility;TextTools;
+Keywords=abbreviation;snippet;text;expand;clipboard;
 EOF
 
 # never touch an existing configuration: only create it when there is nothing at all
@@ -66,21 +83,23 @@ fi
 
 # restart a running instance so code changes take effect; D-Bus re-activates it on demand
 pkill -f "$HERE/krunner_abbr.py" || true
+pkill -f "$HERE/krunner_abbr_app.py" || true  # the window starts again from its menu entry
 kquitapp6 krunner 2>/dev/null || true
 # build the usage hint from the configured keyword, using the runner's own rules
 IFS=$'\t' read -r EXAMPLE SETTINGS < <(python3 - "$HERE" <<'EOF' 2>/dev/null || printf "'ex isod'\t'ex settings'\n"
 import sys
 sys.path.insert(0, sys.argv[1])
-import krunner_abbr as k
+from krunner_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config
+from krunner_abbr_match import SETTINGS_WORD
 
-cfg = k.Config(k.CONFIG_FILE)
+cfg = Config(CONFIG_FILE)
 cfg.reload_if_changed()
 
 def with_trigger(trigger, word):
     return trigger + (" " if trigger[-1:].isalnum() else "") + word
 
 key = next(iter(cfg.abbrs.values()), {"key": "isod"})["key"]
-print(f"'{with_trigger(cfg.prefix, key)}'\t'{with_trigger(cfg.prefix or k.DEFAULT_PREFIX, k.SETTINGS_WORD)}'")
+print(f"'{with_trigger(cfg.prefix, key)}'\t'{with_trigger(cfg.prefix or DEFAULT_PREFIX, SETTINGS_WORD)}'")
 EOF
 )
 echo "Installed. Open KRunner and type e.g. $EXAMPLE, or $SETTINGS to configure."

@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""Pruebas del diálogo de configuración y del formulario, fuera de pantalla."""
+
+import tomllib
+import unittest
+
+import support
+
+QT = support.has_qt()
+if QT:
+    import krunner_abbr_settings as settings
+    from krunner_abbr_form import run_form
+    from krunner_abbr_qt.QtCore import QTimer
+    from krunner_abbr_qt.QtWidgets import (QApplication, QCheckBox, QDialog, QLineEdit,
+                                           QMessageBox)
+
+    APP = QApplication.instance() or QApplication([])
+
+
+@unittest.skipUnless(QT, "no Qt binding")
+class Settings(unittest.TestCase):
+    def setUp(self):
+        support.desktop("")
+        self.original = support.CONFIG.read_text()
+        self.asked = []
+        for name in ("question", "warning", "critical", "information"):
+            setattr(QMessageBox, name, staticmethod(self.answer))
+        settings.subprocess.Popen = lambda *a, **k: None  # no KRunner restart
+
+    def tearDown(self):
+        support.CONFIG.write_text(self.original)
+
+    def answer(self, *args):
+        self.asked.append(args[1:3])
+        return QMessageBox.StandardButton.Yes
+
+    def test_load_edit_save(self):
+        before = tomllib.loads(self.original)["abbr"]
+        dialog = settings.SettingsDialog()
+        self.assertEqual(len(dialog.entries), len(before))
+        dialog.select_key("sig")
+        self.assertEqual(dialog.current()["key"], "sig")
+        dialog.update_preview(force=True)
+        self.assertEqual(dialog.preview.toPlainText(), "Best,\nYour Name")
+        dialog.add_entry()
+        dialog.key_edit.setText("zztest")
+        dialog.text_edit.setPlainText("hello {date}")
+        count = len(dialog.entries)
+        dialog.remove_entry()
+        dialog.undo_remove()
+        self.assertEqual(len(dialog.entries), count)
+        self.assertTrue(dialog.save())
+        after = tomllib.loads(support.CONFIG.read_text())["abbr"]
+        self.assertEqual(after.pop("zztest"), "hello {date}")
+        self.assertEqual(after, before)
+        self.assertEqual(self.asked, [])
+        dialog.close()
+
+    def test_window_options(self):
+        import krunner_abbr_app as app
+
+        dialog = settings.SettingsDialog()
+        self.assertTrue(dialog.tray_check.isChecked())  # the default
+        self.assertFalse(dialog.autostart_check.isChecked())
+        dialog.tray_check.setChecked(False)
+        dialog.autostart_check.setChecked(True)
+        dialog.system_font_check.setChecked(False)
+        dialog.font_combo.setCurrentFont(settings.QFont("Noto Serif"))
+        dialog.font_size_spin.setValue(13)
+        dialog.scheme_combo.setCurrentIndex(2)  # dark
+        dialog.width_spin.setValue(820)
+        dialog.rows_spin.setValue(5)
+        dialog.preview_check.setChecked(False)
+        dialog.blur_check.setChecked(False)
+        self.assertTrue(dialog.save())
+        saved = tomllib.loads(support.CONFIG.read_text())["window"]
+        self.assertIs(saved["tray_icon"], False)
+        self.assertEqual(saved["font"], dialog.font_combo.currentFont().family())
+        self.assertEqual((saved["font_size"], saved["color_scheme"], saved["width"],
+                          saved["rows"], saved["preview"], saved["hide_on_blur"]),
+                         (13.0, "dark", 820, 5, False, False))
+        again = settings.SettingsDialog()  # what was saved comes back
+        self.assertEqual(again._window_settings(), dialog._window_settings())
+        again.close()
+        entry = app.AUTOSTART.read_text()
+        self.assertIn("krunner_abbr_app.py --hidden", entry)
+        dialog.autostart_check.setChecked(False)
+        self.assertTrue(dialog.save())
+        self.assertFalse(app.AUTOSTART.exists())
+        dialog.close()
+
+    def test_form(self):
+        def fill():
+            dialog = next(w for w in QApplication.topLevelWidgets()
+                          if isinstance(w, QDialog) and w.isVisible())
+            dialog.findChildren(QLineEdit)[0].setText("Ann")
+            dialog.findChild(QCheckBox).setChecked(True)
+            dialog.accept()
+
+        QTimer.singleShot(50, fill)
+        answers = run_form([["ask", "Name", ""], ["opt", "CV", "no"]], "Test")
+        self.assertEqual(answers, ["Ann", "1"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,216 @@
+How krunner-abbr was made
+=========================
+
+krunner-abbr expands abbreviations. One writes a short name, for example
+`isod`, and gets the text it stands for (here, today's date) on the
+clipboard, or pasted directly in the window where one was working.
+Nicolas Vaughan made it between October and December 2026, first as a
+plugin for KRunner, the launcher of KDE Plasma 6, and later also as a
+small window of its own that works on other desktops.  It came from a
+daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
+typing the same dates, signatures, citation commands and quotation marks
+by hand.  Here I explain how it was made, in seven stages.
+
+krunner-abbr is free software, under the GNU General Public License,
+version 3 or later.  It is written in Python, which is under the Python
+Software Foundation License, and it uses dbus-python (MIT licence) and
+PyGObject (LGPL 2.1 or later) to speak with the desktop.  The windows use
+PyQt6 (GPL 3) or PySide6 (LGPL 3), whichever works on the system, and the
+import of espanso files uses PyYAML (MIT licence).  No code was copied
+from other projects.  The importer reads the file format of espanso, the
+text expander of Federico Terzi (GPL 3), but it only converts the files;
+nothing of espanso's code was taken or studied for it.
+
+Nicolas Vaughan is Associate Professor of Literature at the School of Arts
+and Humanities of the Universidad de los Andes, Bogotá, Colombia.
+
+1. A first version
+------------------
+
+The first version was written in two days, on 27 and 28 October 2026.
+KRunner can ask external programs for results through D-Bus, so the
+program is a small service that answers KRunner's `Match` and `Run`
+calls.  KRunner starts it by itself the first time it is needed, thanks
+to a D-Bus service file, and it keeps running after that.
+
+All the abbreviations are in one TOML file,
+`~/.config/krunner-abbr/abbreviations.toml`.  I chose TOML because it can
+be edited by hand without fear and Python reads it with its standard
+library.  An abbreviation is a template with placeholders: dates with an
+offset and a language (`{date+1d:%A@es}`), the text typed after the name,
+the clipboard, questions that open a small form when Enter is pressed,
+shell commands, and other abbreviations included in it.  The text of a
+placeholder can pass through filters, written as `|upper`, `|title` or
+`|quotes(en, es)`, and the filters can also be used alone on the
+clipboard (`ex |upper`).  Many filters came from my own work: the Spanish
+title case, Roman numerals, long vowels of Latin, and the quotation
+marks of each language, which was the most difficult one, because nested
+quotes must change in the right order.
+
+Around the runner I made a settings dialog with PySide6, a help page and
+a list of all the abbreviations (both are generated from the code and the
+configuration, so they never say something old), an importer of espanso
+files, a command line for testing abbreviations in the terminal, and the
+scripts `install.sh` and `uninstall.sh`.  The keyword was `abbr` at the
+beginning; I changed it to `ex`, which is shorter to type.
+
+2. Modules and a Fedora package
+-------------------------------
+
+The program was one long file, and on 29 October I divided it into
+modules: the configuration, the desktop (clipboard, notifications), the
+filters, the matching of a query, the templates and the D-Bus service.
+The same day I wrote `build_rpm.py`, which makes an RPM from the files of
+the git folder, so the program can be installed like any other package,
+with a command `krunner-abbr`.  An RPM cannot write in the home folder,
+so the runner creates the configuration from the example the first time
+it starts, and only when there is no file (or link) yet.
+
+3. Pasting without extra tools
+------------------------------
+
+Copying the result was easy; pasting it in the previous window was not.
+On Wayland a program cannot send keys to other windows.  The usual tools
+(`ydotool`, `wtype`, `xdotool`) need a service with root, or do not work
+in KWin, or reach only the X11 programs.  The solution was the
+"remote control" portal of the desktop, which KWin implements: Plasma
+asks the user once, and the permission is kept with a token that the
+program saves and renews each time.  The other tools stay only as a
+fallback.
+
+Then came the terminals, which paste with Ctrl+Shift+V.  To know which
+window has the focus, the runner loads a small KWin script that calls the
+runner back by D-Bus with the class of the window.  It was not simple: the
+`loadScript` method of KWin has two forms, and dbus-python chose the
+wrong one until the signature was given explicitly.  Notifications had a
+problem of their own: Plasma keeps the "closed" state of a notification
+that is replaced, so replacing one that was already closed showed
+nothing.  Now a notification replaces the previous one only while it is
+still on screen.
+
+In version 2.0 pasting became explicit: Enter copies, and `|paste` at the
+end of the query also pastes.  The runner moved to the newer KRunner API
+(DBus2), which gives KRunner the keyword, the syntax for its help, and
+results of several lines.
+
+4. Small versions
+-----------------
+
+Version 2.0.1, on 17 November, asks for Python 3.14 or later, adds the
+filter `utf16` (UTF-16 code units such as `😀` become the
+characters), and adds a ZIP with the whole program, to install it without
+the RPM.  After that the compiled files left the repository, and the
+build scripts keep in `dist/` only the newest RPM, ZIP and source.
+
+5. A window without KRunner
+---------------------------
+
+In December I wanted the same abbreviations without KRunner, also on
+other desktops such as GNOME.  The logic that builds the results and
+executes the chosen one was inside the D-Bus service of KRunner, so the
+first step was to take it out to a module of its own, the engine, which
+knows nothing of KRunner.  The service became a thin layer over it.  To
+be sure that nothing changed, I compared the answers of the old and the
+new runner for the same queries; they were equal except a random UUID.
+
+The window is a small PyQt6 program: a search line, the results with
+their icons, and below them the whole result before copying it.  The
+keyword is not needed there.  The window adds it internally, so the
+rules for matching stay the same as in KRunner.  Only one copy runs: it
+owns a D-Bus name, and running the command again only asks the running
+one to show or hide its window.  This command is what the user gives a
+global shortcut, because on Wayland a program cannot register one by
+itself.
+
+Later I changed two things after using it.  The window showed the full
+list as soon as it opened, which was more than needed; now it is only
+the search line, as KRunner, and the results open below it when one
+writes.  And its tray icon was the clipboard of the theme, so it looked
+like a clipboard manager, which it is not; now the program draws its own
+icon, a small key with "ab" and three dots, in the text color of the
+theme, like the other monochrome icons of the tray; the menu entry has
+the same key, white with dark letters, so it is seen on any menu.  The
+settings dialog also got a tab for the window, with its own table in the
+file: the font, the colors, the size, the preview, closing when another
+window gets the focus, the tray icon and the start with the session.
+The window follows the file, so a change is seen as soon as it is saved.
+For the dark and light colors I gave the window a palette of its own,
+because asking Qt for a color scheme is only a wish that the theme of
+the desktop can ignore.
+
+Two problems came here.  The engine uses GLib for its timers and
+threads, and the window uses Qt; fortunately, on Linux Qt's event loop
+runs GLib's one too, so both work together without more code.  The other
+problem was bigger: PySide6 stopped starting (it ended with "could not
+init enum"), and with it the settings dialog and the form stopped
+opening.  At first it seemed a problem of the Fedora package with Python
+3.15; later it was clear that a `shiboken6` 6.12 installed with pip in
+my home folder was read before the 6.11 of Fedora, and the two versions
+do not go together.  I wrote a small module that imports PyQt6 first and
+tries PySide6 in a separate process, only if needed, and changed all the
+enumerations to their full names, the only ones that PyQt6 accepts.  On
+other desktops the program finds the focused window with `xprop` on X11;
+on GNOME with Wayland nobody can tell this, so there it always pastes
+with Ctrl+V.
+
+6. Faster, and reorganized
+--------------------------
+
+Before changing anything, I measured.  A query took less than 15
+milliseconds, and most of that time was the clipboard: for the full list
+the program asked Klipper 41 times, once for each abbreviation that uses
+it.  Now it is read once per query, and the full list takes 5
+milliseconds.  The command of the shortcut took 100 milliseconds when
+the window was already running, because it loaded Qt and the engine only
+to send one D-Bus message; now it loads only D-Bus and takes about 35.
+
+I also used this moment to reorganize the code.  `krunner_abbr.py` was a
+façade that imported everything with `*`, and the other modules used its
+names as `k.something`; now each module imports what it needs from where
+it is defined, and `krunner_abbr.py` is only the command line.  The
+results of the engine are a named type instead of tuples read by
+position, and the window has its own module.
+
+7. Signed releases
+------------------
+
+The version 3.0.0 is the first one with signed packages, as in my other
+projects.  `build_rpm.py` always signs the RPM with the project's key and
+checks it as `dnf` would, in an RPM database of its own that has only the
+public key, `packaging/RPM-GPG-KEY-krunner-abbr`.  `tools/release.py` runs
+the tests, builds the RPM, the ZIP and the source, signs each of them
+with a detached signature, writes `SHA256SUMS` and signs it, and checks
+every signature with only the published key.  With `--publish` it also
+makes the signed tag and the releases on GitHub and on Codeberg (there
+through its API).
+
+The RPM required Plasma until then.  Now that the window works on other
+desktops, this was the only thing that stopped installing it on GNOME,
+so I removed it: without KRunner, the two files of the plugin are simply
+not used.  The package recommends PyQt6 or PySide6, and `kdialog` only
+when Plasma is installed.  I thought about dividing it in two packages,
+one for KRunner and one for the window, but one package is simpler, and
+the users of the version 2 get the update without any change.
+
+Testing
+-------
+
+The program has 50 tests in `tests/`.  They check the filters, the
+templates (arguments, clipboard, questions, cursor), the matching of a
+query, the engine (results, copying, pasting with the keys of a terminal,
+and that the clipboard is read only once), the options of the window
+(checked, and applied at once), that the answers of the
+KRunner service can be sent by D-Bus, the window and the settings dialog
+and the form (without a screen), the command line and the help pages.
+They use a copy of the example configuration and a fake desktop, so they
+never touch the real clipboard.  `tools/test.py` runs them all at the
+same time, each file in a process of its own, in about one second, and
+the RPM runs them too when it is built.
+
+Other things were checked by hand or with small scripts: the old and the
+new runner gave the same answers for the same queries, the help pages
+were equal before and after the reorganization, the real runner answered
+KRunner's queries by D-Bus after each change, the single copy of the
+window was tried through D-Bus without a screen, and the scripts
+`install.sh` and `uninstall.sh` were run in temporary folders.  The
+program now has 48 files, around 10,100 lines, 7,300 of them in Python.

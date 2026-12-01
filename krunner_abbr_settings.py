@@ -7,7 +7,6 @@ Writes ~/.config/krunner-abbr/abbreviations.toml, which the runner reloads on th
 next keystroke in KRunner.
 """
 
-import json
 import locale
 import os
 import re
@@ -17,22 +16,29 @@ import sys
 import tomllib
 from collections import Counter
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
-from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGroupBox,
-    QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
+from krunner_abbr_qt.QtCore import Qt, QTimer
+from krunner_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
+from krunner_abbr_qt.QtWidgets import (
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox,
+    QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
     QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTabWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
-import krunner_abbr as k
+from krunner_abbr_config import (
+    COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG, ROWS_RANGE, WIDTH_RANGE,
+    WINDOW_DEFAULTS, as_list, toml_key, toml_str, window_settings,
+)
+from krunner_abbr_filters import FILTERS, markdown_to_html, one_line
+from krunner_abbr_match import LAZY_TIMEOUT
+from krunner_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
+from krunner_abbr_app import autostart_enabled, set_autostart
 from krunner_abbr_form import run_form
 
 KEY_RE = re.compile(r"^\S+$")
 # list items: the index in SettingsDialog.entries (None on a group header), and the group
-ENTRY_ROLE = Qt.UserRole + 1
-GROUP_ROLE = Qt.UserRole + 2
+ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
+GROUP_ROLE = Qt.ItemDataRole.UserRole + 2
 
 
 def entry_problems(e: dict, key_counts: Counter) -> dict[str, str]:
@@ -97,6 +103,8 @@ def load_config(path) -> tuple[dict, list[dict]]:
     data = tomllib.loads(path.read_text())
     settings = data.get("settings", {})
     settings["paste_keys"] = data.get("paste_keys", {})
+    settings["window"] = window_settings(data.get("window", {}), settings)
+    settings.pop("tray_icon", None)  # ahora está en [window]
     entries = []
     for key, val in data.get("abbr", {}).items():
         if isinstance(val, str):
@@ -107,9 +115,9 @@ def load_config(path) -> tuple[dict, list[dict]]:
             "description": val.get("description", ""),
             "icon": val.get("icon", ""),
             "lazy": bool(val.get("lazy", False)),
-            "keywords": " ".join(k.as_list(val.get("keywords"))),
+            "keywords": " ".join(as_list(val.get("keywords"))),
             "format": val.get("format", ""),
-            "aliases": " ".join(k.as_list(val.get("aliases"))),
+            "aliases": " ".join(as_list(val.get("aliases"))),
             "group": val.get("group", ""),
             "action": val.get("action", ""),
             "when": val.get("when", ""),
@@ -118,14 +126,14 @@ def load_config(path) -> tuple[dict, list[dict]]:
     return settings, entries
 
 
-toml_str, toml_key = k.toml_str, k.toml_key
+toml_str, toml_key = toml_str, toml_key
 
 
 def doc_header() -> list[str]:
     """Leading comment block of the bundled example config (placeholder reference)."""
     lines = []
     try:
-        for line in k.EXAMPLE_CONFIG.read_text().splitlines():
+        for line in EXAMPLE_CONFIG.read_text().splitlines():
             if not line.startswith("#"):
                 break
             lines.append(line)
@@ -146,6 +154,16 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         f"rank_by_use = {'true' if settings.get('rank_by_use', True) else 'false'}",
         "disabled_groups = [" + ", ".join(toml_str(g) for g in settings.get("disabled_groups", [])) + "]",
     ]
+    window = settings.get("window") or WINDOW_DEFAULTS
+    out += ["", "[window]"]
+    for key, default in WINDOW_DEFAULTS.items():
+        value = window.get(key, default)
+        if isinstance(default, bool):
+            out.append(f"{key} = {'true' if value else 'false'}")
+        elif isinstance(default, str):
+            out.append(f"{key} = {toml_str(value)}")
+        else:
+            out.append(f"{key} = {value}")
     if settings.get("paste_keys"):
         out += ["", "[paste_keys]"]
         out += [f"{toml_key(app)} = {toml_str(keys)}" for app, keys in settings["paste_keys"].items()]
@@ -169,7 +187,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         if e.get("format"):
             out.append(f"format = {toml_str(e['format'])}")
         if e.get("aliases"):
-            out.append("aliases = [" + ", ".join(toml_str(a) for a in k.as_list(e["aliases"])) + "]")
+            out.append("aliases = [" + ", ".join(toml_str(a) for a in as_list(e["aliases"])) + "]")
         for name in ("group", "action", "when"):
             if e.get(name):
                 out.append(f"{name} = {toml_str(e[name])}")
@@ -188,13 +206,13 @@ def expanding(label: QLabel) -> QLabel:
     narrow size hint gets too little height, and its text runs into the next row.
     """
     policy = label.sizePolicy()  # keeps heightForWidth, which wrapping needs
-    policy.setHorizontalPolicy(QSizePolicy.Expanding)
+    policy.setHorizontalPolicy(QSizePolicy.Policy.Expanding)
     label.setSizePolicy(policy)
     return label
 
 
 class EntryDelegate(QStyledItemDelegate):
-    """List row: the abbreviation, then its description (Qt.UserRole) in muted text; or a
+    """List row: the abbreviation, then its description (Qt.ItemDataRole.UserRole) in muted text; or a
     group header, in bold muted text."""
 
     GAP = 12
@@ -207,16 +225,16 @@ class EntryDelegate(QStyledItemDelegate):
             font = QFont(opt.font)
             font.setBold(True)
             painter.setFont(font)
-            painter.setPen(opt.palette.color(QPalette.Active, QPalette.PlaceholderText))
-            painter.drawText(opt.rect.adjusted(4, 0, -4, 0), Qt.AlignBottom | Qt.AlignLeft,
+            painter.setPen(opt.palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.PlaceholderText))
+            painter.drawText(opt.rect.adjusted(4, 0, -4, 0), Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignLeft,
                              opt.text)
             painter.restore()
             return
-        key, desc = opt.text, index.data(Qt.UserRole) or ""
+        key, desc = opt.text, index.data(Qt.ItemDataRole.UserRole) or ""
         opt.text = ""
         style = opt.widget.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
-        rect = style.subElementRect(QStyle.SE_ItemViewItemText, opt, opt.widget).adjusted(2, 0, -4, 0)
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
+        rect = style.subElementRect(QStyle.SubElement.SE_ItemViewItemText, opt, opt.widget).adjusted(2, 0, -4, 0)
 
         # align descriptions in a column after the widest key (capped at 45% of the row)
         fm = opt.fontMetrics
@@ -226,19 +244,19 @@ class EntryDelegate(QStyledItemDelegate):
                       if model.index(r, 0).data(ENTRY_ROLE) is not None), default=0)
         key_width = min(widest, int(rect.width() * 0.45))
 
-        selected = bool(opt.state & QStyle.State_Selected)
-        group = QPalette.Active if opt.state & QStyle.State_Active else QPalette.Inactive
+        selected = bool(opt.state & QStyle.StateFlag.State_Selected)
+        group = QPalette.ColorGroup.Active if opt.state & QStyle.StateFlag.State_Active else QPalette.ColorGroup.Inactive
         painter.save()
-        painter.setPen(opt.palette.color(group, QPalette.HighlightedText if selected else QPalette.Text))
+        painter.setPen(opt.palette.color(group, QPalette.ColorRole.HighlightedText if selected else QPalette.ColorRole.Text))
         key_rect = rect.adjusted(0, 0, -(rect.width() - key_width), 0)
-        painter.drawText(key_rect, Qt.AlignVCenter | Qt.AlignLeft,
-                         fm.elidedText(key, Qt.ElideRight, key_rect.width()))
+        painter.drawText(key_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                         fm.elidedText(key, Qt.TextElideMode.ElideRight, key_rect.width()))
         if desc:
             desc_rect = rect.adjusted(key_width + self.GAP, 0, 0, 0)
-            muted = QPalette.HighlightedText if selected else QPalette.PlaceholderText
+            muted = QPalette.ColorRole.HighlightedText if selected else QPalette.ColorRole.PlaceholderText
             painter.setPen(opt.palette.color(group, muted))
-            painter.drawText(desc_rect, Qt.AlignVCenter | Qt.AlignLeft,
-                             fm.elidedText(desc, Qt.ElideRight, desc_rect.width()))
+            painter.drawText(desc_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                             fm.elidedText(desc, Qt.TextElideMode.ElideRight, desc_rect.width()))
         painter.restore()
 
 
@@ -249,7 +267,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle("Abbreviations Settings")
         self.setWindowIcon(QIcon.fromTheme("edit-paste"))
         self.resize(940, 600)
-        self.path = k.CONFIG_FILE
+        self.path = CONFIG_FILE
         self.entries: list[dict] = []
         self.removed: list[tuple[int, dict]] = []  # (index, entry), for Undo
         self.warnings: dict[QLineEdit, QAction] = {}  # the warning icon in each field
@@ -259,16 +277,18 @@ class SettingsDialog(QDialog):
         tabs = QTabWidget()
         tabs.addTab(self._build_general_tab(), QIcon.fromTheme("configure"), "General")
         tabs.addTab(self._build_abbr_tab(), QIcon.fromTheme("format-text-code"), "Abbreviations")
+        tabs.addTab(self._build_window_tab(), QIcon.fromTheme("preferences-desktop-theme"),
+                    "Window")
 
         self.buttons = QDialogButtonBox(
-            QDialogButtonBox.Ok | QDialogButtonBox.Apply | QDialogButtonBox.Cancel
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Apply | QDialogButtonBox.StandardButton.Cancel
         )
-        open_btn = self.buttons.addButton("Open Config File", QDialogButtonBox.ResetRole)
+        open_btn = self.buttons.addButton("Open Config File", QDialogButtonBox.ButtonRole.ResetRole)
         open_btn.setIcon(QIcon.fromTheme("document-open"))
         open_btn.clicked.connect(self.open_file)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        self.buttons.button(QDialogButtonBox.Apply).clicked.connect(self.save)
+        self.buttons.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.save)
 
         layout = QVBoxLayout(self)
         layout.addWidget(tabs)
@@ -289,11 +309,12 @@ class SettingsDialog(QDialog):
         self.prefix_edit.textChanged.connect(self._general_changed)
         form.addRow("Trigger keyword:", self.prefix_edit)
         form.addRow("", self._hint(
-            "Only handle KRunner queries that start with this keyword, e.g. "
+            "Only for KRunner: handle the queries that start with this keyword, e.g. "
             "<code>ex isod</code>. A word keyword must be followed by a space; a "
             "symbol such as <code>;</code> need not be. The keyword alone lists all "
             "abbreviations, and <code>ex settings</code> opens this dialog. Leave "
-            "empty to match abbreviations directly."
+            "empty to match abbreviations directly. The window without KRunner needs "
+            "no keyword."
         ))
         self.trigger_example = QLabel()
         form.addRow("", self.trigger_example)
@@ -322,7 +343,7 @@ class SettingsDialog(QDialog):
         form.addRow("Notifications:", self.notify_check)
         form.addRow("", self._hint(
             "Abbreviations computed on Enter, and errors, always notify, since their "
-            "result isn't shown in KRunner."
+            "result isn't shown in KRunner or in the window."
         ))
 
         self.rank_check = QCheckBox("Rank abbreviations you use often and recently higher")
@@ -332,10 +353,102 @@ class SettingsDialog(QDialog):
         self.disabled_groups_edit.textChanged.connect(self._general_changed)
         form.addRow("Disabled groups:", self.disabled_groups_edit)
         form.addRow("", self._hint(
-            "Abbreviations in these groups (comma-separated) are not offered in KRunner; "
-            "other abbreviations can still include them with <code>{abbr:name}</code>."
+            "Abbreviations in these groups (comma-separated) are not offered in KRunner "
+            "nor in the window; other abbreviations can still include them with "
+            "<code>{abbr:name}</code>."
         ))
         return w
+
+    def _build_window_tab(self) -> QWidget:
+        """The options of the window without KRunner ([window] in the file)."""
+        w = QWidget()
+        form = QFormLayout(w)
+        form.addRow(self._hint(
+            "These options are only for the window without KRunner. It opens with the "
+            "command <code>krunner-abbr app</code> (or <code>krunner_abbr_app.py</code> in "
+            "the folder of the program): give it a global shortcut in the keyboard "
+            "settings of your desktop. The same command hides it again. The window takes "
+            "the changes at once, when you save."
+        ))
+
+        self.system_font_check = QCheckBox("The font of the system")
+        self.font_combo = QFontComboBox()
+        self.font_size_spin = QDoubleSpinBox(minimum=0, maximum=72, singleStep=1, decimals=1)
+        self.font_size_spin.setSpecialValueText("System size")
+        self.font_size_spin.setSuffix(" pt")
+        # sin fuente propia, la lista de fuentes no sirve
+        self.system_font_check.toggled.connect(lambda on: self.font_combo.setEnabled(not on))
+        row = QHBoxLayout()
+        row.addWidget(self.system_font_check)
+        row.addWidget(self.font_combo, 1)
+        row.addWidget(self.font_size_spin)
+        form.addRow("Font:", row)
+
+        self.scheme_combo = QComboBox()
+        for scheme in COLOR_SCHEMES:
+            self.scheme_combo.addItem({"system": "As the system", "light": "Light",
+                                       "dark": "Dark"}[scheme], scheme)
+        form.addRow("Colors:", self.scheme_combo)
+        form.addRow("", self._hint(
+            "Light or dark only changes the window; the rest of the desktop stays as it is."
+        ))
+
+        self.width_spin = QSpinBox(minimum=WIDTH_RANGE[0], maximum=WIDTH_RANGE[1],
+                                   singleStep=20, suffix=" px")
+        form.addRow("Width:", self.width_spin)
+        self.rows_spin = QSpinBox(minimum=ROWS_RANGE[0], maximum=ROWS_RANGE[1],
+                                  suffix=" results")
+        form.addRow("Height of the list:", self.rows_spin)
+        self.preview_check = QCheckBox("Show the whole result under the list")
+        form.addRow("Preview:", self.preview_check)
+        self.blur_check = QCheckBox("Close it when another window gets the focus")
+        form.addRow("Focus:", self.blur_check)
+
+        self.tray_check = QCheckBox("Show its icon in the system tray")
+        form.addRow("Tray:", self.tray_check)
+        self.autostart_check = QCheckBox("Start it with the session, hidden in the tray")
+        form.addRow("Start:", self.autostart_check)
+        form.addRow("", self._hint(
+            "Without the tray icon, the shortcut is the only way to open the window. "
+            "The start with the session works from the next login."
+        ))
+
+        # cualquier cambio marca el diálogo como modificado
+        for check in (self.system_font_check, self.preview_check, self.blur_check,
+                      self.tray_check, self.autostart_check):
+            check.toggled.connect(self._general_changed)
+        for spin in (self.font_size_spin, self.width_spin, self.rows_spin):
+            spin.valueChanged.connect(self._general_changed)
+        self.font_combo.currentFontChanged.connect(self._general_changed)
+        self.scheme_combo.currentIndexChanged.connect(self._general_changed)
+        return w
+
+    def _load_window(self, window: dict) -> None:
+        self.system_font_check.setChecked(not window["font"])
+        self.font_combo.setEnabled(bool(window["font"]))
+        if window["font"]:
+            self.font_combo.setCurrentFont(QFont(window["font"]))
+        self.font_size_spin.setValue(window["font_size"])
+        self.scheme_combo.setCurrentIndex(COLOR_SCHEMES.index(window["color_scheme"]))
+        self.width_spin.setValue(window["width"])
+        self.rows_spin.setValue(window["rows"])
+        self.preview_check.setChecked(window["preview"])
+        self.blur_check.setChecked(window["hide_on_blur"])
+        self.tray_check.setChecked(window["tray_icon"])
+        self.autostart_check.setChecked(autostart_enabled())
+
+    def _window_settings(self) -> dict:
+        return {
+            "font": "" if self.system_font_check.isChecked()
+            else self.font_combo.currentFont().family(),
+            "font_size": round(self.font_size_spin.value(), 1),
+            "color_scheme": self.scheme_combo.currentData(),
+            "width": self.width_spin.value(),
+            "rows": self.rows_spin.value(),
+            "preview": self.preview_check.isChecked(),
+            "hide_on_blur": self.blur_check.isChecked(),
+            "tray_icon": self.tray_check.isChecked(),
+        }
 
     def _build_abbr_tab(self) -> QWidget:
         # left: filter + list + add/remove
@@ -353,13 +466,13 @@ class SettingsDialog(QDialog):
         self.remove_btn.clicked.connect(self.remove_entry)
         self.undo_btn = QPushButton(QIcon.fromTheme("edit-undo"), "Undo")
         self.undo_btn.clicked.connect(self.undo_remove)
-        del_action = QAction(self.list, shortcut=QKeySequence.Delete,
-                             shortcutContext=Qt.WidgetShortcut)
+        del_action = QAction(self.list, shortcut=QKeySequence.StandardKey.Delete,
+                             shortcutContext=Qt.ShortcutContext.WidgetShortcut)
         del_action.triggered.connect(self.remove_entry)
         self.list.addAction(del_action)
         # only in the list: in the fields, Ctrl+Z undoes typing
-        undo_action = QAction(self.list, shortcut=QKeySequence.Undo,
-                              shortcutContext=Qt.WidgetShortcut)
+        undo_action = QAction(self.list, shortcut=QKeySequence.StandardKey.Undo,
+                              shortcutContext=Qt.ShortcutContext.WidgetShortcut)
         undo_action.triggered.connect(self.undo_remove)
         self.list.addAction(undo_action)
 
@@ -402,8 +515,8 @@ class SettingsDialog(QDialog):
         self.text_edit = QPlainTextEdit()
         self.text_edit.setTabChangesFocus(True)
         insert_btn = QToolButton(text="Insert Placeholder", icon=QIcon.fromTheme("insert-text"))
-        insert_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        insert_btn.setPopupMode(QToolButton.InstantPopup)
+        insert_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        insert_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QMenu(insert_btn)
         for label, snippet in PLACEHOLDERS:
             if label is None:
@@ -413,7 +526,7 @@ class SettingsDialog(QDialog):
         menu.addSeparator()
         filters = menu.addMenu("Filters")
         filters.setToolTipsVisible(True)
-        for name, (_, min_args, _, desc) in k.FILTERS.items():
+        for name, (_, min_args, _, desc) in FILTERS.items():
             # for required arguments, insert the call shown in the description, e.g. "replace(old, new)"
             call = re.search(rf"\b{name}\([^)]*\)", desc) if min_args else None
             snippet = "|" + (call[0] if call else name)
@@ -440,7 +553,7 @@ class SettingsDialog(QDialog):
         self.lazy_check.setToolTip(
             "For slow or networked commands: KRunner shows the description instead of a "
             f"live preview, and the result is copied (with a notification) when you press "
-            f"Enter. Commands may then run for up to {k.LAZY_TIMEOUT:.0f} s."
+            f"Enter. Commands may then run for up to {LAZY_TIMEOUT:.0f} s."
         )
         form.addRow("", self.lazy_check)
         form.addRow("Format:", self.format_combo)
@@ -495,7 +608,7 @@ class SettingsDialog(QDialog):
     # ---- load / save
 
     def load(self):
-        src = self.path if self.path.exists() else k.EXAMPLE_CONFIG
+        src = self.path if self.path.exists() else EXAMPLE_CONFIG
         try:
             settings, self.entries = load_config(src)
         except (OSError, tomllib.TOMLDecodeError) as e:
@@ -503,13 +616,14 @@ class SettingsDialog(QDialog):
             settings, self.entries = {}, []
         self.paste_keys = settings.get("paste_keys", {})  # no editor: kept as loaded
         self.loading = True
-        self.prefix_edit.setText(settings.get("prefix", k.DEFAULT_PREFIX))
+        self.prefix_edit.setText(settings.get("prefix", DEFAULT_PREFIX))
         self.saved_prefix = self.prefix_edit.text()
         self.min_prefix_spin.setValue(int(settings.get("min_prefix_chars", 2)))
-        self.timeout_spin.setValue(float(settings.get("cmd_timeout", k.CMD_TIMEOUT)))
+        self.timeout_spin.setValue(float(settings.get("cmd_timeout", CMD_TIMEOUT)))
         self.notify_check.setChecked(bool(settings.get("notify", True)))
         self.rank_check.setChecked(bool(settings.get("rank_by_use", True)))
-        self.disabled_groups_edit.setText(", ".join(k.as_list(settings.get("disabled_groups", []))))
+        self._load_window(settings.get("window") or window_settings({}))
+        self.disabled_groups_edit.setText(", ".join(as_list(settings.get("disabled_groups", []))))
         self.loading = False
         self.removed.clear()
         self._update_undo()
@@ -548,6 +662,7 @@ class SettingsDialog(QDialog):
             "cmd_timeout": round(self.timeout_spin.value(), 1),
             "notify": self.notify_check.isChecked(),
             "rank_by_use": self.rank_check.isChecked(),
+            "window": self._window_settings(),
             "disabled_groups": [g.strip() for g in self.disabled_groups_edit.text().split(",")
                                 if g.strip()],
             "paste_keys": self.paste_keys,
@@ -560,6 +675,11 @@ class SettingsDialog(QDialog):
         tmp = self.path.with_suffix(".toml.tmp")
         tmp.write_text(text)
         os.replace(tmp, self.path)
+        try:  # not in the file: a .desktop in the autostart folder
+            if self.autostart_check.isChecked() != autostart_enabled():
+                set_autostart(self.autostart_check.isChecked())
+        except OSError as e:
+            QMessageBox.warning(self, "Start with the session", str(e))
         self.set_dirty(False)
         if settings["prefix"] != self.saved_prefix:
             # KRunner asks the runner which queries it wants (the keyword) only when it
@@ -580,25 +700,25 @@ class SettingsDialog(QDialog):
         if self.dirty:
             answer = QMessageBox.question(
                 self, "Unsaved changes", "Save your changes before closing?",
-                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+                QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
             )
-            if answer == QMessageBox.Cancel:
+            if answer == QMessageBox.StandardButton.Cancel:
                 return
-            if answer == QMessageBox.Save and not self.save():
+            if answer == QMessageBox.StandardButton.Save and not self.save():
                 return
         super().reject()
 
     def open_file(self):
         if self.dirty and QMessageBox.question(
             self, "Unsaved changes", "Save changes first so the file is up to date?"
-        ) == QMessageBox.Yes:
+        ) == QMessageBox.StandardButton.Yes:
             if not self.save():
                 return
         subprocess.Popen(["xdg-open", str(self.path)], start_new_session=True)
 
     def set_dirty(self, dirty: bool):
         self.dirty = dirty
-        self.buttons.button(QDialogButtonBox.Apply).setEnabled(dirty)
+        self.buttons.button(QDialogButtonBox.StandardButton.Apply).setEnabled(dirty)
         self.setWindowTitle(("* " if dirty else "") + "Abbreviations Settings")
 
     # ---- general tab
@@ -644,7 +764,7 @@ class SettingsDialog(QDialog):
             if grouped and groups[i] != header:
                 header = groups[i]
                 item = QListWidgetItem(f"{header or 'No group'}  ({counts[header]})")
-                item.setFlags(Qt.NoItemFlags)
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
                 item.setData(GROUP_ROLE, header)
                 self.list.addItem(item)
             item = QListWidgetItem()
@@ -680,15 +800,15 @@ class SettingsDialog(QDialog):
             problems = entry_problems(e, counts)
             item.setText(e["key"] or "(unnamed)")
             item.setIcon(QIcon.fromTheme("dialog-warning" if problems else e["icon"] or "edit-paste"))
-            item.setData(Qt.UserRole, e["description"])
+            item.setData(Qt.ItemDataRole.UserRole, e["description"])
             item.setToolTip("\n".join(problems.values()) or e["description"]
-                            or k.one_line(e["text"], 80))
+                            or one_line(e["text"], 80))
 
     def _set_warning(self, edit: QLineEdit, problem: str):
         """Show a warning icon at the end of edit, with problem as its tooltip ("" hides it)."""
         if edit not in self.warnings:
             self.warnings[edit] = edit.addAction(QIcon.fromTheme("dialog-warning"),
-                                                 QLineEdit.TrailingPosition)
+                                                 QLineEdit.ActionPosition.TrailingPosition)
         self.warnings[edit].setVisible(bool(problem))
         self.warnings[edit].setToolTip(problem)
 
@@ -843,15 +963,15 @@ class SettingsDialog(QDialog):
 
     def ask(self, e: dict) -> dict | None:
         """All prompts of e in one form, as for the runner; None if cancelled."""
-        prompts = k.ask_prompts(e["text"])
+        prompts = ask_prompts(e["text"])
         values = run_form(prompts, f"Abbreviations · {e['key']}", self)
         return None if values is None else {(n, l): v for (n, l, _), v in zip(prompts, values)}
 
     def update_preview(self, force: bool = False):
         e = self.current()
-        k.ABBR_TEXTS.clear()  # for {abbr:key}, as edited here
-        k.ABBR_TEXTS.update({x["key"].lower(): x["text"] for x in self.entries})
-        asks = bool(e and k.needs_input(e["text"]))
+        ABBR_TEXTS.clear()  # for {abbr:key}, as edited here
+        ABBR_TEXTS.update({x["key"].lower(): x["text"] for x in self.entries})
+        asks = bool(e and needs_input(e["text"]))
         lazy = bool(e and e["lazy"]) or asks
         self.run_now_btn.setVisible(lazy)
         if e is None:
@@ -866,12 +986,12 @@ class SettingsDialog(QDialog):
         answers = self.ask(e) if asks else None
         if asks and answers is None:
             return  # cancelled
-        QApplication.setOverrideCursor(Qt.WaitCursor)
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            timeout = k.LAZY_TIMEOUT if lazy else self.timeout_spin.value()
-            result = k.expand(e["text"], self.arg_edit.text().strip(), timeout, answers=answers)
+            timeout = LAZY_TIMEOUT if lazy else self.timeout_spin.value()
+            result = expand(e["text"], self.arg_edit.text().strip(), timeout, answers=answers)
             if e.get("format") == "markdown":
-                result += "\n\n— copied as HTML —\n" + k.markdown_to_html(result)
+                result += "\n\n— copied as HTML —\n" + markdown_to_html(result)
             self.preview.setStyleSheet("")
         except Exception as ex:
             result = f"Error: {ex}"

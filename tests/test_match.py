@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""Pruebas de cómo una consulta encuentra abreviaturas, órdenes y filtros."""
+
+import unittest
+
+import support
+from krunner_abbr_match import (HIGH, HIGHEST, LOW, LOWEST, builtin_matches, case_style,
+                                chain_query, complete_chain, find_matches, keyword_alone,
+                                one_edit_apart, split_paste, strip_trigger, typed_key)
+
+
+class Matching(unittest.TestCase):
+    def setUp(self):
+        self.desk = support.desktop("")
+        self.cfg = support.config()
+
+    def found(self, query: str) -> list[tuple[str, str, int]]:
+        return [(a["key"], arg, cat) for a, arg, cat in find_matches(self.cfg, query)]
+
+    def test_exact_prefix_alias_and_words(self):
+        self.assertEqual(self.found("ex sig")[0], ("sig", "", HIGHEST))
+        self.assertIn(("signoff", "", LOW), self.found("ex si"))
+        self.assertEqual(self.found("ex today")[0], ("isod", "", HIGHEST))  # an alias
+        self.assertEqual(self.found("ex gh nivaca"), [("gh", "nivaca", HIGHEST)])
+        self.assertIn(("mdsig", "", LOWEST), self.found("ex sig"))  # in its description
+
+    def test_keyword(self):
+        self.assertEqual(self.found("sig"), [])  # without the keyword, nothing
+        self.assertEqual(strip_trigger("ex sig", "ex"), "sig")
+        self.assertIsNone(strip_trigger("exsig", "ex"))
+        self.assertEqual(strip_trigger(";sig", ";"), "sig")  # a symbol needs no space
+        self.assertTrue(keyword_alone(self.cfg, "ex "))
+        everything = self.found("ex")
+        self.assertEqual(len(everything), len(self.cfg.abbrs))
+        self.assertTrue(all(cat in (HIGH, LOW) for _, _, cat in everything))
+
+    def test_clipboard_given_for_when(self):
+        find_matches(self.cfg, "ex", clipboard="https://example.org")
+        self.assertEqual(self.desk.reads, 0)
+
+    def test_typos(self):
+        self.assertTrue(one_edit_apart("sig", "sgi"))
+        self.assertTrue(one_edit_apart("sig", "sign"))
+        self.assertFalse(one_edit_apart("sig", "abc"))
+
+    def test_paste_and_chains(self):
+        self.assertEqual(split_paste(self.cfg, "ex sig|paste"), ("ex sig", True))
+        self.assertEqual(split_paste(self.cfg, "ex |paste"), ("ex |paste", False))
+        self.assertEqual(chain_query(self.cfg, 'ex |replace(a, "b c") hello there'),
+                         ('|replace(a, "b c")', "hello there"))
+        self.assertEqual(complete_chain("|upp"), ["|upper"])
+
+    def test_builtins_and_case(self):
+        self.assertEqual(builtin_matches(self.cfg, "ex settings"), [("settings", HIGHEST)])
+        self.assertEqual(builtin_matches(self.cfg, "ex ?"), [("help", HIGHEST)])
+        self.assertEqual(typed_key(self.cfg, "ex Sig x"), "Sig")
+        self.assertEqual([case_style(t) for t in ("SIG", "Sig", "sig")], ["upper", "title", ""])
+
+
+if __name__ == "__main__":
+    unittest.main()

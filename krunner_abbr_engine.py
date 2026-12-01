@@ -1,0 +1,500 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""El motor común: arma los resultados de una consulta y ejecuta el elegido.
+
+Lo usan el runner de KRunner (krunner_abbr_service) y la aplicación independiente
+(krunner_abbr_app). No sabe nada de KRunner: los resultados son tuplas con valores de
+Python, y cada interfaz los convierte a lo suyo. Las tareas lentas van en hilos y vuelven
+con GLib.idle_add, así que hace falta un bucle de GLib (el de Qt también sirve, porque en
+Linux Qt usa el de GLib).
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import NamedTuple
+
+from gi.repository import GLib
+
+from krunner_abbr_config import Config, Usage
+from krunner_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_url,
+                                  paste_clipboard, set_clipboard)
+from krunner_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
+                                  parse_filter_chain, preview)
+from krunner_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CLIP_ID, CLIP_MAX,
+                                CLIP_WORD, FILTER_ICON, FILTER_ID, HIGH, HIGHEST, LAZY_TIMEOUT, LOW,
+                                PASTE_ID, PASTE_WORD,
+                                apply_case, builtin_matches, case_icon, case_query, case_style,
+                                case_variants, chain_pastes, chain_query, complete_chain,
+                                find_matches, keyword_alone, match_reason, open_settings,
+                                run_builtin, run_chain, split_paste, typed_key, word_query)
+from krunner_abbr_template import collect_answers, expand, is_lazy, needs_input, split_cursor
+
+# buttons on each match: id -> (text, icon)
+ACTIONS = {
+    "template": ("Copy the template instead of the expansion", "text-x-generic"),
+    "edit": ("Edit this abbreviation", "document-edit"),
+}
+PASTE_DELAY = 0.35  # seconds for the launcher to close and the previous window to get focus
+WINDOW_CACHE = Path.home() / ".cache" / "krunner-abbr"
+# el script de KWin devuelve la ventana activa llamando a ReportWindow por D-Bus
+WINDOW_JS = """const w = workspace.activeWindow;
+callDBus("{service}", "{path}", "{service}", "ReportWindow",
+         w ? w.resourceClass + "|" + w.desktopFileName : "");
+"""
+
+
+class Result(NamedTuple):
+    """One line of the results. props has subtext, category (the group shown), actions
+    (ids of ACTIONS), and multiline and urls when they apply."""
+    id: str
+    title: str
+    icon: str
+    category: int
+    relevance: float
+    props: dict
+
+
+def notify_copied(abbr: dict, text: str, verb: str = "Copied") -> None:
+    body = one_line(text, 300) if text.strip() else abbr.get("description", "")
+    notify(f"{verb} “{abbr['key']}”", body, abbr.get("icon", "edit-paste"))
+
+
+def x11_window() -> list[str]:
+    """Clases (en minúsculas) de la ventana activa en X11, con xprop; [] si no se sabe."""
+    if os.environ.get("XDG_SESSION_TYPE") == "wayland" or not shutil.which("xprop"):
+        return []
+    try:
+        root = subprocess.run(["xprop", "-root", "_NET_ACTIVE_WINDOW"], capture_output=True,
+                              text=True, timeout=1).stdout
+        m = re.search(r"window id # (0x[0-9a-f]+)", root)
+        if not m:
+            return []
+        out = subprocess.run(["xprop", "-id", m[1], "WM_CLASS"], capture_output=True,
+                             text=True, timeout=1).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    # WM_CLASS(STRING) = "konsole", "konsole"
+    return [c.lower() for c in re.findall(r'"([^"]*)"', out) if c]
+
+
+class Engine:
+    """Results for a query, and what Enter does with them.
+
+    service and path name the D-Bus object of the front end, which must export a
+    ReportWindow(s) method (interface = service) that calls report_window: KWin's script
+    answers there with the focused window.
+    """
+
+    def __init__(self, cfg: Config, usage: Usage, service: str, path: str):
+        self.cfg, self.usage = cfg, usage
+        self.service, self.path = service, path
+        # expansions shown in the last query, so Run copies exactly what was displayed
+        self.shown: dict[str, str] = {}
+        self.window_callback = None  # waiting for report_window
+        self._clipboard: str | None = None  # leído una sola vez por consulta
+        # un nombre por interfaz, para que el runner y la aplicación no se pisen
+        self.window_script_name = f"krunner-abbr-active-window-{path.strip('/') or 'x'}"
+        self.window_script = WINDOW_CACHE / f"{self.window_script_name}.js"
+
+    @staticmethod
+    def display(text: str) -> tuple[str, dict]:
+        """(title, extra properties) for a result whose text is text."""
+        title, multiline = preview(text)
+        props = {"multiline": True} if multiline else {}
+        if re.fullmatch(r"(https?|ftp|file)://\S+", text.strip()):
+            props["urls"] = [text.strip()]  # can be dragged
+        return title, props
+
+    @staticmethod
+    def pasting(result: tuple) -> tuple:
+        """result, made to paste on Enter (its id gets PASTE_ID; run takes it off)."""
+        match_id, title, icon, category, relevance, props = result
+        if match_id.startswith(PASTE_ID):
+            return result
+        props = {**props, "subtext": " · ".join(filter(None, [props.get("subtext"),
+                                                              "Enter pastes"]))}
+        return PASTE_ID + match_id, title, icon, category, relevance, props
+
+    def clipboard(self) -> str:
+        """The clipboard, read once per query: before, every {clipboard} and every
+        clipboard filter asked Klipper again (41 times for the full list)."""
+        if self._clipboard is None:
+            self._clipboard = get_clipboard()
+        return self._clipboard
+
+    def match(self, query: str) -> list[Result]:
+        """The results of query, in no particular order."""
+        self.cfg.reload_if_changed()
+        self.shown = {}
+        self._clipboard = None  # la próxima consulta lo lee otra vez
+        query, paste = split_paste(self.cfg, query)
+        results = []
+        for word, category in builtin_matches(self.cfg, query):
+            title, subtext, icon = BUILTINS[word]
+            results.append((
+                BUILTIN_ID + word, title, icon, category,
+                1.0 if category == HIGHEST else 0.4,
+                {"subtext": subtext, "category": "Abbreviations", "actions": []},
+            ))
+        case_text = case_query(self.cfg, query)
+        if case_text is not None:
+            results.extend(self.case_results(case_text))
+        chain = chain_query(self.cfg, query)
+        if chain is not None:
+            results.extend(self.chain_results(*chain))
+        clip_search = word_query(self.cfg, query, CLIP_WORD)
+        if clip_search is not None:
+            results.extend(self.clip_results(clip_search))
+        matches = find_matches(self.cfg, query, self.clipboard())
+        scores = {a["key"]: self.usage.score(a["key"]) if self.cfg.rank_by_use else 0.0
+                  for a, _, _ in matches}
+        top = max(scores.values(), default=0.0) or 1.0
+        typed = typed_key(self.cfg, query)
+        # the keyword alone asks for the list: put it above other runners' results
+        listing = keyword_alone(self.cfg, query)
+        for abbr, arg, category in matches:
+            style = case_style(typed) if abbr.get("propagate_case") and category == HIGHEST else ""
+            match_id = f"{abbr['key']}\x1f{arg}\x1f{style}"
+            # within a category, used more and more recently ranks higher
+            relevance = {HIGHEST: 1.0, HIGH: 0.8, LOW: 0.5}.get(category, 0.3) \
+                + 0.09 * scores[abbr["key"]] / top * (category != HIGHEST)
+            opens = abbr.get("action") == "open"
+            buttons = ["template", "edit"]
+            group = abbr.get("group") or "Abbreviations"
+            note = "matches the clipboard · " if category == HIGH else ""
+            shown_category = {HIGH: HIGHEST, LOW: HIGH}[category] if listing else category
+            # the name, and why it matched when the name doesn't show it (alias, typo…)
+            name = " · ".join(filter(None, [abbr["key"], match_reason(self.cfg, abbr, query)]))
+            if is_lazy(abbr):  # computed in run: slow commands, or prompts for input
+                label = abbr.get("description") or one_line(abbr["text"], 200)
+                hint = ("press Enter, then fill in the prompt" if needs_input(abbr["text"])
+                        else "press Enter to open" if opens else "press Enter to run and copy")
+                if last := self.usage.last_result(abbr["key"]):
+                    hint = f"last: {one_line(last, 60)} · {hint}"
+                results.append((
+                    match_id, f"{label}: {arg}" if arg else label,
+                    abbr.get("icon", "system-run"), shown_category, relevance,
+                    {"subtext": f"{note}{name} · {hint}", "category": group,
+                     "actions": buttons},
+                ))
+                continue
+            try:
+                text = apply_case(expand(abbr["text"], arg, self.cfg.cmd_timeout,
+                                         self.clipboard(), keep_cursor=True), style)
+            except Exception as e:
+                results.append((
+                    match_id, f"{abbr['key']}: {e}", "dialog-error", shown_category, 0.1,
+                    {"subtext": "abbreviation error", "actions": ["edit"]},
+                ))
+                continue
+            self.shown[match_id] = text
+            about = abbr.get("description") or ("open" if opens else "copy to clipboard")
+            subtext = f"{note}{name} · {about}" + (" · Enter opens it" if opens else "")
+            title, extra = self.display(split_cursor(text)[0])
+            results.append((
+                match_id, title,
+                abbr.get("icon", "internet-web-browser" if opens else "edit-paste"), shown_category,
+                relevance, {"subtext": subtext, "category": group, "actions": buttons, **extra},
+            ))
+        if paste:
+            results = [self.pasting(r) for r in results]
+        return [Result(*r) for r in results]
+
+    def case_results(self, text: str) -> list:
+        """One match per case style of text, or of the clipboard if text is empty."""
+        source = text or self.clipboard()
+        if not source.strip():
+            return [(CASE_ID, "Type some text after “case”, or copy some first",
+                     "format-text-capitalize", HIGHEST, 1.0,
+                     {"subtext": "every case style of the text", "category": "Change case",
+                      "actions": []})]
+        results = []
+        for i, (name, result) in enumerate(case_variants(source)):
+            match_id = f"{CASE_ID}{name}\x1f{text}"
+            self.shown[match_id] = result
+            subtext = f"{name} · {FILTERS[name][3]}" + ("" if text else " · from clipboard")
+            title, extra = self.display(result)
+            results.append((
+                match_id, title, case_icon(name), HIGHEST,
+                1.0 - i * 0.01,  # keep CASE_FILTERS order
+                {"subtext": subtext, "category": "Change case", "actions": [], **extra},
+            ))
+        return results
+
+    def chain_results(self, chain: str, text: str) -> list:
+        """The typed filter chain applied to text or the clipboard, or its completions."""
+        def hint(title: str, icon: str = FILTER_ICON) -> list:
+            return [(FILTER_ID, title, icon, HIGHEST, 1.0,
+                     {"subtext": "|filter|filter(args) [text]; without text, the clipboard",
+                      "category": "Filters", "actions": []})]
+
+        try:
+            chains = complete_chain(chain)
+        except ValueError as e:
+            return hint(str(e), "dialog-error")
+        source = text or self.clipboard()
+        if not source.strip():
+            return hint("Type some text after the filters, or copy some first")
+        results = []
+        for i, full in enumerate(chains):
+            match_id = f"{FILTER_ID}{full}\x1f{text}"
+            # what the chain does: its last filter, not counting |paste
+            names = [n for n, _ in parse_filter_chain(full) if n != PASTE_WORD] or [PASTE_WORD]
+            last = FILTERS[names[-1]][3]
+            subtext = f"{full} · {last}" + ("" if text else " · from clipboard")
+            extra = {}
+            if "|sh" in full:  # never run shell commands while typing
+                title, icon = "Press Enter to run the shell command", "system-run"
+            else:
+                try:
+                    result = run_chain(full, source)
+                except Exception as e:
+                    title, icon = str(e) or type(e).__name__, "dialog-error"
+                    results.append((FILTER_ID, title, icon, HIGHEST, 0.9 - i * 0.001,
+                                    {"subtext": subtext, "category": "Filters", "actions": []}))
+                    continue
+                self.shown[match_id] = result
+                title, extra = self.display(result)
+                title, icon = title or "(empty)", FILTER_ICON
+            result = (
+                match_id, title, icon, HIGHEST, 1.0 - i * 0.001,  # keep FILTERS order
+                {"subtext": subtext, "category": "Filters", "actions": [], **extra},
+            )
+            results.append(self.pasting(result) if chain_pastes(full) else result)
+        return results
+
+    def clip_results(self, search: str) -> list:
+        """The clipboard history, filtered by search (ignoring case and accents)."""
+        want = deaccent(search).lower()
+        results = []
+        for pos, text in enumerate(get_clipboard_history(), 1):
+            if not text.strip() or want not in deaccent(text).lower():
+                continue
+            match_id = f"{CLIP_ID}{pos}"
+            self.shown[match_id] = text
+            lines = text.count("\n") + 1
+            subtext = "current clipboard" if pos == 1 else f"#{pos} in the history"
+            if lines > 1:
+                subtext += f" · {lines} lines"
+            title, extra = self.display(text)
+            results.append((
+                match_id, title, "klipper", HIGHEST, 1.0 - pos * 0.001,
+                {"subtext": subtext, "category": "Clipboard history", "actions": [], **extra},
+            ))
+            if len(results) == CLIP_MAX:
+                break
+        if not results:
+            results.append((CLIP_ID, "No clipboard history matches" if search
+                            else "The clipboard history is empty", "klipper", HIGHEST, 1.0,
+                            {"subtext": "clip [search]", "category": "Clipboard history",
+                             "actions": []}))
+        return results
+
+    def run(self, match_id: str, action_id: str = "") -> None:
+        # Enter copies; it also pastes when the query had |paste
+        paste = match_id.startswith(PASTE_ID)
+        match_id = match_id.removeprefix(PASTE_ID)
+        if match_id.startswith(BUILTIN_ID):
+            run_builtin(self.cfg, match_id[len(BUILTIN_ID):])
+            return
+        if match_id.startswith(CASE_ID):
+            name, sep, typed = match_id[len(CASE_ID):].partition("\x1f")
+            if not sep or name not in FILTERS:
+                return  # the "copy some text first" hint
+            text = self.shown.get(match_id)
+            if text is None:  # stale id: recompute
+                text = FILTERS[name][0](typed or get_clipboard())
+            self.deliver({"key": f"{CASE_WORD} {name}", "icon": case_icon(name)}, text, paste)
+            return
+        if match_id.startswith(CLIP_ID):
+            text = self.shown.get(match_id)
+            if text is not None:  # copying makes it the current clipboard entry again
+                self.deliver({"key": "clipboard history", "icon": "klipper"}, text, paste)
+            return
+        if match_id.startswith(FILTER_ID):
+            chain, sep, typed = match_id[len(FILTER_ID):].partition("\x1f")
+            if not sep:
+                return  # a hint or an error
+            text = self.shown.get(match_id)
+            if text is None:  # shell commands, or a stale id
+                self.run_chain_lazy(chain, typed or get_clipboard(), paste)
+                return
+            self.deliver({"key": chain, "icon": FILTER_ICON}, text, paste)
+            return
+        key, arg, style = (match_id.split("\x1f", 2) + ["", ""])[:3]
+        abbr = self.cfg.abbrs.get(key.lower())
+        if action_id == "edit":
+            open_settings(abbr["key"] if abbr else key)
+            return
+        if action_id == "template" and abbr is not None:
+            set_clipboard(abbr["text"])
+            if self.cfg.notify:
+                notify(f"Copied the template of “{abbr['key']}”", one_line(abbr["text"], 300),
+                       abbr.get("icon", "edit-copy"))
+            return
+        text = self.shown.get(match_id)
+        if abbr is None and text is None:
+            return
+        if abbr is not None and is_lazy(abbr):
+            self.run_lazy(abbr, arg, paste, style)
+            return
+        if text is None:  # stale id: recompute
+            try:
+                text = apply_case(expand(abbr["text"], arg, self.cfg.cmd_timeout, keep_cursor=True),
+                                  style)
+            except Exception as e:
+                notify(f"“{abbr['key']}” failed", str(e), "dialog-error")
+                return
+        self.deliver(abbr or {"key": key}, text, paste)
+
+    def deliver(self, abbr: dict, text: str, paste: bool, always_notify: bool = False):
+        """Copy text, then paste it into the previous window if asked.
+
+        Formatted abbreviations are copied as HTML, except into terminals. Pasting
+        uses the keys configured for the window that gets the focus back, then moves
+        the cursor to {cursor}.
+        """
+        text, back = split_cursor(text)
+        if "text" in abbr:  # a configured abbreviation, not a case/filter/history result
+            # lazy ones keep their result, to show it next time
+            self.usage.record(abbr["key"], text if is_lazy(abbr) else None)
+        if abbr.get("action") == "open":
+            open_url(text)
+            return
+        fmt = abbr.get("format", "")
+        html_text = markdown_to_html(text) if fmt == "markdown" else \
+            text if fmt == "html" else None
+        if not paste:
+            set_clipboard(text, html_text)
+            if self.cfg.notify or always_notify:
+                notify_copied(abbr, text)
+            return
+
+        def with_window(apps: list[str]):
+            keys = next((self.cfg.paste_keys[a] for a in apps if a in self.cfg.paste_keys), "ctrl+v")
+            print(f"paste: window {apps or 'unknown'} -> {keys}", file=sys.stderr, flush=True)
+            rich = html_text is not None and keys == "ctrl+v"  # terminals get plain text
+            set_clipboard(text, html_text if rich else None)
+            threading.Thread(target=work, args=(keys, 0 if rich else back),
+                             daemon=True).start()
+
+        def work(keys: str, back: int):
+            time.sleep(0.05)  # let the clipboard owner settle
+            try:
+                paste_clipboard(keys, back)
+                error = None
+            except Exception as e:
+                error = e
+            GLib.idle_add(done, error)
+
+        def done(error):
+            if error is not None:
+                notify("Copied, but could not paste", str(error), "dialog-warning")
+            elif self.cfg.notify or always_notify:
+                notify_copied(abbr, text, "Pasted")
+            return False
+
+        # wait for the launcher to close, so the previous window has the focus again
+        GLib.timeout_add(int(PASTE_DELAY * 1000), lambda: self.active_window(with_window))
+
+    def active_window(self, callback) -> bool:
+        """Find the focused window; callback gets its lowercase app ids ([] if unknown).
+
+        KWin answers through a script that calls ReportWindow; elsewhere xprop works on
+        X11, and on other Wayland desktops nobody tells (Ctrl+V is used).
+        """
+        def finish(apps: list[str]) -> bool:
+            if self.window_callback is callback:
+                self.window_callback = None
+                callback(apps)
+            return False
+
+        self.window_callback = callback
+        try:
+            import dbus
+
+            bus = dbus.SessionBus()
+            # sin KWin no hay a quién preguntar: X11 o nada
+            if not bus.name_has_owner("org.kde.KWin"):
+                finish(x11_window())
+                return False
+            self.window_script.parent.mkdir(parents=True, exist_ok=True)
+            self.window_script.write_text(WINDOW_JS.format(service=self.service, path=self.path))
+            scripting = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"),
+                                       "org.kde.kwin.Scripting")
+            scripting.unloadScript(self.window_script_name)
+            script_id = scripting.loadScript(str(self.window_script), self.window_script_name,
+                                             signature="ss")
+            dbus.Interface(bus.get_object("org.kde.KWin", f"/Scripting/Script{script_id}"),
+                           "org.kde.kwin.Script").run()
+            GLib.timeout_add(500, finish, [])  # no answer: paste with Ctrl+V
+        except Exception as e:  # not KWin: paste with Ctrl+V
+            print(f"active window unknown: {e}", file=sys.stderr)
+            finish([])
+        return False
+
+    def report_window(self, ids: str) -> None:
+        """What the front end's ReportWindow gets from the KWin script: "class|desktop"."""
+        try:
+            import dbus
+
+            dbus.Interface(dbus.SessionBus().get_object("org.kde.KWin", "/Scripting"),
+                           "org.kde.kwin.Scripting").unloadScript(self.window_script_name)
+        except Exception:
+            pass
+        if self.window_callback is not None:
+            callback, self.window_callback = self.window_callback, None
+            callback([i.lower() for i in str(ids).split("|") if i])
+
+    def run_chain_lazy(self, chain: str, source: str, paste: bool):
+        """Apply chain in a thread, so shell commands don't block the queries."""
+        def work():
+            try:
+                text, error = run_chain(chain, source), None
+            except Exception as e:
+                text, error = None, e
+            GLib.idle_add(finish, text, error)
+
+        def finish(text, error):
+            if error is not None:
+                notify(f"“{chain}” failed", str(error), "dialog-error")
+            else:  # always notify: the result wasn't shown
+                self.deliver({"key": chain, "icon": FILTER_ICON}, text, paste,
+                             always_notify=True)
+            return False
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def run_lazy(self, abbr: dict, arg: str, paste: bool = False, style: str = ""):
+        """Expand in a thread so slow commands don't block the queries."""
+        clipboard = get_clipboard()  # D-Bus calls stay on the main thread
+
+        def work():
+            try:
+                answers = collect_answers(abbr["text"],
+                                          title=f"Abbreviations · {abbr['key']}")
+                if answers is None:
+                    return  # prompt cancelled: copy nothing
+                text, error = apply_case(expand(abbr["text"], arg, LAZY_TIMEOUT, clipboard,
+                                                answers, keep_cursor=True), style), None
+            except Exception as e:
+                text, error = None, e
+            GLib.idle_add(finish, text, error)
+
+        def finish(text, error):
+            if error is not None:
+                notify(f"“{abbr['key']}” failed", str(error), "dialog-error")
+            elif not text.strip():
+                notify(f"“{abbr['key']}” produced no output", "Nothing was copied.",
+                       "dialog-warning")
+            else:  # always notify: the result wasn't shown
+                self.deliver(abbr, text, paste, always_notify=True)
+            return False
+
+        threading.Thread(target=work, daemon=True).start()

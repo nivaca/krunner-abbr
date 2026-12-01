@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""Pruebas del motor común: resultados de una consulta y lo que hace Enter."""
+
+import unittest
+
+import support
+from gi.repository import GLib
+
+from krunner_abbr_config import Usage
+from krunner_abbr_engine import Engine, Result
+from krunner_abbr_match import CASE_ID, FILTER_ID, PASTE_ID
+
+
+def wait(seconds: float) -> None:
+    """Run GLib's loop a while, for the timers and threads of pasting."""
+    loop = GLib.MainLoop()
+    GLib.timeout_add(int(seconds * 1000), loop.quit)
+    loop.run()
+
+
+class WindowSettings(unittest.TestCase):
+    def test_defaults_and_wrong_values(self):
+        from krunner_abbr_config import WINDOW_DEFAULTS, window_settings
+
+        self.assertEqual(window_settings({}), WINDOW_DEFAULTS)
+        checked = window_settings({"width": 5000, "rows": 1, "color_scheme": "pink",
+                                   "preview": "yes", "font_size": 2, "font": " Noto Serif "})
+        self.assertEqual((checked["width"], checked["rows"]), (1600, 3))
+        self.assertEqual(checked["color_scheme"], "system")
+        self.assertIs(checked["preview"], True)  # a string is not a bool: the default
+        self.assertEqual((checked["font_size"], checked["font"]), (0.0, "Noto Serif"))
+
+    def test_tray_icon_from_its_old_place(self):
+        from krunner_abbr_config import window_settings
+
+        self.assertIs(window_settings({}, {"tray_icon": False})["tray_icon"], False)
+        self.assertIs(window_settings({"tray_icon": True}, {"tray_icon": False})["tray_icon"],
+                      True)
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.desk = support.desktop("hello world")
+        self.engine = Engine(support.config(), Usage(), "test.Abbr", "/test")
+        self.engine.active_window = lambda callback: callback(["org.kde.konsole"])
+
+    def ids(self, query: str) -> list[str]:
+        return [r.id for r in self.engine.match(query)]
+
+    def test_results_are_named(self):
+        result = self.engine.match("ex sig")[0]
+        self.assertIsInstance(result, Result)
+        self.assertEqual(result.id, "sig\x1f\x1f")
+        self.assertEqual(result.props["actions"], ["template", "edit"])
+        self.assertEqual(self.engine.shown[result.id], "Best,\nYour Name")
+
+    def test_clipboard_read_once_per_query(self):
+        self.engine.match("ex")  # the full list: many abbreviations use the clipboard
+        self.assertEqual(self.desk.reads, 1)
+        self.engine.match("ex upper")
+        self.assertEqual(self.desk.reads, 2)
+
+    def test_case_and_filters(self):
+        self.assertIn(CASE_ID + "upper\x1f", self.ids("ex case"))
+        result = self.engine.match("ex |upper abc")[0]
+        self.assertEqual((result.id, result.title), (FILTER_ID + "|upper\x1fabc", "ABC"))
+        self.assertTrue(all(i.startswith(PASTE_ID) for i in self.ids("ex sig|paste")))
+
+    def test_enter_copies(self):
+        self.engine.match("ex sig")
+        self.engine.run("sig\x1f\x1f")
+        self.assertEqual(self.desk.copied, [("Best,\nYour Name", None)])
+
+    def test_template_action(self):
+        self.engine.match("ex upper")
+        self.engine.run("upper\x1f\x1f", "template")
+        self.assertEqual(self.desk.copied[-1][0], "{input|upper}")
+
+    def test_paste_uses_the_window_keys_and_cursor(self):
+        self.engine.match("ex emc|paste")
+        self.engine.run(PASTE_ID + "emc\x1f\x1f")
+        wait(0.8)
+        self.assertEqual(self.desk.copied[-1], ("\\emph{}", None))
+        self.assertEqual(self.desk.pasted, [("ctrl+shift+v", 1)])  # Konsole, then one Left
+
+    def test_errors_are_results(self):
+        self.engine.cfg.abbrs["broken"] = {"key": "broken", "text": "{nosuch}"}
+        result = self.engine.match("ex broken")[0]
+        self.assertEqual(result.icon, "dialog-error")
+
+
+if __name__ == "__main__":
+    unittest.main()

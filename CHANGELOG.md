@@ -4,8 +4,51 @@ All notable changes to krunner-abbr. The releases are on
 [GitHub](https://github.com/nivaca/krunner-abbr/releases) and
 [Codeberg](https://codeberg.org/nivaca/krunner-abbr/releases).
 
-## Unreleased
+## 3.0.0 — 2026-12-01
 
+- **A window without KRunner.** `krunner_abbr_app.py` (`krunner-abbr app`
+  with the RPM) is a small search window with the same abbreviations,
+  filters and configuration, for Plasma and for other desktops. A global
+  shortcut on the command shows or hides it; it stays in the background,
+  with a tray icon where there is a tray. Shift+Enter pastes. It uses
+  PyQt6, or PySide6 when that one works.
+- The results and what Enter does are now in one module,
+  `krunner_abbr_engine.py`, used by KRunner and by the window. The
+  KRunner runner works as before.
+- Outside KWin, the window to paste in is found with `xprop` on X11.
+- The window is only the search line while nothing is written, as in
+  KRunner; the results and the preview open below it when one writes.
+- The tray icon is the program's own: a small key with "ab" and three
+  dots, drawn in the text color of the theme. The clipboard icon of
+  before made it look like a clipboard manager. The entry in the
+  application menu uses the same key, as an icon of its own
+  (`io.github.nivaca.AbbrApp.svg`), white with dark letters.
+- The settings dialog has a tab Window, with the options of the window
+  in a new table `[window]` of the file: font and size, colors (as the
+  system, light or dark), width, number of visible results, the
+  preview, closing on focus loss, the tray icon, and starting with the
+  session (hidden in the tray). The window follows the changes at once.
+  The hints of the tab General say which options are only for KRunner.
+- The RPM no longer requires Plasma (`plasma-workspace`), so it can be
+  installed in GNOME and other desktops for the window. It recommends
+  PyQt6 or PySide6, and `kdialog` only when Plasma is there.
+- The settings dialog and the form use PyQt6 or PySide6, whichever
+  works (PyQt6 first). PySide6 crashes when its `shiboken6` is of
+  another version (a pip copy in `~/.local` over Fedora's), and then
+  the dialog did not open.
+- Faster: the clipboard is read once per query, not once for each
+  abbreviation that uses it (the full list takes 5 ms instead of 14);
+  the shortcut of the window answers in about 35 ms, because the command
+  loads only D-Bus when the window is already running.
+- The code is reorganized: every module imports what it needs, without
+  the old façade in `krunner_abbr.py`, and the window is in a module of
+  its own.
+- Tests: `tools/test.py` runs them all in parallel (50 tests), also in
+  the `%check` of the RPM.
+- Signed releases: the RPM is always signed and checked, and
+  `tools/release.py` makes the RPM, the ZIP and the source with their
+  signatures and `SHA256SUMS`. The package metadata uses
+  nicolasvaughan@proton.me.
 - `build_rpm.py` copies the newest RPM to `dist/` too, in place of the
   older ones there.
 - The compiled `__pycache__` files are no longer in the repository, and

@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""Hace los paquetes de una versión de krunner-abbr, firmados, y si se pide los publica.
+
+    python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
+                             [--no-tests] [--dry-run] [--yes]
+
+Sin --publish solo construye y firma, en este orden:
+
+1. comprueba que estén rpmbuild, rpmsign, gpg y la clave de firma (SIGNING_KEY de
+   build_rpm.py) y, salvo con --working-tree, que el repositorio esté en main y sin nada
+   por confirmar (así los paquetes son los de HEAD);
+2. corre las pruebas, cada archivo en un proceso propio, a la vez (tools/test.py; salvo
+   con --no-tests);
+3. hace el RPM firmado y comprobado (build_rpm.py), el ZIP y el código fuente (.tar.gz),
+   y los reúne en build/release/ con la clave pública;
+4. los firma (tools/sign_release.py: ARCHIVO.asc, SHA256SUMS y SHA256SUMS.asc) y
+   comprueba cada firma solo con la clave pública que se publica;
+5. deja en dist/ el RPM, el ZIP y el .tar.gz, cada uno en lugar de los anteriores.
+
+Con --publish, después (nunca con --working-tree):
+
+6. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
+   --verify); si la etiqueta ya está en otro commit, se detiene;
+7. sube main y la etiqueta a origin (sus direcciones de subida son GitHub y Codeberg);
+8. hace la versión en GitHub (gh) y en Codeberg (por su API, tools/codeberg.py), o
+   reemplaza sus archivos si ya existe; las notas son la sección de la versión en
+   CHANGELOG.md, o --notes-file;
+9. borra build/release/: las forjas ya tienen esos archivos.
+
+Antes de hacer nada muestra las órdenes y pregunta; --yes no pregunta y --dry-run solo
+las muestra.
+"""
+
+import argparse
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+if sys.version_info < (3, 14):
+    sys.exit("krunner-abbr needs Python 3.14 or later.")
+
+import build_rpm  # noqa: E402
+import build_zip  # noqa: E402
+
+NAME = build_rpm.NAME
+RELEASE = ROOT / "build" / "release"
+GITHUB = "nivaca/krunner-abbr"
+
+
+def sh(*cmd: str, check: bool = True, capture: bool = False) -> subprocess.CompletedProcess:
+    print("+", shlex.join(cmd), flush=True)
+    return subprocess.run(cmd, cwd=ROOT, check=check, text=True, capture_output=capture)
+
+
+def read(*cmd: str) -> str:
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def changelog_notes(version: str) -> str:
+    """The section of version in CHANGELOG.md, without its heading."""
+    text = (ROOT / "CHANGELOG.md").read_text()
+    m = re.search(rf"^## {re.escape(version)}\b.*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m[1].strip() if m else ""
+
+
+class Release:
+    def __init__(self, args):
+        self.args = args
+        self.version = build_rpm.version()
+        self.tag = f"v{self.version}"
+        self.steps: list[tuple[str, callable]] = []
+
+    def step(self, what: str, action) -> None:
+        self.steps.append((what, action))
+
+    # ------------------------------------------------------------ checks
+
+    def check(self) -> None:
+        for tool, package in (("rpmbuild", "rpm-build"), ("rpmsign", "rpm-sign"),
+                              ("gpg", "gnupg2"), ("git", "git")):
+            if not shutil.which(tool):
+                sys.exit(f"{tool} is missing: sudo dnf install {package}")
+        if self.args.publish and not shutil.which("gh"):
+            sys.exit("gh is missing: sudo dnf install gh")
+        self.fingerprint = build_rpm.signing_fingerprint(build_rpm.SIGNING_KEY)
+        if self.args.working_tree:
+            if self.args.publish:
+                sys.exit("--publish publishes HEAD: commit first, and leave out --working-tree")
+            return
+        if read("git", "branch", "--show-current") != "main":
+            sys.exit("not on main")
+        if read("git", "status", "--porcelain"):
+            sys.exit("there are uncommitted or new files: commit them, or build them "
+                     "with --working-tree to try the packages")
+        if self.args.publish and not changelog_notes(self.version) and not self.args.notes_file:
+            sys.exit(f"CHANGELOG.md has no section for {self.version}")
+
+    # ------------------------------------------------------------ building
+
+    def files(self) -> list[Path]:
+        """What is published, signed one by one."""
+        rpm = next((ROOT / "build" / "rpm").glob(f"{NAME}-{self.version}-*.noarch.rpm"))
+        return [RELEASE / rpm.name, RELEASE / f"{NAME}-{self.version}.zip",
+                RELEASE / f"{NAME}-{self.version}.tar.gz"]
+
+    def build(self) -> None:
+        if not self.args.no_tests:
+            self.step("Run the tests, in parallel",
+                      lambda: sh(sys.executable, "tools/test.py"))
+        self.step("Build, sign and check the RPM",
+                  lambda: sh(sys.executable, "build_rpm.py"))
+        self.step(f"Gather the RPM, the ZIP and the source in {RELEASE.relative_to(ROOT)}/",
+                  self.gather)
+        self.step("Sign them, with SHA256SUMS, and check each signature with the public key",
+                  self.sign)
+        self.step("Keep the newest RPM, ZIP and .tar.gz in dist/", self.keep)
+
+    def gather(self) -> None:
+        shutil.rmtree(RELEASE, ignore_errors=True)
+        RELEASE.mkdir(parents=True)
+        rpm_dir = ROOT / "build" / "rpm"
+        rpm = next(rpm_dir.glob(f"{NAME}-{self.version}-*.noarch.rpm"))
+        shutil.copy2(rpm, RELEASE)
+        shutil.copy2(rpm_dir / build_rpm.PUBLIC_KEY.name, RELEASE)
+        build_zip.make_zip(self.version, RELEASE / f"{NAME}-{self.version}.zip")
+        build_rpm.make_tarball(self.version, RELEASE)
+        for f in sorted(RELEASE.iterdir()):
+            print(f"  {f.name}  ({f.stat().st_size // 1024} KiB)")
+
+    def sign(self) -> None:
+        sh(sys.executable, "tools/sign_release.py", "--key", self.fingerprint,
+           "--public", str(RELEASE / build_rpm.PUBLIC_KEY.name),
+           "--sums", str(RELEASE / "SHA256SUMS"), *map(str, self.files()))
+        # lo mismo que hará quien descargue: sha256sum -c
+        subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=RELEASE,
+                       check=True)
+
+    def keep(self) -> None:
+        for made, pattern in ((self.files()[1], f"{NAME}-*.zip"),
+                              (self.files()[2], f"{NAME}-*.tar.gz")):
+            build_rpm.keep_in_dist(made, pattern)
+        print("dist/:", " ".join(sorted(p.name for p in (ROOT / "dist").iterdir())))
+
+    # ------------------------------------------------------------ publishing
+
+    def published(self) -> list[Path]:
+        """Every file that goes to the forges."""
+        signed = self.files() + [RELEASE / "SHA256SUMS"]
+        return (signed + [Path(f"{p}.asc") for p in signed]
+                + [RELEASE / build_rpm.PUBLIC_KEY.name])
+
+    def publish(self) -> None:
+        self.step(f"Tag HEAD as {self.tag}, signed, and verify the tag", self.make_tag)
+        self.step(f"Push main and {self.tag} to origin (GitHub and Codeberg)",
+                  lambda: (sh("git", "push", "origin", "main"),
+                           sh("git", "push", "origin", self.tag)))
+        self.step("GitHub: make the release, or replace its files", self.github)
+        self.step("Codeberg: make the release, or replace its files (its API)", self.codeberg)
+        self.step(f"Delete {RELEASE.relative_to(ROOT)}/ (the forges have it)",
+                  lambda: shutil.rmtree(RELEASE))
+
+    def notes(self) -> Path:
+        path = RELEASE / "NOTES.md"
+        if self.args.notes_file:
+            shutil.copy(self.args.notes_file, path)
+        else:
+            path.write_text(changelog_notes(self.version) + "\n")
+        return path
+
+    def make_tag(self) -> None:
+        head = read("git", "rev-parse", "HEAD")
+        tagged = read("git", "rev-parse", "--verify", "--quiet", f"{self.tag}^{{commit}}")
+        if tagged and tagged != head:
+            sys.exit(f"{self.tag} is already on another commit ({tagged[:10]})")
+        if not tagged:
+            sh("git", "tag", "--sign", "--local-user", self.fingerprint,
+               "-m", f"{NAME} {self.version}", self.tag)
+        sh("git", "tag", "--verify", self.tag)
+
+    def github(self) -> None:
+        files = [str(p) for p in self.published()]
+        if sh("gh", "release", "view", self.tag, "--repo", GITHUB, check=False,
+              capture=True).returncode == 0:
+            sh("gh", "release", "upload", self.tag, *files, "--clobber", "--repo", GITHUB)
+        else:
+            sh("gh", "release", "create", self.tag, *files, "--repo", GITHUB,
+               "--title", f"{NAME} {self.version}", "--notes-file", str(self.notes()),
+               "--verify-tag")
+
+    def codeberg(self) -> None:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import codeberg
+
+        files = [str(p) for p in self.published()]
+        tool = [sys.executable, "tools/codeberg.py"]
+        if codeberg.release(codeberg.REPO, self.tag) is not None:
+            sh(*tool, "upload", self.tag, *files)
+        else:
+            sh(*tool, "create", self.tag, "--title", f"{NAME} {self.version}",
+               "--notes-file", str(self.notes()), *files)
+
+    # ------------------------------------------------------------ running
+
+    def run(self) -> int:
+        self.check()
+        self.build()
+        if self.args.publish:
+            self.publish()
+        where = "the working tree (not committed)" if self.args.working_tree else "HEAD"
+        print(f"{NAME} {self.version}, from {where}, signed by {self.fingerprint}:")
+        for n, (what, _) in enumerate(self.steps, 1):
+            print(f"  {n}. {what}")
+        if self.args.dry_run:
+            return 0
+        if not self.args.yes and input("Go on? [y/N] ").strip().lower() not in ("y", "yes"):
+            return 1
+        for n, (what, action) in enumerate(self.steps, 1):
+            print(f"\n== {n}. {what}", flush=True)
+            action()
+        print(f"\nDone: {NAME} {self.version}"
+              + ("" if self.args.publish else f", in {RELEASE.relative_to(ROOT)}/ and dist/"))
+        return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="tools/release.py",
+                                 description="Build the signed packages of a release of "
+                                             "krunner-abbr, and publish them if asked.")
+    ap.add_argument("--working-tree", action="store_true",
+                    help="build from the files as they are, also uncommitted (to try them)")
+    ap.add_argument("--publish", action="store_true",
+                    help="also tag, push and make the releases on GitHub and Codeberg")
+    ap.add_argument("--notes-file", metavar="FILE",
+                    help="release notes (default: the version's section of CHANGELOG.md)")
+    ap.add_argument("--no-tests", action="store_true", help="don't run the tests")
+    ap.add_argument("-n", "--dry-run", action="store_true", help="only show the steps")
+    ap.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
+    return Release(ap.parse_args(argv)).run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

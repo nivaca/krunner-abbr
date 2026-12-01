@@ -1,0 +1,63 @@
+# krunner-abbr 3.0.0: descripción
+
+## Análisis
+
+krunner-abbr expande abreviaturas. Se escribe un nombre corto, por ejemplo `isod`, y el programa pone en el portapapeles el texto que le corresponde (en este caso, la fecha de hoy), o lo pega directamente en la ventana donde se estaba trabajando. Funciona de dos maneras: como complemento de KRunner, el lanzador de KDE Plasma 6, donde se escribe la palabra clave y la abreviatura (`ex isod`), y como una ventanita propia, que se abre con una combinación de teclas y sirve también en otros escritorios, como GNOME.
+
+Nació de una necesidad diaria del autor, que escribe textos en LaTeX, en latín y en español y repetía a mano las mismas fechas, firmas, órdenes de citación y comillas. De ahí salieron los requisitos. Las abreviaturas tenían que estar en un solo archivo de texto que se pudiera editar a mano o con un diálogo, y no ser solo texto fijo: fechas en cualquier formato e idioma, el texto escrito después del nombre, el contenido del portapapeles, preguntas que se contestan en un formulario, órdenes de la terminal y otras abreviaturas incluidas. Hacían falta también transformaciones del texto (mayúsculas, título en inglés o en español, números romanos, vocales largas del latín, las comillas de cada idioma) y que estas pudieran aplicarse por sí solas al portapapeles.
+
+Pegar debía funcionar en Wayland sin instalar nada aparte y teniendo en cuenta que las terminales pegan con otras teclas. Con la versión 3.0.0 se sumó otro requisito: usar las mismas abreviaturas sin KRunner, con la misma configuración, y que esa ventana abriera rápido.
+
+krunner-abbr es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior. Lo escribió Nicolas Vaughan, profesor asociado de Literatura de la Facultad de Artes y Humanidades de la Universidad de los Andes (Bogotá, Colombia), entre octubre y diciembre de 2026.
+
+## Diseño
+
+El programa está dividido en módulos de Python con tareas separadas. `krunner_abbr_config` lee la configuración (un archivo TOML) y lleva la cuenta de uso de cada abreviatura, que sirve para ordenar los resultados. `krunner_abbr_template` expande las plantillas y `krunner_abbr_filters` contiene los filtros. `krunner_abbr_match` decide qué abreviaturas, órdenes o filtros corresponden a una consulta, mientras que `krunner_abbr_desktop` habla con el escritorio: el portapapeles, el pegado y las notificaciones.
+
+Sobre estos está el motor, `krunner_abbr_engine`, que arma los resultados de una consulta y ejecuta el elegido. No sabe nada de KRunner y lo usan dos interfaces. Una es `krunner_abbr_service`, el servicio D-Bus que KRunner llama; la otra, `krunner_abbr_window`, la ventana independiente, que se arranca con `krunner_abbr_app`. Completan el conjunto el diálogo de configuración (`krunner_abbr_settings`), el formulario de las preguntas (`krunner_abbr_form`), las páginas de ayuda y de la lista (`krunner_abbr_help`) y el importador de archivos de espanso (`krunner_abbr_import`). `krunner_abbr.py` es solo la línea de órdenes.
+
+La decisión principal fue separar el motor de KRunner. Antes de la versión 3.0.0 esa lógica vivía dentro del servicio; al sacarla, la ventana pudo usar exactamente las mismas reglas. Para no duplicar nada, la ventana añade por dentro la palabra clave antes de lo que se escribe, de modo que la búsqueda se comporta igual que en KRunner aunque el usuario no la escriba.
+
+La ventana es solo la línea de búsqueda mientras no se escribe nada, como KRunner, y los resultados se abren debajo al escribir. Su icono en la bandeja lo dibuja el propio programa (una tecla con «ab» y tres puntos, con el color del texto del tema), para que no se confunda con un gestor del portapapeles. El diálogo de configuración sirve para las dos interfaces: además de las opciones comunes, tiene una pestaña para la ventana, guardada en una tabla propia, `[window]`, con la fuente, los colores (como el sistema, claros u oscuros), el tamaño, la vista previa, el cierre al perder el foco, el icono de la bandeja y el arranque con la sesión. La ventana vigila el archivo y aplica los cambios en cuanto se guardan.
+
+Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON con la cuenta de uso y el permiso del portal de escritorio para pegar. Hay una sola instancia de la ventana: tiene un nombre en D-Bus, y la orden que se lanza con la combinación de teclas solo le pide que se muestre o se esconda.
+
+## Implementación
+
+Está escrito en Python 3.14 o posterior, unas 7300 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+
+### Pegar en Wayland
+
+En Wayland un programa no puede mandar teclas a otras ventanas. Se usa el portal de control remoto del escritorio, que KWin implementa: Plasma pide permiso una vez y el programa guarda una ficha que renueva cada vez. Para saber si la ventana activa es una terminal (que pega con Ctrl+Mayús+V), el programa carga un pequeño script de KWin que le devuelve la clase de la ventana por D-Bus. En X11 se usa `xprop`; en GNOME con Wayland no hay manera de saberlo y se pega con Ctrl+V. `ydotool`, `wtype` y `xdotool` quedan como respaldo.
+
+### Qt y GLib
+
+El motor usa GLib para sus temporizadores e hilos, y la ventana, Qt. En Linux el bucle de eventos de Qt corre también el de GLib, de modo que los dos conviven sin código adicional. PySide6 se cae al arrancar cuando su `shiboken6` es de otra versión, como pasó en el equipo de desarrollo con una copia de pip en la carpeta personal, encima de la de Fedora. Por eso un módulo pequeño, `krunner_abbr_qt`, importa primero PyQt6 y solo si falta prueba PySide6, en un proceso aparte. Todo el código usa los nombres completos de las enumeraciones, los únicos que acepta PyQt6.
+
+### Rapidez
+
+Antes de optimizar se midió. La consulta más larga, la lista completa, tardaba 14 ms; casi todo ese tiempo se iba en leer el portapapeles 41 veces. Ahora se lee una vez por consulta y la lista tarda 5 ms. La orden del atajo, cuando la ventana ya está abierta, carga solo D-Bus y responde en unos 35 ms, en lugar de 100.
+
+## Validación
+
+Hay 50 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de órdenes y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+
+Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
+
+Los paquetes de una versión se firman y cada firma se comprueba como lo haría quien los descarga: el RPM con `rpmkeys` en una base de datos propia, y lo demás con `gpg` en una carpeta temporal, en ambos casos con solo la clave pública que se publica.
+
+## Plataforma
+
+Funciona en Linux. Como complemento necesita KDE Plasma 6 con KRunner, en Wayland o en X11; la ventana independiente sirve también en otros escritorios, como GNOME. Pide Python 3.14 o posterior, dbus-python y PyGObject, y para las ventanas PyQt6 o PySide6. El portapapeles se maneja con Klipper si está; si no, con `wl-clipboard` o con `xclip`. El icono de la bandeja aparece donde el escritorio la tiene, y en GNOME eso requiere la extensión AppIndicator.
+
+El RPM no exige Plasma: sin KRunner, los dos archivos del complemento simplemente no se usan, y la ventana funciona igual. Recomienda PyQt6 o PySide6, y `kdialog` solo si Plasma está instalado.
+
+No funciona en Windows ni en macOS, porque depende de D-Bus y de los portales del escritorio de Linux. No necesita Internet. Solo algunas abreviaturas de ejemplo (las que traen BibTeX a partir de un DOI) se conectan a la red, con `curl`.
+
+## Ambiente
+
+Se desarrolló en Fedora 45, con KDE Plasma 6 y KWin en Wayland, y Python 3.15. El código está en GitHub (https://github.com/nivaca/krunner-abbr) y en Codeberg (https://codeberg.org/nivaca/krunner-abbr), y allí mismo se publican las versiones. Cada una trae el RPM, un ZIP del programa y el código fuente, cada archivo con su firma (`.asc`), y `SHA256SUMS` con la suya. Las arma y firma `tools/release.py`.
+
+Hay dos maneras de instalarlo. Con el RPM (`sudo dnf install krunner-abbr-3.0.0-1.fc45.noarch.rpm`), el programa queda en `/usr/share/krunner-abbr` con la orden `krunner-abbr`. Desde la carpeta del programa o desde el ZIP basta `./install.sh`, que registra el complemento en KRunner y la ventana en el menú de aplicaciones. No conviene usar las dos a la vez. En KRunner se escribe la palabra clave y la abreviatura (`ex isod`); la ventana se abre con `krunner-abbr app` o con `./krunner_abbr_app.py`, orden a la que conviene asignarle una combinación de teclas global.
+
+La configuración está en `~/.config/krunner-abbr/abbreviations.toml`. Se puede editar a mano o con el diálogo (`ex settings`, o `krunner-abbr settings`). La cuenta de uso y el permiso del portal quedan en `~/.local/state/krunner-abbr/`, y las páginas de ayuda en `~/.cache/krunner-abbr/`. Para escribir al autor: nicolasvaughan@proton.me.

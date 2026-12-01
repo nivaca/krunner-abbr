@@ -13,7 +13,14 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-import krunner_abbr as k
+from krunner_abbr_config import as_list, CONFIG_FILE, DEFAULT_PREFIX, Usage, USAGE_FILE
+from krunner_abbr_desktop import get_clipboard
+from krunner_abbr_filters import FILTERS, markdown_to_html, QUOTE_STYLES
+from krunner_abbr_match import CLIP_MAX, clipboard_matches, LAZY_TIMEOUT, run_chain
+from krunner_abbr_template import (
+    ABBR_TEXTS, ask_prompts, choices, CURSOR_MARK, expand, is_lazy, needs_input,
+    PLACEHOLDER_RE, placeholder_spec, with_includes,
+)
 
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "krunner-abbr"
 
@@ -405,7 +412,7 @@ def page(title: str, current: str, body: str) -> str:
 def safe_expand(template: str, timeout: float, clipboard: str, arg: str = "") -> tuple[str, bool]:
     """(result, ok) for template, never raising."""
     try:
-        return k.expand(template, arg, timeout, clipboard), True
+        return expand(template, arg, timeout, clipboard), True
     except Exception as e:
         return str(e), False
 
@@ -416,16 +423,16 @@ def recipe_html(cfg, recipe) -> str:
     c = lambda s: f"<code>{escape(s)}</code>"
     key, value = next(iter(tomllib.loads("[abbr]\n" + toml)["abbr"].items()))
     abbr = value if isinstance(value, dict) else {"text": value}
-    saved = dict(k.ABBR_TEXTS)
-    k.ABBR_TEXTS.update(extra)  # for {abbr:…} in the example; restored below
+    saved = dict(ABBR_TEXTS)
+    ABBR_TEXTS.update(extra)  # for {abbr:…} in the example; restored below
     try:
-        text = k.expand(abbr["text"], arg, cfg.cmd_timeout, clipboard, answers, keep_cursor=True)
-        text, ok = text.replace(k.CURSOR_MARK, "▮"), True
+        text = expand(abbr["text"], arg, cfg.cmd_timeout, clipboard, answers, keep_cursor=True)
+        text, ok = text.replace(CURSOR_MARK, "▮"), True
     except Exception as e:
         text, ok = str(e), False
     finally:
-        k.ABBR_TEXTS.clear()
-        k.ABBR_TEXTS.update(saved)
+        ABBR_TEXTS.clear()
+        ABBR_TEXTS.update(saved)
     before = []
     if clipboard:
         before.append(f'<p><span class=label>On the clipboard</span></p><pre class="snippet">{escape(clipboard)}</pre>')
@@ -433,7 +440,7 @@ def recipe_html(cfg, recipe) -> str:
     action = "Enter opens" if abbr.get("action") == "open" else "you get"
     result = f'<pre class="snippet{"" if ok else " error"}">{escape(text)}</pre>'
     if ok and abbr.get("format") == "markdown":
-        result += f'<div class="rendered">{k.markdown_to_html(text)}</div>'
+        result += f'<div class="rendered">{markdown_to_html(text)}</div>'
     return f"""<div class="recipe"><h3>{escape(title)}</h3>
 <p>{escape(story)}</p>
 <pre class="snippet">{escape(toml)}</pre>
@@ -481,7 +488,7 @@ clipboard. {keyword} The names are not case-sensitive.</p>
 <p>The fastest way is the settings dialog ({b("settings")}, then the tab Abbreviations and
 the button <b>Add</b>). Here the same with the file, so you see what happens inside.</p>
 <ol class="steps">
-  <li>Open {c(str(k.CONFIG_FILE))} with any text editor. (Or write {t("odf")} in KRunner,
+  <li>Open {c(str(CONFIG_FILE))} with any text editor. (Or write {t("odf")} in KRunner,
       if you have it, to open the folder.)</li>
   <li>Under {c("[abbr]")}, before the first {c("[abbr.something]")} table, add a line:
       <pre class="snippet">hi = "Hello, how are you?"</pre>
@@ -519,7 +526,7 @@ answers to the questions are invented). Most of them are in the example file too
 <tr><td class=nowrap>{b("help")}, {b("?")}</td><td>Opens this page.</td></tr>
 <tr><td class=nowrap>{b("list")}</td><td>Opens the <a href="list.html">page with all your abbreviations</a>, their template and their result now.</td></tr>
 <tr><td class=nowrap>{b("case Some Text")}</td><td>Shows the text in every case style: UPPER, lower, Title, Sentence, snake_case, camelCase, Train-Case and the others. Without text, it uses the clipboard.</td></tr>
-<tr><td class=nowrap>{b("clip")}, {b("clip word")}</td><td>The clipboard history from Klipper (up to {k.CLIP_MAX} entries), or only the entries with this word, without caring about upper case or accents. Enter copies the old entry again.</td></tr>
+<tr><td class=nowrap>{b("clip")}, {b("clip word")}</td><td>The clipboard history from Klipper (up to {CLIP_MAX} entries), or only the entries with this word, without caring about upper case or accents. Enter copies the old entry again.</td></tr>
 <tr><td class=nowrap>{b("|unhyphen|join text")}</td><td>Applies any chain of <a href="#filters">filters</a> to the text, or to the clipboard when there is no text. If the last name is not complete, all the filters that start like that are shown, each one with its result. A chain with {c("sh(…)")} runs only on Enter, never while you write.</td></tr>
 </table></div>
 
@@ -569,7 +576,7 @@ command needs them, put the command in a small script.</p>
 <h2 id="prompts">Prompts and the form</h2>
 <p>When an abbreviation has prompts ({c("{ask}")}, {c("{asktext}")}, {c("{choose}")},
 {c("{opt}")}, {c("{askdate}")}), KRunner shows its description instead of the result, and the
-questions come when you press Enter, all together in one small window (without PySide6,
+questions come when you press Enter, all together in one small window (without PyQt6 or PySide6,
 {c("kdialog")} asks them one after the other). If you cancel, nothing is copied.</p>
 <p>The same label is asked only once, also when it is used several times, and the prompts of
 an abbreviation included with {c("{abbr:…}")} go in the same form. The answers can pass
@@ -579,14 +586,14 @@ through filters ({c("{ask:Title|titulo}")}), and the shell commands receive them
 """
     group_of = {name: group for group, names in FILTER_GROUPS.items() for name in names.split()}
     by_group: dict[str, list[str]] = {}
-    for name, (_, lo, hi, desc) in k.FILTERS.items():
+    for name, (_, lo, hi, desc) in FILTERS.items():
         call = name if hi == 0 else f"{name}(…)" if lo else f"{name}, {name}(…)"
         example = FILTER_EXAMPLES.get(name) or (None if lo else (FILTER_SAMPLE, f"|{name}"))
         shown = ""
         if example:
             source, chain = example
             try:
-                result, ok = k.run_chain(chain, source), True
+                result, ok = run_chain(chain, source), True
             except Exception as e:
                 result, ok = str(e), False
             shown = (f"{c(chain)}<span class=sub><span class=result>{escape(source)}</span> → "
@@ -612,7 +619,7 @@ them also without an abbreviation: {b("|upper|join some text")}.</p>
 </table></div>
 """
     rows = []
-    for name, (opener, closer) in k.QUOTE_STYLES.items():
+    for name, (opener, closer) in QUOTE_STYLES.items():
         rows.append(f"<tr><td class=nowrap>{c(name)}</td>"
                     f"<td class=result>{escape(opener)}text{escape(closer)}</td></tr>")
     quotes = f"""
@@ -634,12 +641,26 @@ converting the new double quotes again.</p>
         ("min_prefix_chars", c(str(cfg.min_prefix_chars)), "After how many letters the "
          "abbreviations that start with them are suggested. 0 means only exact names."),
         ("cmd_timeout", c(str(cfg.cmd_timeout)), "Seconds that a command can take while you "
-         f"write (they run on each key). On Enter they can take up to {k.LAZY_TIMEOUT:.0f}."),
+         f"write (they run on each key). On Enter they can take up to {LAZY_TIMEOUT:.0f}."),
         ("notify", c(yes(cfg.notify)), "A notification after every copy."),
         ("rank_by_use", c(yes(cfg.rank_by_use)), "The abbreviations you use more, and more "
          "recently, come first. A use of a month ago counts half."),
         ("disabled_groups", c(str(cfg.disabled_groups).replace("'", '"')), "Groups that are not "
-         "offered in KRunner. They can still be included with {abbr:…}."),
+         "offered in KRunner nor in the window. They can still be included with {abbr:…}."),
+    ]
+    w = cfg.window
+    window_rows = [
+        ("font", c(f'"{w["font"]}"'), 'A font family, like "Noto Serif". Empty: the font '
+         "of the system."),
+        ("font_size", c(str(w["font_size"])), "Size in points. 0: the size of the system."),
+        ("color_scheme", c(f'"{w["color_scheme"]}"'), '"system", "light" or "dark", only for '
+         "the window."),
+        ("width", c(str(w["width"])), "Width of the window, in pixels (400 to 1600)."),
+        ("rows", c(str(w["rows"])), "How many results are seen without scrolling (3 to 20)."),
+        ("preview", c(yes(w["preview"])), "The whole result under the list."),
+        ("hide_on_blur", c(yes(w["hide_on_blur"])), "The window closes when another window "
+         "gets the focus."),
+        ("tray_icon", c(yes(w["tray_icon"])), "The icon in the system tray."),
     ]
     field_rows = [
         ("text", "The template, with placeholders. The only required field."),
@@ -658,7 +679,7 @@ converting the new double quotes again.</p>
     ]
     config = f"""
 <h2 id="config">Configuration file</h2>
-<p>Everything is in {c(str(k.CONFIG_FILE))}, in TOML format. It is read again by itself after
+<p>Everything is in {c(str(CONFIG_FILE))}, in TOML format. It is read again by itself after
 each change, from the next key you press in KRunner. If it has an error, the last good version
 stays in use. You can edit it by hand or with {b("settings")}; the dialog writes the whole file
 again (and keeps the old one as {c("abbreviations.toml.bak")}), so the comments that you wrote
@@ -667,6 +688,12 @@ by hand are lost.</p>
 <div class="scroll"><table>
 <tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
 {"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in settings_rows)}
+</table></div>
+<p>Under {c("[window]")}, the options of the window without KRunner (also in the tab
+Window of {b("settings")}); the window takes a change at once:</p>
+<div class="scroll"><table>
+<tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
+{"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in window_rows)}
 </table></div>
 <p>Under {c("[abbr]")}, each abbreviation is a simple line, {c('em = "—"')}, or a table
 ({c("[abbr.name]")}) with these fields. The simple lines must come before the tables.
@@ -682,8 +709,8 @@ them converted, and with {c("--write")} they are added to your file.</p>
 <h2 id="files">Files</h2>
 <div class="scroll"><table>
 <tr><th>File</th><th>What</th></tr>
-<tr><td>{c(str(k.CONFIG_FILE))}</td><td>Your abbreviations and settings.</td></tr>
-<tr><td>{c(str(k.USAGE_FILE))}</td><td>How many times and when you used each abbreviation.</td></tr>
+<tr><td>{c(str(CONFIG_FILE))}</td><td>Your abbreviations and settings.</td></tr>
+<tr><td>{c(str(USAGE_FILE))}</td><td>How many times and when you used each abbreviation.</td></tr>
 <tr><td>{c(str(CACHE_DIR))}</td><td>This page, the list page, and a small KWin script for knowing the active window.</td></tr>
 </table></div>
 
@@ -714,7 +741,7 @@ them converted, and with {c("--write")} they are added to your file.</p>
 
 def _default(cfg):
     """cfg stand-in with the default keyword, for built-ins when no keyword is set."""
-    return type("Cfg", (), {"prefix": k.DEFAULT_PREFIX})()
+    return type("Cfg", (), {"prefix": DEFAULT_PREFIX})()
 
 
 PROMPT_KINDS = {"ask": "text", "asktext": "multi-line text", "choose": "choice", "opt": "checkbox",
@@ -728,25 +755,25 @@ CHIPS = [  # (data-kind value, label)
 
 
 def placeholder_names(template: str) -> set[str]:
-    return {m["name"] for m in k.PLACEHOLDER_RE.finditer(template)}
+    return {m["name"] for m in PLACEHOLDER_RE.finditer(template)}
 
 
 def includes(template: str) -> list[str]:
     """Keys of the abbreviations template includes with {abbr:key}."""
-    return [spec.strip() for m in k.PLACEHOLDER_RE.finditer(template)
-            if m["name"] == "abbr" and (spec := k.placeholder_spec(m))]
+    return [spec.strip() for m in PLACEHOLDER_RE.finditer(template)
+            if m["name"] == "abbr" and (spec := placeholder_spec(m))]
 
 
 def highlight(template: str, cfg) -> str:
     """Escaped template with placeholders coloured, filters linked to the help page and
     {abbr:key} linked to that abbreviation's row."""
     out, pos = [], 0
-    for m in k.PLACEHOLDER_RE.finditer(template):
+    for m in PLACEHOLDER_RE.finditer(template):
         out.append(escape(template[pos:m.start()]))
         ph = escape(m[0])
         ph = re.sub(r"\|([a-z][a-z0-9_]*)", lambda f: f'|<a href="help.html#f-{f[1]}">{f[1]}</a>'
-                    if f[1] in k.FILTERS else f[0], ph)
-        if m["name"] == "abbr" and (spec := k.placeholder_spec(m)) and spec.strip().lower() in cfg.abbrs:
+                    if f[1] in FILTERS else f[0], ph)
+        if m["name"] == "abbr" and (spec := placeholder_spec(m)) and spec.strip().lower() in cfg.abbrs:
             ph = ph.replace(escape(spec), f'<a href="#a-{escape(spec.strip().lower())}">{escape(spec)}</a>', 1)
         out.append(f'<span class="ph">{ph}</span>')
         pos = m.end()
@@ -759,8 +786,8 @@ def shorten(text: str) -> str:
 
 
 def list_page(cfg) -> str:
-    clipboard = k.get_clipboard()
-    tracker = k.Usage()
+    clipboard = get_clipboard()
+    tracker = Usage()
     usage = tracker.load()
     grouped = any(a.get("group") for a in cfg.abbrs.values())
     used_by: dict[str, list[str]] = {}
@@ -776,7 +803,7 @@ def list_page(cfg) -> str:
             group = abbr.get("group", "Other")
             rows.append(f'<tr class=group><td colspan=4>{escape(group)}</td></tr>')
         template = abbr["text"]
-        names = placeholder_names(k.with_includes(template))
+        names = placeholder_names(with_includes(template))
         kinds = set()
         if abbr.get("action") == "open":
             kinds.add("open")
@@ -791,15 +818,15 @@ def list_page(cfg) -> str:
             kinds.add("shell")
         if abbr.get("format"):
             kinds.add("fmt")
-        if k.is_lazy(abbr):
+        if is_lazy(abbr):
             kinds.add("lazy")
         sub = []  # notes under the result
-        if k.needs_input(template):
+        if needs_input(template):
             kinds.add("asks")
             asked = ", ".join(f"{escape(label)} <span class=muted>({PROMPT_KINDS[name]}"
-                              + (f": {escape(', '.join(k.choices(default)))}" if name == "choose"
+                              + (f": {escape(', '.join(choices(default)))}" if name == "choose"
                                  and default else "") + ")</span>"
-                              for name, label, default in k.ask_prompts(template))
+                              for name, label, default in ask_prompts(template))
             result = f'<span class="muted">asks for</span> {asked}'
         elif abbr.get("lazy"):
             result = '<span class="muted">computed when Enter is pressed</span>'
@@ -819,7 +846,7 @@ def list_page(cfg) -> str:
                 kinds.add("error")
                 result = f'<span class="result error">{escape(shorten(text))}</span>'
             if ok and abbr.get("format") == "markdown":
-                result += f'<div class="rendered">{k.markdown_to_html(text)}</div>'
+                result += f'<div class="rendered">{markdown_to_html(text)}</div>'
             if takes_text:
                 example, ok2 = safe_expand(template, cfg.cmd_timeout, clipboard, SAMPLE_TEXT)
                 sub.append(f"with text: <code>{escape(typed(cfg, abbr['key'] + ' ' + SAMPLE_TEXT))}</code>"
@@ -827,7 +854,7 @@ def list_page(cfg) -> str:
         if "cursor" in names:
             sub.append("pasting leaves the cursor at <code>{cursor}</code>")
         if abbr.get("when"):
-            hit = k.clipboard_matches(abbr, clipboard)
+            hit = clipboard_matches(abbr, clipboard)
             sub.append(f"suggested first when the clipboard matches <code>{escape(abbr['when'])}</code>"
                        + (" (it does now)" if hit else ""))
         if abbr.get("propagate_case"):
@@ -839,7 +866,7 @@ def list_page(cfg) -> str:
         badges = "".join(f'<span class="badge{" warn" if b == "error" else ""}">{label}</span>'
                          for b, label in (("lazy", "on Enter"), ("fmt", abbr.get("format", "")),
                                           ("open", "opens"), ("error", "error")) if b in kinds)
-        aliases = k.as_list(abbr.get("aliases"))
+        aliases = as_list(abbr.get("aliases"))
         if aliases:
             badges += "<span class=sub>also " + ", ".join(
                 f"<code>{escape(typed(cfg, a))}</code>" for a in aliases) + "</span>"
@@ -849,7 +876,7 @@ def list_page(cfg) -> str:
             badges += f"<span class=sub>used {use.get('count', 0)}× · last {last}</span>"
         about = [escape(abbr.get("description", ""))]
         if abbr.get("keywords"):
-            about.append(f"<span class=sub>keywords: {escape(' '.join(k.as_list(abbr['keywords'])))}</span>")
+            about.append(f"<span class=sub>keywords: {escape(' '.join(as_list(abbr['keywords'])))}</span>")
         if inc := includes(template):
             about.append("<span class=sub>includes " + ", ".join(
                 f'<a href="#a-{escape(i.lower())}">{escape(i)}</a>' for i in inc) + "</span>")
