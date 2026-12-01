@@ -21,15 +21,16 @@ Sin --publish solo construye y firma, en este orden:
 
 Con --publish, después (nunca con --working-tree):
 
-6. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
+6. manda el RPM de código a Copr (proyecto nivaca/py-abbr), que lo compila para cada
+   Fedora del proyecto, y espera el resultado; salvo con --no-copr. Copr va primero: si
+   su compilación falla, nada llega a GitHub ni a Codeberg;
+7. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
    --verify); si la etiqueta ya está en otro commit, se detiene;
-7. sube main y la etiqueta a origin (sus direcciones de subida son GitHub y Codeberg);
-8. hace la versión en GitHub (gh) y en Codeberg (por su API, tools/codeberg.py), o
-   reemplaza sus archivos si ya existe; las notas son la sección de la versión en
-   CHANGELOG.md, o --notes-file;
-9. borra build/release/: las forjas ya tienen esos archivos;
-10. manda el RPM de código a Copr (proyecto nivaca/py-abbr), que lo compila para cada
-    Fedora del proyecto y espera el resultado; salvo con --no-copr.
+8. sube main y la etiqueta a origin (sus direcciones de subida son GitHub y Codeberg);
+9. hace la versión en GitHub (gh), y después en Codeberg (por su API,
+   tools/codeberg.py), o reemplaza sus archivos si ya existe; las notas son la sección de
+   la versión en CHANGELOG.md, o --notes-file;
+10. borra build/release/: las forjas ya tienen esos archivos.
 
 Antes de hacer nada muestra las órdenes y pregunta; --yes no pregunta y --dry-run solo
 las muestra.
@@ -113,7 +114,8 @@ class Release:
 
     def files(self) -> list[Path]:
         """What is published, signed one by one."""
-        rpm = next((ROOT / "build" / "rpm").glob(f"{NAME}-{self.version}-*.noarch.rpm"))
+        # (de build/release/: el paso de Copr vacía build/rpm/)
+        rpm = next(RELEASE.glob(f"{NAME}-{self.version}-*.noarch.rpm"))
         return [RELEASE / rpm.name, RELEASE / f"{NAME}-{self.version}.zip",
                 RELEASE / f"{NAME}-{self.version}.tar.gz"]
 
@@ -171,6 +173,12 @@ class Release:
                 + [RELEASE / build_rpm.PUBLIC_KEY.name])
 
     def publish(self) -> None:
+        # siempre en este orden: Copr, GitHub, Codeberg
+        if not self.args.no_copr:
+            # Copr compila el RPM de código para cada Fedora del proyecto y lo firma con
+            # su propia clave; copr-cli espera hasta que termina, y un fallo lo detiene todo
+            self.step(f"Copr: build the source RPM for every Fedora of {COPR}",
+                      lambda: sh(sys.executable, "build_rpm.py", "--copr", COPR))
         self.step(f"Tag HEAD as {self.tag}, signed, and verify the tag", self.make_tag)
         self.step(f"Push main and {self.tag} to origin (GitHub and Codeberg)",
                   lambda: (sh("git", "push", "origin", "main"),
@@ -179,11 +187,6 @@ class Release:
         self.step("Codeberg: make the release, or replace its files (its API)", self.codeberg)
         self.step(f"Delete {RELEASE.relative_to(ROOT)}/ (the forges have it)",
                   lambda: shutil.rmtree(RELEASE))
-        if not self.args.no_copr:
-            # Copr compila el RPM de código para cada Fedora del proyecto y lo firma con
-            # su propia clave; copr-cli espera hasta que termina
-            self.step(f"Copr: build the source RPM for every Fedora of {COPR}",
-                      lambda: sh(sys.executable, "build_rpm.py", "--copr", COPR))
 
     def notes(self) -> Path:
         path = RELEASE / "NOTES.md"

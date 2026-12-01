@@ -174,8 +174,9 @@ Each release on GitHub and Codeberg has the RPM, a ZIP of the program (unzip it 
 
 The packages of a release are made with `tools/release.py`: it runs the tests, builds the
 signed RPM, the ZIP and the source, signs them and checks every signature, and keeps the
-newest ones in `dist/`. With `--publish` it also makes the signed tag, the releases on
-GitHub and Codeberg, and the build on Copr. `--dry-run` shows the steps first.
+newest ones in `dist/`. With `--publish` it also publishes it, always in this order: the build on Copr first
+(if it fails, nothing else is published), then the signed tag and the releases on GitHub
+and Codeberg. `--dry-run` shows the steps first.
 
 Note: use the package **or** `install.sh`, not both. If both are installed, the copy of
 `install.sh` in your home folder wins; run `./uninstall.sh` before installing the RPM.
