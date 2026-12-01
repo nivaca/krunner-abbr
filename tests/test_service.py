@@ -18,10 +18,10 @@ class Service(unittest.TestCase):
         dbus.service.Object.__init__ = lambda self, *a, **k: None
         dbus.service.BusName = lambda *a, **k: None
         dbus.SessionBus = lambda *a, **k: None
-        import krunner_abbr_service
-        from krunner_abbr_config import Usage
+        import py_abbr_krunner
+        from py_abbr_config import Usage
 
-        self.runner = krunner_abbr_service.Runner(support.config(), Usage())
+        self.runner = py_abbr_krunner.Runner(support.config(), Usage())
 
     def tearDown(self):
         dbus.service.Object.__init__, dbus.service.BusName, dbus.SessionBus = self.saved

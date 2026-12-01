@@ -1,8 +1,27 @@
 # Changelog
 
-All notable changes to krunner-abbr. The releases are on
-[GitHub](https://github.com/nivaca/krunner-abbr/releases) and
-[Codeberg](https://codeberg.org/nivaca/krunner-abbr/releases).
+All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
+releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
+[Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
+
+## 4.0.0 — 2026-12-01
+
+- **A new name: py-abbr.** It is no longer only a KRunner plugin, so
+  krunner-abbr was a misleading name. The repositories, the package, the
+  command (`py-abbr`, `py-abbr app`, `py-abbr settings`), the modules
+  (`py_abbr*.py`) and the folders have the new name.
+- The configuration and the usage counts move by themselves, the first
+  time, from `~/.config/krunner-abbr` and `~/.local/state/krunner-abbr`
+  to `~/.config/py-abbr` and `~/.local/state/py-abbr`. A link with the old
+  name stays, and a folder that was a link moves as a link. Nothing is
+  moved when the new folder is already there.
+- The RPM `py-abbr` replaces `krunner-abbr` on update (Obsoletes).
+- In KRunner nothing changes: the plugin keeps its name, its keyword and
+  its D-Bus service. `krunner_abbr.py` and `krunner_abbr_app.py` remain as
+  small launchers of the new files, so what `install.sh` registered
+  before keeps working until it is run again. An autostart entry of the
+  window made by 3.0.0 is updated by itself.
+- The signing key is published as `RPM-GPG-KEY-py-abbr` (the same key).
 
 ## 3.0.0 — 2026-12-01
 

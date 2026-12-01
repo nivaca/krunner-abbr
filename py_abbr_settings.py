@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Settings dialog for krunner-abbr: trigger keyword, matching options and abbreviations.
+"""Settings dialog for py-abbr: trigger keyword, matching options and abbreviations.
 
-Writes ~/.config/krunner-abbr/abbreviations.toml, which the runner reloads on the
+Writes ~/.config/py-abbr/abbreviations.toml, which the runner reloads on the
 next keystroke in KRunner.
 """
 
@@ -16,24 +16,24 @@ import sys
 import tomllib
 from collections import Counter
 
-from krunner_abbr_qt.QtCore import Qt, QTimer
-from krunner_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
-from krunner_abbr_qt.QtWidgets import (
+from py_abbr_qt.QtCore import Qt, QTimer
+from py_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
+from py_abbr_qt.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox,
     QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
     QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTabWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
-from krunner_abbr_config import (
+from py_abbr_config import (
     COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG, ROWS_RANGE, WIDTH_RANGE,
-    WINDOW_DEFAULTS, as_list, toml_key, toml_str, window_settings,
+    WINDOW_DEFAULTS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
-from krunner_abbr_filters import FILTERS, markdown_to_html, one_line
-from krunner_abbr_match import LAZY_TIMEOUT
-from krunner_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
-from krunner_abbr_app import autostart_enabled, set_autostart
-from krunner_abbr_form import run_form
+from py_abbr_filters import FILTERS, markdown_to_html, one_line
+from py_abbr_match import LAZY_TIMEOUT
+from py_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
+from py_abbr_app import autostart_enabled, set_autostart
+from py_abbr_form import run_form
 
 KEY_RE = re.compile(r"^\S+$")
 # list items: the index in SettingsDialog.entries (None on a group header), and the group
@@ -144,7 +144,7 @@ def doc_header() -> list[str]:
 
 def dump_config(settings: dict, entries: list[dict]) -> str:
     out = doc_header() + [
-        "# Written by krunner_abbr_settings.py; comments below this header are not preserved.",
+        "# Written by py_abbr_settings.py; comments below this header are not preserved.",
         "",
         "[settings]",
         f"prefix = {toml_str(settings['prefix'])}",
@@ -365,7 +365,7 @@ class SettingsDialog(QDialog):
         form = QFormLayout(w)
         form.addRow(self._hint(
             "These options are only for the window without KRunner. It opens with the "
-            "command <code>krunner-abbr app</code> (or <code>krunner_abbr_app.py</code> in "
+            "command <code>py-abbr app</code> (or <code>py_abbr_app.py</code> in "
             "the folder of the program): give it a global shortcut in the keyboard "
             "settings of your desktop. The same command hides it again. The window takes "
             "the changes at once, when you save."
@@ -1003,10 +1003,11 @@ class SettingsDialog(QDialog):
 
 def main():
     locale.setlocale(locale.LC_ALL, "")  # locale-aware sorting in previews
+    migrate_old_folders()  # la configuración de krunner-abbr, con su nombre nuevo
     app = QApplication(sys.argv)
-    app.setApplicationName("krunner-abbr-settings")
+    app.setApplicationName("py-abbr-settings")
     dlg = SettingsDialog()
-    if len(sys.argv) > 1:  # "krunner_abbr_settings.py KEY" opens on that abbreviation
+    if len(sys.argv) > 1:  # "py_abbr_settings.py KEY" opens on that abbreviation
         dlg.select_key(sys.argv[1])
     dlg.show()
     sys.exit(app.exec())

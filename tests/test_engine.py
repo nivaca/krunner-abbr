@@ -7,9 +7,9 @@ import unittest
 import support
 from gi.repository import GLib
 
-from krunner_abbr_config import Usage
-from krunner_abbr_engine import Engine, Result
-from krunner_abbr_match import CASE_ID, FILTER_ID, PASTE_ID
+from py_abbr_config import Usage
+from py_abbr_engine import Engine, Result
+from py_abbr_match import CASE_ID, FILTER_ID, PASTE_ID
 
 
 def wait(seconds: float) -> None:
@@ -21,7 +21,7 @@ def wait(seconds: float) -> None:
 
 class WindowSettings(unittest.TestCase):
     def test_defaults_and_wrong_values(self):
-        from krunner_abbr_config import WINDOW_DEFAULTS, window_settings
+        from py_abbr_config import WINDOW_DEFAULTS, window_settings
 
         self.assertEqual(window_settings({}), WINDOW_DEFAULTS)
         checked = window_settings({"width": 5000, "rows": 1, "color_scheme": "pink",
@@ -32,7 +32,7 @@ class WindowSettings(unittest.TestCase):
         self.assertEqual((checked["font_size"], checked["font"]), (0.0, "Noto Serif"))
 
     def test_tray_icon_from_its_old_place(self):
-        from krunner_abbr_config import window_settings
+        from py_abbr_config import window_settings
 
         self.assertIs(window_settings({}, {"tray_icon": False})["tray_icon"], False)
         self.assertIs(window_settings({"tray_icon": True}, {"tray_icon": False})["tray_icon"],

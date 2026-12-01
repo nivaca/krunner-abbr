@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Convert espanso match files (YAML) into krunner-abbr abbreviations.
+"""Convert espanso match files (YAML) into py-abbr abbreviations.
 
-    krunner_abbr.py --import-espanso base.yml            print the TOML
-    krunner_abbr.py --import-espanso base.yml --write    append it to your config
+    py_abbr.py --import-espanso base.yml            print the TOML
+    py_abbr.py --import-espanso base.yml --write    append it to your config
 
 Supported: triggers, replace / markdown / html, $|$ (cursor), forms and form fields, and
 the variables echo, date (format and offset), clipboard, shell, script, choice, match and
@@ -17,7 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from krunner_abbr_config import Config, CONFIG_FILE, toml_key, toml_str
+from py_abbr_config import Config, CONFIG_FILE, toml_key, toml_str
 
 
 class Skip(Exception):

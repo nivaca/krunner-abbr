@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Nicolas Vaughan
 """The KRunner D-Bus service (org.kde.krunner1).
 
-A thin adapter: the results and what Enter does come from krunner_abbr_engine.
+A thin adapter: the results and what Enter does come from py_abbr_engine.
 """
 
 import os
@@ -13,8 +13,8 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
 
-from krunner_abbr_config import CONFIG_FILE, Config, Usage, ensure_config
-from krunner_abbr_engine import ACTIONS, Engine
+from py_abbr_config import CONFIG_FILE, Config, Usage, ensure_config
+from py_abbr_engine import ACTIONS, Engine
 
 SERVICE = "io.github.nivaca.AbbrKRunner"
 OBJPATH = "/runner"

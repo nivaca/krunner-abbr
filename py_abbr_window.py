@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Nicolas Vaughan
 """La ventana de la aplicación sin KRunner: búsqueda, resultados, vista previa y bandeja.
 
-krunner_abbr_app la importa solo cuando hay que arrancar la aplicación; si ya corre, la
+py_abbr_app la importa solo cuando hay que arrancar la aplicación; si ya corre, la
 orden se resuelve antes, por D-Bus, sin cargar Qt ni el motor.
 """
 
@@ -14,21 +14,22 @@ import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 
-from krunner_abbr_app import APP_ID, APP_PATH, APP_SERVICE, call_running
-from krunner_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config, Usage, ensure_config
-from krunner_abbr_desktop import notify
-from krunner_abbr_engine import Engine, Result
-from krunner_abbr_match import CASE_ID, CLIP_ID, FILTER_ID, PASTE_ID, open_settings, run_builtin
-from krunner_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QPointF, QRect, QRectF, QSize, Qt,
+from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, AUTOSTART, autostart_enabled,
+                         call_running, set_autostart)
+from py_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config, Usage, ensure_config
+from py_abbr_desktop import notify
+from py_abbr_engine import Engine, Result
+from py_abbr_match import CASE_ID, CLIP_ID, FILTER_ID, PASTE_ID, open_settings, run_builtin
+from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QPointF, QRect, QRectF, QSize, Qt,
                                     QTimer)
-from krunner_abbr_qt.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplication,
+from py_abbr_qt.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplication,
                                    QIcon, QKeySequence, QPainter, QPalette, QPen, QPixmap,
                                    QShortcut)
-from krunner_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QListWidget,
+from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QListWidget,
                                        QListWidgetItem, QMenu, QPlainTextEdit, QStyle,
                                        QStyledItemDelegate, QStyleOptionViewItem,
                                        QSystemTrayIcon, QVBoxLayout, QWidget)
-from krunner_abbr_template import split_cursor
+from py_abbr_template import split_cursor
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
 HINT = "Enter copies · Shift+Enter pastes · Alt+T template · Alt+E edit · Esc closes"
@@ -496,7 +497,7 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
 
 
 class AppBus(dbus.service.Object):
-    """The D-Bus side: other "krunner-abbr app" calls, and KWin's window report."""
+    """The D-Bus side: other "py-abbr app" calls, and KWin's window report."""
 
     def __init__(self, bus_name, window: Launcher):
         super().__init__(bus_name, APP_PATH)
@@ -533,6 +534,9 @@ def run(hidden: bool, show: bool, token: str) -> None:
         return
 
     ensure_config()
+    # un arranque con la sesión hecho por krunner-abbr apunta al archivo de antes
+    if autostart_enabled() and "krunner_abbr" in AUTOSTART.read_text():
+        set_autostart(True)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Abbreviations")
     app.setDesktopFileName(APP_ID)

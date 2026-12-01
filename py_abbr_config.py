@@ -10,11 +10,11 @@ import time
 import tomllib
 from pathlib import Path
 
-from krunner_abbr_template import ABBR_TEXTS, CMD_TIMEOUT
+from py_abbr_template import ABBR_TEXTS, CMD_TIMEOUT
 
 
 HERE = Path(__file__).resolve().parent
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "krunner-abbr"
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "py-abbr"
 CONFIG_FILE = CONFIG_DIR / "abbreviations.toml"
 EXAMPLE_CONFIG = HERE / "abbreviations.toml"
 DEFAULT_PREFIX = "ex"
@@ -84,7 +84,7 @@ def as_list(value) -> list[str]:
     return [w for w in re.split(r"[\s,]+", str(value or "")) if w]
 
 
-STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "krunner-abbr"
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "py-abbr"
 USAGE_FILE = STATE_DIR / "usage.json"
 USAGE_HALF_LIFE = 30  # days for a use to count half as much
 RESULT_MAX = 300  # characters of the last result kept for lazy abbreviations
@@ -205,9 +205,47 @@ class Config:
         ABBR_TEXTS.clear()  # disabled groups can still be included with {abbr:key}
         ABBR_TEXTS.update({key: abbr["text"] for key, abbr in (disabled | abbrs).items()})
 
+OLD_NAME = "krunner-abbr"  # el nombre del programa hasta la versión 3.0.0
+
+
+def migrate_old_folders() -> list[str]:
+    """Move ~/.config/krunner-abbr and ~/.local/state/krunner-abbr to their new names.
+
+    Only once: when the new folder is not there yet. A link with the old name is left,
+    pointing to the new folder, so a krunner-abbr 3 still installed somewhere keeps
+    working. A link (e.g. into Dropbox) is moved as a link. Returns what was moved.
+    """
+    moved = []
+    for new in (CONFIG_DIR, STATE_DIR):
+        old = new.with_name(OLD_NAME)
+        # una carpeta nueva vacía (la creó otro programa antes) no cuenta
+        try:
+            if new.is_dir() and not new.is_symlink() and not any(new.iterdir()) \
+                    and (old.exists() or old.is_symlink()):
+                new.rmdir()
+        except OSError:
+            pass
+        # nada que mover, o ya se movió (la carpeta nueva existe)
+        if not (old.exists() or old.is_symlink()) or new.exists() or new.is_symlink():
+            continue
+        if old.is_symlink() and old.resolve() == new.resolve():
+            continue
+        try:
+            old.rename(new)
+            old.symlink_to(new.name)
+            moved.append(f"{old} -> {new}")
+        except OSError as e:
+            print(f"cannot move {old} to {new}: {e}", file=sys.stderr)
+    for line in moved:
+        print(f"moved {line}", file=sys.stderr)
+    return moved
+
+
 def ensure_config() -> None:
     """Create the configuration from the example on the first run, as install.sh does
-    (an RPM can't write into home folders). Never touches an existing file or symlink."""
+    (an RPM can't write into home folders). Never touches an existing file or symlink.
+    Before, the folders of the old name (krunner-abbr) get the new one."""
+    migrate_old_folders()
     if CONFIG_FILE.exists() or CONFIG_FILE.is_symlink():
         return
     try:

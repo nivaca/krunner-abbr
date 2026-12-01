@@ -8,10 +8,10 @@ import sys
 import unittest
 
 import support
-from krunner_abbr_filters import FILTERS
+from py_abbr_filters import FILTERS
 
 
-def cli(*args: str, script: str = "krunner_abbr.py") -> subprocess.CompletedProcess:
+def cli(*args: str, script: str = "py_abbr.py") -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(support.ROOT / script), *args],
                           capture_output=True, text=True, env=os.environ, timeout=60,
                           stdin=subprocess.DEVNULL)
@@ -24,9 +24,15 @@ class Cli(unittest.TestCase):
         self.assertIn("[exact ] letter: (asks for input)", cli("--expand", "ex", "letter").stdout)
         self.assertGreater(len(cli("--list").stdout.splitlines()), 50)
 
+    def test_old_names_still_run(self):
+        """What install.sh registered as krunner_abbr.py (until 3.0.0) keeps working."""
+        self.assertIn("[exact ] sig: Best,", cli("--expand", "ex", "sig",
+                                                 script="krunner_abbr.py").stdout)
+        self.assertIn("--hidden", cli("--help", script="krunner_abbr_app.py").stdout)
+
     def test_pages(self):
         support.desktop("")
-        import krunner_abbr_help as h
+        import py_abbr_help as h
 
         cfg = support.config()
         page = h.help_page(cfg)
@@ -35,12 +41,12 @@ class Cli(unittest.TestCase):
         self.assertIn("sig", h.list_page(cfg))
 
     def test_app_help_needs_no_display(self):
-        done = cli("--help", script="krunner_abbr_app.py")
+        done = cli("--help", script="py_abbr_app.py")
         self.assertEqual(done.returncode, 0)
         self.assertIn("--hidden", done.stdout)
 
     def test_app_asks_the_running_one(self):
-        import krunner_abbr_app as app
+        import py_abbr_app as app
 
         calls = []
 

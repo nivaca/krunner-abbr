@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Bundle krunner-abbr in a zip file, to share it or install it with install.sh.
+"""Bundle py-abbr in a zip file, to share it or install it with install.sh.
 
-    ./build_zip.py                      # build/krunner-abbr-VERSION.zip
-    ./build_zip.py -o ~/krunner-abbr.zip
+    ./build_zip.py                      # build/py-abbr-VERSION.zip
+    ./build_zip.py -o ~/py-abbr.zip
 
 The files are the same as for the RPM (see build_rpm.py): the git working tree, also
-the files not committed yet, but not the ignored ones. They go in a krunner-abbr-VERSION/
+the files not committed yet, but not the ignored ones. They go in a py-abbr-VERSION/
 folder inside the zip, and keep their permissions, so ./install.sh still runs after unzip.
 The zip of the default place is copied to dist/ too, in place of the older ones.
 """
@@ -35,7 +35,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-o", "--output", type=Path, metavar="FILE",
-                    help="where to write the zip (default build/krunner-abbr-VERSION.zip)")
+                    help="where to write the zip (default build/py-abbr-VERSION.zip)")
     args = ap.parse_args()
 
     ver = version()

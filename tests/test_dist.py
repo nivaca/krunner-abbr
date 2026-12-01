@@ -19,19 +19,19 @@ class KeepInDist(unittest.TestCase):
             root = Path(tmp)
             dist = root / "dist"
             dist.mkdir()
-            for name in ("krunner-abbr-1.0.tar.gz", "krunner-abbr-1.0.zip",
-                         "krunner-abbr-1.0-1.fc45.noarch.rpm"):
+            for name in ("py-abbr-1.0.tar.gz", "py-abbr-1.0.zip",
+                         "py-abbr-1.0-1.fc45.noarch.rpm"):
                 (dist / name).write_text("old")
             out = root / "build"
             out.mkdir()
-            for name in ("krunner-abbr-2.0.tar.gz", "krunner-abbr-2.0.zip"):
+            for name in ("py-abbr-2.0.tar.gz", "py-abbr-2.0.zip"):
                 (out / name).write_text("new")
-            build_rpm.keep_in_dist(out / "krunner-abbr-2.0.tar.gz", "krunner-abbr-*.tar.gz", root)
-            build_rpm.keep_in_dist(out / "krunner-abbr-2.0.zip", "krunner-abbr-*.zip", root)
+            build_rpm.keep_in_dist(out / "py-abbr-2.0.tar.gz", "py-abbr-*.tar.gz", root)
+            build_rpm.keep_in_dist(out / "py-abbr-2.0.zip", "py-abbr-*.zip", root)
             self.assertEqual(sorted(p.name for p in dist.iterdir()),
-                             ["krunner-abbr-1.0-1.fc45.noarch.rpm", "krunner-abbr-2.0.tar.gz",
-                              "krunner-abbr-2.0.zip"])
-            self.assertEqual((dist / "krunner-abbr-2.0.zip").read_text(), "new")
+                             ["py-abbr-1.0-1.fc45.noarch.rpm", "py-abbr-2.0.tar.gz",
+                              "py-abbr-2.0.zip"])
+            self.assertEqual((dist / "py-abbr-2.0.zip").read_text(), "new")
 
 
 if __name__ == "__main__":

@@ -9,10 +9,10 @@ import support
 
 QT = support.has_qt()
 if QT:
-    import krunner_abbr_settings as settings
-    from krunner_abbr_form import run_form
-    from krunner_abbr_qt.QtCore import QTimer
-    from krunner_abbr_qt.QtWidgets import (QApplication, QCheckBox, QDialog, QLineEdit,
+    import py_abbr_settings as settings
+    from py_abbr_form import run_form
+    from py_abbr_qt.QtCore import QTimer
+    from py_abbr_qt.QtWidgets import (QApplication, QCheckBox, QDialog, QLineEdit,
                                            QMessageBox)
 
     APP = QApplication.instance() or QApplication([])
@@ -58,7 +58,7 @@ class Settings(unittest.TestCase):
         dialog.close()
 
     def test_window_options(self):
-        import krunner_abbr_app as app
+        import py_abbr_app as app
 
         dialog = settings.SettingsDialog()
         self.assertTrue(dialog.tray_check.isChecked())  # the default
@@ -84,7 +84,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(again._window_settings(), dialog._window_settings())
         again.close()
         entry = app.AUTOSTART.read_text()
-        self.assertIn("krunner_abbr_app.py --hidden", entry)
+        self.assertIn("py_abbr_app.py --hidden", entry)
         dialog.autostart_check.setChecked(False)
         self.assertTrue(dialog.save())
         self.assertFalse(app.AUTOSTART.exists())

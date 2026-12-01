@@ -1,17 +1,18 @@
-How krunner-abbr was made
-=========================
+How py-abbr was made
+====================
 
-krunner-abbr expands abbreviations. One writes a short name, for example
+py-abbr expands abbreviations. One writes a short name, for example
 `isod`, and gets the text it stands for (here, today's date) on the
 clipboard, or pasted directly in the window where one was working.
 Nicolas Vaughan made it between October and December 2026, first as a
 plugin for KRunner, the launcher of KDE Plasma 6, and later also as a
-small window of its own that works on other desktops.  It came from a
+small window of its own that works on other desktops.  Until the
+version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in seven stages.
+by hand.  Here I explain how it was made, in eight stages.
 
-krunner-abbr is free software, under the GNU General Public License,
+py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
 Software Foundation License, and it uses dbus-python (MIT licence) and
 PyGObject (LGPL 2.1 or later) to speak with the desktop.  The windows use
@@ -192,14 +193,37 @@ when Plasma is installed.  I thought about dividing it in two packages,
 one for KRunner and one for the window, but one package is simpler, and
 the users of the version 2 get the update without any change.
 
+8. A new name
+-------------
+
+With the window, the name krunner-abbr said something false: the program
+was no longer only a KRunner plugin, and on GNOME it does not touch
+KRunner at all.  In version 4.0.0 it became py-abbr.  The repositories
+on GitHub and on Codeberg were renamed, not replaced, so the history and
+the old releases stay, and the old addresses lead to the new ones.  The
+modules, the command, the package and the folders took the new name too.
+
+A rename must not cost anything to the people who already use the
+program.  The first time it starts, it moves the configuration and the
+usage counts to the folders of the new name, and leaves a link with the
+old one; if the old folder was a link (for example into Dropbox), the
+link is what moves.  It never moves anything over a folder that already
+exists.  The RPM py-abbr replaces krunner-abbr on update.  In KRunner
+nothing changes, because the plugin keeps its name, its keyword and its
+D-Bus service.  The two old entry files, `krunner_abbr.py` and
+`krunner_abbr_app.py`, stay as small launchers of the new ones: the
+registrations that `install.sh` left on each computer keep working until
+it runs again there.
+
 Testing
 -------
 
-The program has 50 tests in `tests/`.  They check the filters, the
+The program has 56 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
-(checked, and applied at once), that the answers of the
+(checked, and applied at once), the move of the old folders, that the
+answers of the
 KRunner service can be sent by D-Bus, the window and the settings dialog
 and the form (without a screen), the command line and the help pages.
 They use a copy of the example configuration and a fake desktop, so they
@@ -213,4 +237,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 48 files, around 10,100 lines, 7,300 of them in Python.
+program now has 51 files, around 10,400 lines, 7,500 of them in Python.

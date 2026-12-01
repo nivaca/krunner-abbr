@@ -1,5 +1,5 @@
-# krunner-abbr abbreviations
-# Installed to ~/.config/krunner-abbr/abbreviations.toml; edits are picked up
+# py-abbr abbreviations
+# Installed to ~/.config/py-abbr/abbreviations.toml; edits are picked up
 # automatically on the next keystroke in KRunner (no restart needed).
 #
 # In KRunner type the trigger keyword and an abbreviation ("ex isod"), press
@@ -103,10 +103,10 @@ prefix = "ex"          # trigger keyword: type "ex isod"; "" = match abbreviatio
 min_prefix_chars = 2   # also suggest abbreviations starting with what you typed; 0 = exact only
 cmd_timeout = 2.0      # seconds allowed for {cmd:...} placeholders
 notify = true          # notification after every copy (run-on-Enter results and errors always notify)
-rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/krunner-abbr)
+rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/py-abbr)
 disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]
 
-[window]               # only for the window without KRunner (krunner_abbr_app.py)
+[window]               # only for the window without KRunner (py_abbr_app.py)
 font = ""              # a font family, e.g. "Noto Serif"; "" = the font of the system
 font_size = 0          # points; 0 = the size of the system
 color_scheme = "system"  # "system", "light" or "dark"
@@ -492,7 +492,7 @@ group = "Lookup"
 icon = "accessories-dictionary"
 
 [abbr.odf]
-text = "{env:HOME}/.config/krunner-abbr"
+text = "{env:HOME}/.config/py-abbr"
 description = "Open the configuration folder"
 action = "open"
 group = "Lookup"

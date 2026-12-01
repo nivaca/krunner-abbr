@@ -17,18 +17,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-WORK = Path(tempfile.mkdtemp(prefix="krunner-abbr-test-"))
+WORK = Path(tempfile.mkdtemp(prefix="py-abbr-test-"))
 for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
     os.environ[name] = str(WORK / name.lower())
-(WORK / "xdg_config_home" / "krunner-abbr").mkdir(parents=True)
-CONFIG = WORK / "xdg_config_home" / "krunner-abbr" / "abbreviations.toml"
+(WORK / "xdg_config_home" / "py-abbr").mkdir(parents=True)
+CONFIG = WORK / "xdg_config_home" / "py-abbr" / "abbreviations.toml"
 shutil.copy(ROOT / "abbreviations.toml", CONFIG)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.pop("XDG_ACTIVATION_TOKEN", None)
 
-# los módulos que importan algo de krunner_abbr_desktop con "from … import"
-USERS = ("krunner_abbr_desktop", "krunner_abbr_template", "krunner_abbr_match",
-         "krunner_abbr_engine", "krunner_abbr_help", "krunner_abbr_window")
+# los módulos que importan algo de py_abbr_desktop con "from … import"
+USERS = ("py_abbr_desktop", "py_abbr_template", "py_abbr_match",
+         "py_abbr_engine", "py_abbr_help", "py_abbr_window")
 
 
 class Desktop:
@@ -88,7 +88,7 @@ def has_qt() -> bool:
     import importlib
 
     try:
-        importlib.import_module("krunner_abbr_qt")
+        importlib.import_module("py_abbr_qt")
         return True
     except ImportError:
         return False
@@ -96,7 +96,7 @@ def has_qt() -> bool:
 
 def config():
     """A fresh Config of the test configuration, loaded."""
-    from krunner_abbr_config import CONFIG_FILE, Config
+    from py_abbr_config import CONFIG_FILE, Config
 
     cfg = Config(CONFIG_FILE)
     cfg.reload_if_changed()

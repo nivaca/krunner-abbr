@@ -130,7 +130,7 @@ PORTAL = "org.freedesktop.portal.Desktop"
 PORTAL_PATH = "/org/freedesktop/portal/desktop"
 APP_ID = "io.github.nivaca.AbbrKRunner"
 PORTAL_TOKEN = (Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
-                / "krunner-abbr" / "portal-token")
+                / "py-abbr" / "portal-token")
 
 
 class Portal:

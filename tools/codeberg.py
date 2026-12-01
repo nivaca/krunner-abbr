@@ -27,7 +27,7 @@ import uuid
 from pathlib import Path
 
 API = "https://codeberg.org/api/v1"
-REPO = "nivaca/krunner-abbr"
+REPO = "nivaca/py-abbr"
 TRIES = 5
 WAIT = 4  # seconds between tries, doubled each time
 TIMEOUT = 600  # seconds for one request (an installer of 200 MB takes a while to go up)

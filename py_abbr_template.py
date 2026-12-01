@@ -13,8 +13,8 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from krunner_abbr_desktop import get_clipboard, get_clipboard_entry, get_selection
-from krunner_abbr_filters import (apply_filters, calc, parse_filter_args, parse_filter_chain,
+from py_abbr_desktop import get_clipboard, get_clipboard_entry, get_selection
+from py_abbr_filters import (apply_filters, calc, parse_filter_args, parse_filter_chain,
                                   split_spec, strftime_in)
 
 
@@ -67,7 +67,7 @@ OPT_RE = re.compile(r"\{opt:([^{}]*)\}(.*?)\{/opt\}", re.S)
 YES = ("yes", "y", "true", "on", "1", "sí", "si")
 CURSOR_MARK = "\ue000"  # where {cursor} was; removed before copying
 MAX_INCLUDE_DEPTH = 8
-FORM_APP = Path(__file__).resolve().with_name("krunner_abbr_form.py")
+FORM_APP = Path(__file__).resolve().with_name("py_abbr_form.py")
 # every abbreviation's template by lowercase key, for {abbr:key}; kept current by Config
 ABBR_TEXTS: dict[str, str] = {}
 

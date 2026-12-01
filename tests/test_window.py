@@ -11,12 +11,12 @@ if QT:
     from dbus.mainloop.glib import DBusGMainLoop
 
     DBusGMainLoop(set_as_default=True)
-    import krunner_abbr_window as W
-    from krunner_abbr_config import Usage
-    from krunner_abbr_engine import Engine
-    from krunner_abbr_qt.QtCore import QEvent, Qt
-    from krunner_abbr_qt.QtGui import QKeyEvent
-    from krunner_abbr_qt.QtWidgets import QApplication
+    import py_abbr_window as W
+    from py_abbr_config import Usage
+    from py_abbr_engine import Engine
+    from py_abbr_qt.QtCore import QEvent, Qt
+    from py_abbr_qt.QtGui import QKeyEvent
+    from py_abbr_qt.QtWidgets import QApplication
 
     APP = QApplication.instance() or QApplication([])
 
@@ -68,7 +68,7 @@ class Window(unittest.TestCase):
         self.assertTrue(self.window.isVisible())
 
     def test_icon_follows_the_theme_color(self):
-        from krunner_abbr_qt.QtGui import QColor
+        from py_abbr_qt.QtGui import QColor
 
         dark, light = W.glyph(22, QColor("black")), W.glyph(22, QColor("white"))
         self.assertFalse(W.app_icon().isNull())

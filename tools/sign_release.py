@@ -25,7 +25,7 @@ import sys
 import tempfile
 
 if sys.version_info < (3, 14):
-    sys.exit("krunner-abbr needs Python 3.14 or later.")
+    sys.exit("py-abbr needs Python 3.14 or later.")
 
 #  gpg, sin el entorno del usuario (salvo GNUPGHOME, al firmar)
 PATH = '/usr/bin:/bin'

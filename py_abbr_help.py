@@ -13,16 +13,16 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from krunner_abbr_config import as_list, CONFIG_FILE, DEFAULT_PREFIX, Usage, USAGE_FILE
-from krunner_abbr_desktop import get_clipboard
-from krunner_abbr_filters import FILTERS, markdown_to_html, QUOTE_STYLES
-from krunner_abbr_match import CLIP_MAX, clipboard_matches, LAZY_TIMEOUT, run_chain
-from krunner_abbr_template import (
+from py_abbr_config import as_list, CONFIG_FILE, DEFAULT_PREFIX, Usage, USAGE_FILE
+from py_abbr_desktop import get_clipboard
+from py_abbr_filters import FILTERS, markdown_to_html, QUOTE_STYLES
+from py_abbr_match import CLIP_MAX, clipboard_matches, LAZY_TIMEOUT, run_chain
+from py_abbr_template import (
     ABBR_TEXTS, ask_prompts, choices, CURSOR_MARK, expand, is_lazy, needs_input,
     PLACEHOLDER_RE, placeholder_spec, with_includes,
 )
 
-CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "krunner-abbr"
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "py-abbr"
 
 LIST_RESULT_MAX = 300  # characters of each expansion shown on the list page
 SAMPLE_TEXT = "Hello World"  # typed text for the list page's "with text" examples
@@ -239,7 +239,7 @@ FAQ = [
      'Yes, with aliases = ["hoy"]. Or use keywords, then also the description words find it.'),
     ("Can I use my abbreviations on two computers?",
      "Put abbreviations.toml in a synchronized folder (Dropbox, Nextcloud…) and make "
-     "~/.config/krunner-abbr/abbreviations.toml a symbolic link to it. install.sh never "
+     "~/.config/py-abbr/abbreviations.toml a symbolic link to it. install.sh never "
      "replaces a link. The usage counts stay local."),
     ("I made a mistake in the file and now nothing works.",
      "The runner keeps the last version that was correct, so it continues working. Open "
@@ -703,7 +703,7 @@ for LaTeX.</p>
 <tr><th>Field</th><th>Meaning</th></tr>
 {"".join(f"<tr><td class=nowrap>{c(n)}</td><td>{escape(d)}</td></tr>" for n, d in field_rows)}
 </table></div>
-<p>To bring abbreviations from espanso: {c("./krunner_abbr.py --import-espanso FILE")} shows
+<p>To bring abbreviations from espanso: {c("./py_abbr.py --import-espanso FILE")} shows
 them converted, and with {c("--write")} they are added to your file.</p>
 
 <h2 id="files">Files</h2>
@@ -733,7 +733,7 @@ them converted, and with {c("--write")} they are added to your file.</p>
   <li><b>An abbreviation is slow.</b> Its commands run on every key, with a limit of
       {cfg.cmd_timeout} seconds. Put {c("lazy = true")} for slow ones.</li>
   <li><b>A change in the code has no effect.</b> Stop the runner with
-      {c("pkill -f krunner_abbr.py")}; it starts again on the next query.</li>
+      {c("pkill -f py_abbr.py")}; it starts again on the next query.</li>
 </ul>
 """
     return page("Abbreviations Help", "help", usage + placeholders + filters + quotes + config)

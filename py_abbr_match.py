@@ -7,14 +7,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from krunner_abbr_config import DEFAULT_PREFIX, Config, as_list
-from krunner_abbr_desktop import get_clipboard, notify
-from krunner_abbr_filters import (FILTERS, _cap, apply_filters, deaccent,
+from py_abbr_config import DEFAULT_PREFIX, Config, as_list
+from py_abbr_desktop import get_clipboard, notify
+from py_abbr_filters import (FILTERS, _cap, apply_filters, deaccent,
                                   parse_filter_chain)
-from krunner_abbr_template import uses_arg
+from py_abbr_template import uses_arg
 
 
-SETTINGS_APP = Path(__file__).resolve().with_name("krunner_abbr_settings.py")
+SETTINGS_APP = Path(__file__).resolve().with_name("py_abbr_settings.py")
 
 SETTINGS_WORD = "settings"  # "<keyword> settings" opens the settings dialog
 # built-in commands: word -> (title, subtext, icon); match ids are "\x1e" + word
@@ -181,10 +181,10 @@ def run_builtin(cfg: Config, word: str) -> None:
     if word == SETTINGS_WORD:
         open_settings()
         return
-    import krunner_abbr_help
+    import py_abbr_help
 
     try:
-        path = krunner_abbr_help.write_page(word, cfg)
+        path = py_abbr_help.write_page(word, cfg)
     except Exception as e:
         notify(f"Could not build the {word} page", str(e), "dialog-error")
         return

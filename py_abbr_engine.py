@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Nicolas Vaughan
 """El motor común: arma los resultados de una consulta y ejecuta el elegido.
 
-Lo usan el runner de KRunner (krunner_abbr_service) y la aplicación independiente
-(krunner_abbr_app). No sabe nada de KRunner: los resultados son tuplas con valores de
+Lo usan el runner de KRunner (py_abbr_krunner) y la aplicación independiente
+(py_abbr_app). No sabe nada de KRunner: los resultados son tuplas con valores de
 Python, y cada interfaz los convierte a lo suyo. Las tareas lentas van en hilos y vuelven
 con GLib.idle_add, así que hace falta un bucle de GLib (el de Qt también sirve, porque en
 Linux Qt usa el de GLib).
@@ -21,19 +21,19 @@ from typing import NamedTuple
 
 from gi.repository import GLib
 
-from krunner_abbr_config import Config, Usage
-from krunner_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_url,
+from py_abbr_config import Config, Usage
+from py_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_url,
                                   paste_clipboard, set_clipboard)
-from krunner_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
+from py_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
                                   parse_filter_chain, preview)
-from krunner_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CLIP_ID, CLIP_MAX,
+from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CLIP_ID, CLIP_MAX,
                                 CLIP_WORD, FILTER_ICON, FILTER_ID, HIGH, HIGHEST, LAZY_TIMEOUT, LOW,
                                 PASTE_ID, PASTE_WORD,
                                 apply_case, builtin_matches, case_icon, case_query, case_style,
                                 case_variants, chain_pastes, chain_query, complete_chain,
                                 find_matches, keyword_alone, match_reason, open_settings,
                                 run_builtin, run_chain, split_paste, typed_key, word_query)
-from krunner_abbr_template import collect_answers, expand, is_lazy, needs_input, split_cursor
+from py_abbr_template import collect_answers, expand, is_lazy, needs_input, split_cursor
 
 # buttons on each match: id -> (text, icon)
 ACTIONS = {
@@ -41,7 +41,7 @@ ACTIONS = {
     "edit": ("Edit this abbreviation", "document-edit"),
 }
 PASTE_DELAY = 0.35  # seconds for the launcher to close and the previous window to get focus
-WINDOW_CACHE = Path.home() / ".cache" / "krunner-abbr"
+WINDOW_CACHE = Path.home() / ".cache" / "py-abbr"
 # el script de KWin devuelve la ventana activa llamando a ReportWindow por D-Bus
 WINDOW_JS = """const w = workspace.activeWindow;
 callDBus("{service}", "{path}", "{service}", "ReportWindow",
@@ -99,7 +99,7 @@ class Engine:
         self.window_callback = None  # waiting for report_window
         self._clipboard: str | None = None  # leído una sola vez por consulta
         # un nombre por interfaz, para que el runner y la aplicación no se pisen
-        self.window_script_name = f"krunner-abbr-active-window-{path.strip('/') or 'x'}"
+        self.window_script_name = f"py-abbr-active-window-{path.strip('/') or 'x'}"
         self.window_script = WINDOW_CACHE / f"{self.window_script_name}.js"
 
     @staticmethod

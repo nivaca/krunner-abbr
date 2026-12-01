@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Build the Fedora package (RPM) of krunner-abbr.
+"""Build the Fedora package (RPM) of py-abbr.
 
     ./build_rpm.py                      # source and binary RPM in build/rpm/
     ./build_rpm.py --srpm               # only the source RPM (what Copr needs)
     ./build_rpm.py --mock fedora-44-x86_64   # rebuild in a clean mock chroot
-    ./build_rpm.py --copr nivaca/krunner-abbr  # send the source RPM to Copr
+    ./build_rpm.py --copr nivaca/py-abbr  # send the source RPM to Copr
 
-The version comes from __version__ in krunner_abbr.py. The sources are the files of the
+The version comes from __version__ in py_abbr.py. The sources are the files of the
 git working tree (also the ones not committed yet, but not the ignored ones), so you can
 test a package before committing.
 
 Every RPM is signed with the project's key, SIGNING_KEY below (or $SIGNING_KEY, for an
 exceptional build), and then checked as dnf would check it: in an RPM database of its
 own that has only the public key exported next to the packages
-(build/rpm/RPM-GPG-KEY-krunner-abbr). The build stops if a package does not verify.
+(build/rpm/RPM-GPG-KEY-py-abbr). The build stops if a package does not verify.
 """
 
 import argparse
@@ -30,13 +30,13 @@ from datetime import datetime
 from pathlib import Path
 
 if sys.version_info < (3, 14):
-    sys.exit("krunner-abbr needs Python 3.14 or later.")
+    sys.exit("py-abbr needs Python 3.14 or later.")
 
 HERE = Path(__file__).resolve().parent
-NAME = "krunner-abbr"
+NAME = "py-abbr"
 BUILD = HERE / "build"
 # la clave de firma del proyecto (Nicolas Vaughan, RPM signing, ed25519, 2026), la misma en
-# todas las máquinas del autor; su parte pública está en packaging/RPM-GPG-KEY-krunner-abbr
+# todas las máquinas del autor; su parte pública está en packaging/RPM-GPG-KEY-py-abbr
 SIGNING_KEY = os.environ.get("SIGNING_KEY") or "81870643CA221AF90C30554EBE6832CD35994948"
 PUBLIC_KEY = HERE / "packaging" / f"RPM-GPG-KEY-{NAME}"
 AUTHOR = "Nicolas Vaughan <nicolasvaughan@proton.me>"
@@ -55,9 +55,9 @@ def need(tool: str, package: str) -> None:
 
 
 def version() -> str:
-    m = re.search(r'^__version__ = "([^"]+)"', (HERE / "krunner_abbr.py").read_text(), re.M)
+    m = re.search(r'^__version__ = "([^"]+)"', (HERE / "py_abbr.py").read_text(), re.M)
     if not m:
-        sys.exit("no __version__ in krunner_abbr.py")
+        sys.exit("no __version__ in py_abbr.py")
     return m[1]
 
 
@@ -153,7 +153,7 @@ def main() -> None:
     ap.add_argument("--mock", metavar="CHROOT",
                     help="rebuild the source RPM with mock, e.g. fedora-44-x86_64")
     ap.add_argument("--copr", metavar="PROJECT",
-                    help="submit the source RPM to Copr, e.g. nivaca/krunner-abbr")
+                    help="submit the source RPM to Copr, e.g. nivaca/py-abbr")
     args = ap.parse_args()
 
     need("rpmbuild", "rpm-build")

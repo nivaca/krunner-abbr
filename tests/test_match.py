@@ -5,7 +5,7 @@
 import unittest
 
 import support
-from krunner_abbr_match import (HIGH, HIGHEST, LOW, LOWEST, builtin_matches, case_style,
+from py_abbr_match import (HIGH, HIGHEST, LOW, LOWEST, builtin_matches, case_style,
                                 chain_query, complete_chain, find_matches, keyword_alone,
                                 one_edit_apart, split_paste, strip_trigger, typed_key)
 

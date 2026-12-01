@@ -5,7 +5,7 @@
 import unittest
 
 import support
-from krunner_abbr_filters import FILTERS, apply_filters, parse_filter_chain, preview
+from py_abbr_filters import FILTERS, apply_filters, parse_filter_chain, preview
 
 support.desktop("")  # nada toca el portapapeles de verdad
 

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Start the runner, or pass options to it: py-abbr --list, --expand ex isod, …
+# "py-abbr settings" opens the settings dialog.
+# "py-abbr app" starts the window without KRunner, or shows it if it runs already.
+if [ "$1" = settings ]; then
+    exec /usr/bin/python3 /usr/share/py-abbr/py_abbr_settings.py
+fi
+if [ "$1" = app ]; then
+    shift
+    exec /usr/bin/python3 /usr/share/py-abbr/py_abbr_app.py "$@"
+fi
+exec /usr/bin/python3 /usr/share/py-abbr/py_abbr.py "$@"

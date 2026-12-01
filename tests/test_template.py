@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime
 
 import support
-from krunner_abbr_template import (CURSOR_MARK, ask_prompts, expand, needs_input, split_cursor,
+from py_abbr_template import (CURSOR_MARK, ask_prompts, expand, needs_input, split_cursor,
                                    uses_arg)
 
 

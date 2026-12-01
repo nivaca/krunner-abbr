@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-# Install krunner-abbr as a D-Bus-activated KRunner plugin for the current user.
+# Install py-abbr as a D-Bus-activated KRunner plugin for the current user.
 # With --clean, replace your configuration with the example (a backup is kept).
 set -euo pipefail
 
@@ -13,10 +13,17 @@ case "${1:-}" in
 esac
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$HERE/krunner_abbr.py")"
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$HERE/py_abbr.py")"
 SERVICE=io.github.nivaca.AbbrKRunner
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
-CONF="${XDG_CONFIG_HOME:-$HOME/.config}/krunner-abbr"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/py-abbr"
+
+# the folders of krunner-abbr (its name until 3.0.0) get the new name first, as the
+# program itself does, so the configuration below is the old one and not a new copy
+XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" python3 -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import py_abbr_config
+py_abbr_config.migrate_old_folders()' "$HERE"
 
 mkdir -p "$DATA/krunner/dbusplugins" "$DATA/dbus-1/services" "$CONF"
 
@@ -43,7 +50,7 @@ EOF
 cat > "$DATA/dbus-1/services/$SERVICE.service" <<EOF
 [D-BUS Service]
 Name=$SERVICE
-Exec=/usr/bin/python3 $HERE/krunner_abbr.py
+Exec=/usr/bin/python3 $HERE/py_abbr.py
 EOF
 
 # the window without KRunner ("Abbreviations" in the application menu), with its icon
@@ -56,7 +63,7 @@ Name=Abbreviations
 GenericName=Abbreviation expander
 Comment=Expand abbreviations and copy or paste them, without KRunner
 Icon=io.github.nivaca.AbbrApp
-Exec=/usr/bin/python3 $HERE/krunner_abbr_app.py
+Exec=/usr/bin/python3 $HERE/py_abbr_app.py
 Terminal=false
 Categories=Utility;TextTools;
 Keywords=abbreviation;snippet;text;expand;clipboard;
@@ -82,15 +89,17 @@ else
 fi
 
 # restart a running instance so code changes take effect; D-Bus re-activates it on demand
-pkill -f "$HERE/krunner_abbr.py" || true
-pkill -f "$HERE/krunner_abbr_app.py" || true  # the window starts again from its menu entry
+pkill -f "$HERE/py_abbr.py" || true
+pkill -f "$HERE/krunner_abbr.py" || true  # its name until 3.0.0
+pkill -f "$HERE/krunner_abbr_app.py" || true
+pkill -f "$HERE/py_abbr_app.py" || true  # the window starts again from its menu entry
 kquitapp6 krunner 2>/dev/null || true
 # build the usage hint from the configured keyword, using the runner's own rules
 IFS=$'\t' read -r EXAMPLE SETTINGS < <(python3 - "$HERE" <<'EOF' 2>/dev/null || printf "'ex isod'\t'ex settings'\n"
 import sys
 sys.path.insert(0, sys.argv[1])
-from krunner_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config
-from krunner_abbr_match import SETTINGS_WORD
+from py_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config
+from py_abbr_match import SETTINGS_WORD
 
 cfg = Config(CONFIG_FILE)
 cfg.reload_if_changed()

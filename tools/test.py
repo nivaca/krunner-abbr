@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Corre a la vez las pruebas de krunner-abbr:
+"""Corre a la vez las pruebas de py-abbr:
 python3 tools/test.py [-j N] [-v] [NOMBRE ...]
 
 Cada archivo de pruebas (tests/test_*.py) corre con unittest en un proceso
@@ -84,7 +84,7 @@ def counts(output: str) -> dict[str, int]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="tools/test.py",
-        description="Run the tests of krunner-abbr, each file in a "
+        description="Run the tests of py-abbr, each file in a "
                     "process of its own, at once.")
     parser.add_argument("names", nargs="*", metavar="NAME",
                         help="files or patterns to run (default: all)")
@@ -98,7 +98,7 @@ def main(argv=None) -> int:
         print("tools/test.py: no tests match " + " ".join(args.names),
               file=sys.stderr)
         return 2
-    work = Path(tempfile.mkdtemp(prefix="krunner-abbr-tests-"))
+    work = Path(tempfile.mkdtemp(prefix="py-abbr-tests-"))
     env = {**os.environ}
     start = time.time()
     failed: list[tuple[Path, str]] = []

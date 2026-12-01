@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Hace los paquetes de una versión de krunner-abbr, firmados, y si se pide los publica.
+"""Hace los paquetes de una versión de py-abbr, firmados, y si se pide los publica.
 
     python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
                              [--no-tests] [--dry-run] [--yes]
@@ -45,14 +45,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 if sys.version_info < (3, 14):
-    sys.exit("krunner-abbr needs Python 3.14 or later.")
+    sys.exit("py-abbr needs Python 3.14 or later.")
 
 import build_rpm  # noqa: E402
 import build_zip  # noqa: E402
 
 NAME = build_rpm.NAME
 RELEASE = ROOT / "build" / "release"
-GITHUB = "nivaca/krunner-abbr"
+GITHUB = "nivaca/py-abbr"
 
 
 def sh(*cmd: str, check: bool = True, capture: bool = False) -> subprocess.CompletedProcess:
@@ -233,7 +233,7 @@ class Release:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="tools/release.py",
                                  description="Build the signed packages of a release of "
-                                             "krunner-abbr, and publish them if asked.")
+                                             "py-abbr, and publish them if asked.")
     ap.add_argument("--working-tree", action="store_true",
                     help="build from the files as they are, also uncommitted (to try them)")
     ap.add_argument("--publish", action="store_true",

@@ -13,13 +13,13 @@ one kdialog per prompt). The settings dialog calls run_form directly.
 import json
 import sys
 
-from krunner_abbr_template import YES, choices
+from py_abbr_template import YES, choices
 
 
 def run_form(prompts: list, title: str = "Abbreviations", parent=None) -> list[str] | None:
     """Show the form; the answers in prompt order, or None if cancelled."""
-    from krunner_abbr_qt.QtCore import QDate, Qt
-    from krunner_abbr_qt.QtWidgets import (
+    from py_abbr_qt.QtCore import QDate, Qt
+    from py_abbr_qt.QtWidgets import (
         QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
         QPlainTextEdit,
     )
@@ -65,15 +65,15 @@ def run_form(prompts: list, title: str = "Abbreviations", parent=None) -> list[s
 
 def main() -> None:
     try:
-        from krunner_abbr_qt.QtWidgets import QApplication
+        from py_abbr_qt.QtWidgets import QApplication
     except ImportError as e:  # ni PyQt6 ni PySide6: el runner pregunta con kdialog
         print(e, file=sys.stderr)
         sys.exit(2)
     try:
         prompts = json.load(sys.stdin)
         app = QApplication(sys.argv[:1])
-        app.setApplicationName("krunner-abbr-form")
-        app.setDesktopFileName("krunner-abbr-form")
+        app.setApplicationName("py-abbr-form")
+        app.setDesktopFileName("py-abbr-form")
         answers = run_form(prompts, sys.argv[1] if len(sys.argv) > 1 else "Abbreviations")
     except Exception as e:  # exit 1 would read as "cancelled"
         print(e, file=sys.stderr)

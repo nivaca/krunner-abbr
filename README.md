@@ -1,9 +1,16 @@
-# krunner-abbr
+# py-abbr
 
-This is a small plugin for KRunner (KDE Plasma 6) for expanding abbreviations. You open
-KRunner, write the keyword and an abbreviation, for example `ex isod`, and press Enter.
-The expansion (in this case today's date, `2026-10-28`) goes to the clipboard, and if
-you want it can also be pasted directly in the window where you were working.
+This is a small program for Linux for expanding abbreviations. You write an
+abbreviation, for example `isod`, and press Enter. The expansion (in this case today's
+date, `2026-10-28`) goes to the clipboard, and if you want it can also be pasted
+directly in the window where you were working.
+
+You can use it in two ways, with the same abbreviations:
+
+- in **its own small window**, that opens with a shortcut, in Plasma, GNOME or other
+  desktops (see [The window without KRunner](#the-window-without-krunner));
+- in **KRunner**, the launcher of KDE Plasma 6, where you write a keyword before the
+  abbreviation: `ex isod`.
 
 The idea is simple, but the abbreviations can do quite a lot of things: dates in any
 format and language, text from the clipboard, small forms that ask you for some data,
@@ -11,12 +18,17 @@ shell commands, conversions of case and of quotes, Latin and Spanish helpers, li
 that open in the browser, and more. Everything is in one text file that you can edit by
 hand or with a settings dialog.
 
-The same abbreviations work also without KRunner, in a small window of their own
-that opens with a shortcut, in Plasma and in other desktops (GNOME and others). See
-[The window without KRunner](#the-window-without-krunner).
-
 I wrote it for my own work (mostly LaTeX, Latin and Spanish texts), so many examples
 come from there, but it is general.
+
+**A new name.** Until the version 3.0.0 it was called krunner-abbr, because at the
+beginning it was only a plugin for KRunner. Since 4.0.0 it is py-abbr. Nothing changes
+for you: the first time it starts, your configuration moves by itself from
+`~/.config/krunner-abbr` to `~/.config/py-abbr` (a link with the old name stays there),
+the RPM py-abbr replaces krunner-abbr when you update, and in KRunner everything is as
+before. The old addresses of the repositories take you to the new ones. If you installed
+it with `install.sh`, run it again from the folder (the old registration still works
+until then).
 
 
 ## Contents
@@ -59,7 +71,7 @@ Optional things, only for some functions:
 
 | What | For what |
 |---|---|
-| PyQt6 (`python3-pyqt6`) or PySide6 (`python3-pyside6`) | The settings dialog, the window without KRunner, and the form that shows all the questions of an abbreviation in one window. Without them, the questions come one by one with `kdialog`. PyQt6 is tried first. PySide6 is tried in a separate process, because it crashes when its `shiboken6` is of another version (for example one installed with pip in `~/.local` over the one of Fedora). With the variable `KRUNNER_ABBR_QT=pyside6` you can choose PySide6. |
+| PyQt6 (`python3-pyqt6`) or PySide6 (`python3-pyside6`) | The settings dialog, the window without KRunner, and the form that shows all the questions of an abbreviation in one window. Without them, the questions come one by one with `kdialog`. PyQt6 is tried first. PySide6 is tried in a separate process, because it crashes when its `shiboken6` is of another version (for example one installed with pip in `~/.local` over the one of Fedora). With the variable `PY_ABBR_QT=pyside6` you can choose PySide6. |
 | `kdialog` | Questions when there is no Qt for Python. |
 | `ydotool` (with its service) | Pasting, only if the Plasma portal does not work (see below). |
 | `wl-clipboard` | Formatted text (HTML) on the clipboard, and `{selection}`. |
@@ -77,7 +89,7 @@ The script does this:
    and in D-Bus (`~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service`).
    D-Bus starts the runner by itself the first time KRunner needs it, so there is nothing
    to put in autostart.
-2. It creates your configuration, `~/.config/krunner-abbr/abbreviations.toml`, as a copy
+2. It creates your configuration, `~/.config/py-abbr/abbreviations.toml`, as a copy
    of the example file of the project. If the file exists already, it is never touched,
    also when it is a symbolic link (for example into Dropbox).
 3. It stops the running instance and KRunner, so the new code is used from the next
@@ -94,19 +106,19 @@ To start again with the example configuration:
 
     ./install.sh --clean
 
-This replaces `~/.config/krunner-abbr/abbreviations.toml` with the example. Before, it
+This replaces `~/.config/py-abbr/abbreviations.toml` with the example. Before, it
 saves your old file next to it, as `abbreviations.toml.bak-` plus the date and time. If the
 file is a symbolic link, the file where it points is the one replaced.
 
 To remove it:
 
     ./uninstall.sh            # removes the plugin, keeps your abbreviations
-    ./uninstall.sh --purge    # removes also ~/.config/krunner-abbr
+    ./uninstall.sh --purge    # removes also ~/.config/py-abbr
 
 After changing the code yourself, it is enough to stop the runner; D-Bus starts it
 again on the next query:
 
-    pkill -f krunner_abbr.py
+    pkill -f py_abbr.py
 
 
 ## Fedora package
@@ -115,13 +127,13 @@ It is possible to make an RPM, for installing it like any other program:
 
     sudo dnf install rpm-build rpm-sign
     ./build_rpm.py
-    sudo rpm --import packaging/RPM-GPG-KEY-krunner-abbr
-    sudo dnf install build/rpm/krunner-abbr-3.0.0-1.fc45.noarch.rpm
+    sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
+    sudo dnf install build/rpm/py-abbr-4.0.0-1.fc45.noarch.rpm
 
-The script takes the version from `__version__` in `krunner_abbr.py` and the files of the
+The script takes the version from `__version__` in `py_abbr.py` and the files of the
 git folder (also the ones not committed yet), and leaves the packages in `build/rpm/`.
 The packages are always signed with my key (the public part is
-`packaging/RPM-GPG-KEY-krunner-abbr`), and the script checks each signature as `dnf`
+`packaging/RPM-GPG-KEY-py-abbr`), and the script checks each signature as `dnf`
 does, only with this public key. Before building, it runs the tests with `%check`.
 Other options:
 
@@ -129,16 +141,16 @@ Other options:
 - `./build_rpm.py --release 2` for a second package of the same version.
 - `./build_rpm.py --mock fedora-44-x86_64` builds it again in a clean system with `mock`,
   the best test that no dependency is missing.
-- `./build_rpm.py --copr nivaca/krunner-abbr` sends it to [Copr](https://copr.fedorainfracloud.org),
+- `./build_rpm.py --copr nivaca/py-abbr` sends it to [Copr](https://copr.fedorainfracloud.org),
   after you created the project there and configured `copr-cli`. Then other people install
-  it with `sudo dnf copr enable nivaca/krunner-abbr` and `sudo dnf install krunner-abbr`.
+  it with `sudo dnf copr enable nivaca/py-abbr` and `sudo dnf install py-abbr`.
 
 The package does not need Plasma, so it can be installed also in GNOME and other desktops
 for the window; there the files for KRunner are simply not used. It recommends
 `kdialog` only when Plasma is installed.
 
-The package puts the program in `/usr/share/krunner-abbr`, and a command
-`krunner-abbr` (`krunner-abbr --list`, `krunner-abbr settings`…). Your configuration is
+The package puts the program in `/usr/share/py-abbr`, and a command
+`py-abbr` (`py-abbr --list`, `py-abbr settings`…). Your configuration is
 created the first time the runner starts, from the example, and only when there is no
 file (or link) yet. The files for the package are in the folder `packaging/`.
 
@@ -148,7 +160,7 @@ Each release on GitHub and Codeberg has the RPM, a ZIP of the program (unzip it 
 `./install.sh`) and the source (`.tar.gz`), each one with its signature (`.asc`), and
 `SHA256SUMS` with its signature too. To check what you downloaded:
 
-    gpg --import RPM-GPG-KEY-krunner-abbr
+    gpg --import RPM-GPG-KEY-py-abbr
     gpg --verify SHA256SUMS.asc SHA256SUMS
     sha256sum --check --ignore-missing SHA256SUMS
 
@@ -237,7 +249,7 @@ nothing is pasted, only copied.
 For pasting, the runner must press Ctrl+V for you in the window that you were using before KRunner. For this it uses the
 "remote control" portal of Plasma, so nothing extra is needed. The first time you paste,
 Plasma asks if Abbreviations can control the keyboard: say yes and choose to remember it.
-The permission is saved in `~/.local/state/krunner-abbr/portal-token`; delete this file
+The permission is saved in `~/.local/state/py-abbr/portal-token`; delete this file
 to be asked again.
 
 If the portal does not work (or you said no), the runner tries `ydotool`:
@@ -273,13 +285,13 @@ needed number of times. When the text is only copied, `{cursor}` is simply remov
 
 ## The window without KRunner
 
-You can use the abbreviations also without KRunner: `krunner_abbr_app.py` is a small
+You can use the abbreviations also without KRunner: `py_abbr_app.py` is a small
 search window with the same abbreviations, the same filters and the same configuration
 file. It works in Plasma and also in other desktops, for example GNOME. It needs PyQt6
 or PySide6 (see [Requirements](#requirements)).
 
-    ./krunner_abbr_app.py          # from the folder of the program
-    krunner-abbr app               # with the Fedora package
+    ./py_abbr_app.py               # from the folder of the program
+    py-abbr app                    # with the Fedora package
 
 The first time, this starts the program and shows the window. After that, the same
 command shows the window again, or hides it if it is open. So the best is to give the
@@ -288,7 +300,7 @@ command a global shortcut:
 - **Plasma:** System Settings → Keyboard → Shortcuts → Add New → Application, and choose
   "Abbreviations" (after `./install.sh` it is in the menu). Then give it the keys you want.
 - **GNOME:** Settings → Keyboard → Keyboard Shortcuts → Custom Shortcuts, with the
-  command `krunner-abbr app` (or the full path of `krunner_abbr_app.py`).
+  command `py-abbr app` (or the full path of `py_abbr_app.py`).
 
 In the window you do not write the keyword: write `isod`, `sig Ana`, `|upper text`,
 `case text`, `clip word`, `settings` or `help` directly. Like KRunner, the window is only
@@ -311,7 +323,7 @@ has a system tray, there is an icon with a menu (open, settings, help, the list 
 abbreviations, quit): a small key with "ab" and three dots, in the color of the text of
 your theme. The entry in the application menu has the same key, white with dark letters,
 so it can be seen on light and dark menus. In GNOME the tray needs the AppIndicator extension. Without the icon, close
-the program with `krunner_abbr_app.py --quit`.
+the program with `py_abbr_app.py --quit`.
 
 The settings dialog has a tab **Window** only for this window. There you choose:
 
@@ -337,7 +349,7 @@ the uses together.
 
 ## The configuration file
 
-Everything is in `~/.config/krunner-abbr/abbreviations.toml`, in [TOML](https://toml.io)
+Everything is in `~/.config/py-abbr/abbreviations.toml`, in [TOML](https://toml.io)
 format. The runner reads it again by itself after each change, from the next key you
 press in KRunner. You don't need to restart anything. If the file has an error, the
 runner keeps the last good version and the error appears in the settings dialog and in
@@ -656,7 +668,7 @@ formatted text.
   `keywords` are searched too, without caring about accents. They come after the names.
 - **Use.** With `rank_by_use = true`, in each of these levels the abbreviations that you
   use more and more recently come first. A use of one month ago counts half as a use of
-  today. The counts are in `~/.local/state/krunner-abbr/usage.json`.
+  today. The counts are in `~/.local/state/py-abbr/usage.json`.
 - **Clipboard.** When you write only the keyword, the abbreviations whose `when`
   matches the clipboard come first, with "matches the clipboard" under them. For
   example, with a DOI copied, `ex` shows `bib` and `doi` at the top.
@@ -696,7 +708,7 @@ are also a good documentation of the syntax. Some of them:
 
 ## The settings dialog
 
-`ex settings`, or `./krunner_abbr_settings.py` (needs PyQt6 or PySide6).
+`ex settings`, or `./py_abbr_settings.py` (needs PyQt6 or PySide6).
 
 - **General:** keyword, suggestions, command timeout, notifications,
   ranking by use, disabled groups.
@@ -736,8 +748,8 @@ When an abbreviation does not work with what you have now on the clipboard (for 
 [espanso](https://espanso.org) is another program for abbreviations, with many shared
 packages. You can bring its files here:
 
-    ./krunner_abbr.py --import-espanso base.yml            # shows the result
-    ./krunner_abbr.py --import-espanso base.yml --write    # adds it to your configuration
+    ./py_abbr.py --import-espanso base.yml            # shows the result
+    ./py_abbr.py --import-espanso base.yml --write    # adds it to your configuration
 
 What is converted: triggers (`:date` becomes `date`; with several triggers, the first
 one), `replace`, `markdown` and `html`, the cursor `$|$`, forms with their fields, and
@@ -750,27 +762,27 @@ as `abbreviations.toml.bak`.
 
 ## Command line
 
-    ./krunner_abbr.py --list                     # all abbreviations with their result now
-    ./krunner_abbr.py --expand ex gh octocat     # what KRunner shows for "ex gh octocat"
-    ./krunner_abbr.py --page help                # writes the help page and prints its path
-    ./krunner_abbr.py --import-espanso FILE [--write]
+    ./py_abbr.py --list                  # all abbreviations with their result now
+    ./py_abbr.py --expand ex gh octocat  # what KRunner shows for "ex gh octocat"
+    ./py_abbr.py --page help             # writes the help page and prints its path
+    ./py_abbr.py --import-espanso FILE [--write]
 
 With `--expand`, the prompts are asked in the terminal.
 
 The tests run with `python3 tools/test.py`: every test file in a process of its own, all at
 the same time. They use a copy of the example configuration and never touch your clipboard.
 
-    ./krunner_abbr_app.py [--hidden | --show | --quit]   # the window without KRunner
+    ./py_abbr_app.py [--hidden | --show | --quit]   # the window without KRunner
 
 
 ## Where things are saved
 
 | File | What |
 |---|---|
-| `~/.config/krunner-abbr/abbreviations.toml` | Your abbreviations and settings. |
-| `~/.config/krunner-abbr/abbreviations.toml.bak` | The previous version, after saving with the dialog or importing. |
-| `~/.local/state/krunner-abbr/usage.json` | How many times and when you used each abbreviation. |
-| `~/.cache/krunner-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
+| `~/.config/py-abbr/abbreviations.toml` | Your abbreviations and settings. |
+| `~/.config/py-abbr/abbreviations.toml.bak` | The previous version, after saving with the dialog or importing. |
+| `~/.local/state/py-abbr/usage.json` | How many times and when you used each abbreviation. |
+| `~/.cache/py-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |
 | `~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service` | The registration in D-Bus. |
 | `~/.local/share/applications/io.github.nivaca.AbbrApp.desktop` | The window without KRunner, in the application menu. |
@@ -780,7 +792,7 @@ the same time. They use a copy of the example configuration and never touch your
 ## Known limits and problems
 
 - **Nothing is pasted.** The notification says what failed. If you said no to the
-  Plasma question, restart the runner (`pkill -f krunner_abbr`) to be asked again, or
+  Plasma question, restart the runner (`pkill -f py_abbr`) to be asked again, or
   install `ydotool` and enable its service.
 - **In a terminal, the paste does nothing.** Probably the terminal is not in the list;
   add it in `[paste_keys]` with `ctrl+shift+v`.
@@ -792,7 +804,7 @@ the same time. They use a copy of the example configuration and never touch your
 - **A command is slow.** Commands run on each key you press, with a limit of
   `cmd_timeout` seconds. For slow ones (downloads), put `lazy = true`.
 - **Changes in the code are not used.** The runner keeps running; stop it with
-  `pkill -f krunner_abbr.py` and it starts again on the next query.
+  `pkill -f py_abbr.py` and it starts again on the next query.
 - **The comments in my file disappeared.** The settings dialog writes the file again;
   if you prefer your comments, edit the file by hand.
 
