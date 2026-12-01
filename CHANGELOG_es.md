@@ -18,6 +18,9 @@ Las versiones publicadas están en
   conserva la selección azul de KDE.
 - El resultado elegido quedaba sin marcar después de cambiar las opciones
   de la ventana, y Enter no tenía qué copiar.
+- **Un proyecto de uv**: `pyproject.toml` y `uv.lock`, para correr el
+  programa y sus pruebas desde la carpeta con `uv sync` y `uv run` (véase
+  el README). No es un paquete de Python; el RPM y el ZIP siguen igual.
 - `docs/THIRD-PARTY.md` y `docs/TERCEROS_es.md`: el software que usa
   py-abbr y los colores tomados de Breeze, Nord y Solarized, con sus
   autores y licencias.

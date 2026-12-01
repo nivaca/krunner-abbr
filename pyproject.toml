@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+#
+# Para correr py-abbr desde la carpeta con uv: uv sync, y luego uv run py_abbr_app.py
+# (la ventana), uv run py_abbr_settings.py, uv run tools/test.py… El programa no se
+# instala como paquete de Python (package = false): se publica como RPM y como ZIP con
+# install.sh. dbus-python y PyGObject se compilan, y necesitan los paquetes -devel que
+# dice el README.
+
+[project]
+name = "py-abbr"
+version = "4.2.0"  # the same as __version__ in py_abbr.py (a test checks it)
+description = "Abbreviation expander for Linux: a window of its own and a KRunner plugin"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Nicolas Vaughan", email = "nicolasvaughan@proton.me" }]
+requires-python = ">=3.14"
+dependencies = [
+    "dbus-python>=1.3",
+    "PyGObject>=3.50",
+    "PyQt6>=6.8",
+]
+
+[project.optional-dependencies]
+# only for importing espanso files (py_abbr.py --import-espanso)
+espanso = ["PyYAML>=6.0"]
+
+[project.urls]
+Homepage = "https://github.com/nivaca/py-abbr"
+Source = "https://codeberg.org/nivaca/py-abbr"
+Changelog = "https://github.com/nivaca/py-abbr/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["pyflakes>=3.2"]
+
+[tool.uv]
+package = false

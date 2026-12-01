@@ -17,6 +17,9 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
   Breeze keeps the blue selection of KDE.
 - The chosen result stayed unmarked after the settings of the window
   changed, and Enter had nothing to copy.
+- **A uv project**: `pyproject.toml` and `uv.lock`, to run the program and
+  its tests from the folder with `uv sync` and `uv run` (see the README).
+  It is not a Python package; the RPM and the ZIP stay as they are.
 - `docs/THIRD-PARTY.md` and `docs/TERCEROS_es.md`: the software that
   py-abbr uses and the colors taken from Breeze, Nord and Solarized, with
   their authors and licences.

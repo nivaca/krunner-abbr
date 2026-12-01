@@ -51,6 +51,7 @@ until then).
 - [The settings dialog](#the-settings-dialog)
 - [The help and list pages](#the-help-and-list-pages)
 - [Importing from espanso](#importing-from-espanso)
+- [Running from the source with uv](#running-from-the-source-with-uv)
 - [Command line](#command-line)
 - [Where things are saved](#where-things-are-saved)
 - [Known limits and problems](#known-limits-and-problems)
@@ -771,6 +772,27 @@ regex triggers, images, the variable `random`, global variables, commands that c
 braces, and names that you have already. With `--write` the old configuration is kept
 as `abbreviations.toml.bak`.
 
+
+## Running from the source with uv
+
+The folder is also a [uv](https://docs.astral.sh/uv/) project, for running and testing the
+program without installing it. uv makes its own environment in `.venv`, with all the
+libraries (Python 3.14 or later). dbus-python and PyGObject are compiled there, so they
+need these packages once:
+
+    sudo dnf install dbus-devel gobject-introspection-devel cairo-gobject-devel
+
+Then, in the folder:
+
+    uv sync                          # makes .venv; --extra espanso adds PyYAML
+    uv run py_abbr_app.py            # the window
+    uv run py_abbr_settings.py       # the settings dialog
+    uv run py_abbr.py --expand ex isod
+    uv run tools/test.py             # the tests
+
+The PyQt6 of uv brings its own Qt, so the windows look like Fusion and not like the style
+of your desktop. Only one window runs at a time: if the installed one is open, quit it
+first with `py-abbr app --quit`.
 
 ## Command line
 

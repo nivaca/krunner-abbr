@@ -34,5 +34,16 @@ class KeepInDist(unittest.TestCase):
             self.assertEqual((dist / "py-abbr-2.0.zip").read_text(), "new")
 
 
+class Versions(unittest.TestCase):
+    def test_pyproject_says_the_same_version(self):
+        """pyproject.toml (for uv) and __version__ in py_abbr.py (for the RPM) agree."""
+        import tomllib
+
+        root = Path(__file__).resolve().parent.parent
+        project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+        self.assertEqual(project["version"], build_rpm.version())
+        self.assertEqual(project["requires-python"], ">=3.14")
+
+
 if __name__ == "__main__":
     unittest.main()
