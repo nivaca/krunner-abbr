@@ -410,6 +410,29 @@ class Window(unittest.TestCase):
         self.mouse(QEvent.Type.MouseButtonRelease, line, QPoint(50, 40))
         self.assertIsNone(self.window.drag_from)
 
+    def test_no_tray_has_no_icon(self):
+        available = W.QSystemTrayIcon.isSystemTrayAvailable
+        W.QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: True)
+        try:
+            self.window.no_tray = True
+            W.sync_tray(self.window)  # the settings want the icon: not this time
+            self.assertIsNone(self.window.tray)
+        finally:
+            W.QSystemTrayIcon.isSystemTrayAvailable = available
+
+    def test_no_tray_ends_when_closed_and_done(self):
+        ended = []
+        self.window.no_tray = True
+        self.window.quit_app = lambda: ended.append(True)
+        self.engine.busy = 1  # a paste still to come
+        self.window.hide()
+        self.wait(700)
+        self.assertEqual(ended, [])
+        self.engine.busy = 0
+        self.wait(500)
+        self.assertEqual(ended, [True])
+        self.assertFalse(self.window.idle_timer.isActive())
+
     def test_kwin_script_for_wayland(self):
         js = W.place_js("io.github.nivaca.AbbrApp", True, 500)
         self.assertIn('"io.github.nivaca.abbrapp"', js)

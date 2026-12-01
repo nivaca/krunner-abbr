@@ -279,6 +279,11 @@ class Launcher(QWidget):
         self.setWindowIcon(app_icon())
         self.tray: QSystemTrayIcon | None = None
         self.applied: dict | None = None  # the [window] settings in use
+        # --no-tray: sin icono, y el programa termina al cerrarse la ventana (cuando acaba
+        # lo que estaba pegando o preguntando)
+        self.no_tray = False
+        self.idle_timer = QTimer(self, interval=300)
+        self.idle_timer.timeout.connect(self.quit_if_done)
         self._build()
         self.apply_settings()
 
@@ -378,6 +383,22 @@ class Launcher(QWidget):
     def place_with_kwin(self) -> bool:
         return kwin_script(PLACE_SCRIPT, place_js(APP_ID, self.engine.cfg.window["center"],
                                                   self.full_height()))
+
+    def hideEvent(self, event):
+        if self.no_tray:
+            self.idle_timer.start()
+        super().hideEvent(event)
+
+    def quit_if_done(self) -> None:
+        """With --no-tray: end the program once the window is closed and nothing is left."""
+        if self.isVisible():
+            self.idle_timer.stop()
+        elif self.engine.idle():
+            self.idle_timer.stop()
+            self.quit_app()
+
+    def quit_app(self) -> None:  # (a method of its own, so tests can see it)
+        QApplication.quit()
 
     def toggle(self, token: str = "") -> None:
         if self.isVisible():
@@ -742,7 +763,8 @@ def sync_tray(window: Launcher) -> None:
     """Apply [window] again, and show or remove the tray icon as tray_icon says."""
     window.engine.cfg.reload_if_changed()
     window.apply_settings()
-    wanted = window.engine.cfg.window["tray_icon"] and QSystemTrayIcon.isSystemTrayAvailable()
+    wanted = (window.engine.cfg.window["tray_icon"] and not window.no_tray
+              and QSystemTrayIcon.isSystemTrayAvailable())
     if wanted and window.tray is None:
         window.tray = make_tray(window)
     elif not wanted and window.tray is not None:
@@ -829,12 +851,17 @@ class AppBus(dbus.service.Object):
         self.window.engine.report_window(str(ids))
 
 
-def run(hidden: bool, show: bool, token: str) -> None:
-    """Start the app: own the D-Bus name, build the window, run Qt's loop."""
+def run(hidden: bool, show: bool, token: str, no_tray: bool = False) -> None:
+    """Start the app: own the D-Bus name, build the window, run Qt's loop.
+
+    With no_tray, a program of its own, beside one that may be running: a D-Bus name of
+    its own (for KWin's answer), no tray icon, and it ends with its window.
+    """
     threads_init()  # pasting talks to the portal from a thread
     DBusGMainLoop(set_as_default=True)  # Qt's event loop on Linux runs GLib's
+    service = f"{APP_SERVICE}.p{os.getpid()}" if no_tray else APP_SERVICE
     try:
-        name = dbus.service.BusName(APP_SERVICE, dbus.SessionBus(), do_not_queue=True)
+        name = dbus.service.BusName(service, dbus.SessionBus(), do_not_queue=True)
     except dbus.exceptions.NameExistsException:
         # otro arrancó al mismo tiempo: se le pasa la orden a ese
         if not hidden:
@@ -853,8 +880,9 @@ def run(hidden: bool, show: bool, token: str) -> None:
     install_qt_translations(app)
     QGuiApplication.setWindowIcon(app_icon())
 
-    engine = Engine(AppConfig(CONFIG_FILE), Usage(), APP_SERVICE, APP_PATH)
+    engine = Engine(AppConfig(CONFIG_FILE), Usage(), service, APP_PATH, iface=APP_SERVICE)
     window = Launcher(engine)
+    window.no_tray = no_tray
     sync_tray(window)  # the tray icon, if the settings want it
     window.watcher = watch_config(window)
     AppBus(name, window)

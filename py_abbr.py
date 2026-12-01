@@ -17,7 +17,7 @@ import sys
 if sys.version_info < (3, 14):
     sys.exit("py-abbr needs Python 3.14 or later.")
 
-# cada módulo importa lo suyo; este archivo es solo la línea de órdenes
+# cada módulo importa lo suyo; este archivo es solo la línea de comandos
 from py_abbr_config import CONFIG_FILE, EXAMPLE_CONFIG, Config, migrate_old_folders  # noqa: E402
 from py_abbr_filters import one_line  # noqa: E402
 from py_abbr_match import (BUILTINS, HIGHEST, LAZY_TIMEOUT, builtin_matches,  # noqa: E402

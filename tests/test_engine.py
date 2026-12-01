@@ -80,9 +80,19 @@ class EngineTest(unittest.TestCase):
     def test_paste_uses_the_window_keys_and_cursor(self):
         self.engine.match("ex emc|paste")
         self.engine.run(PASTE_ID + "emc\x1f\x1f")
+        self.assertFalse(self.engine.idle())  # the paste is still to come
         wait(0.8)
+        self.assertTrue(self.engine.idle())
         self.assertEqual(self.desk.copied[-1], ("\\emph{}", None))
         self.assertEqual(self.desk.pasted, [("ctrl+shift+v", 1)])  # Konsole, then one Left
+
+    def test_kwin_answers_on_the_interface_given(self):
+        from py_abbr_engine import WINDOW_JS
+
+        engine = Engine(support.config(), Usage(), "io.x.App.p42", "/app", iface="io.x.App")
+        js = WINDOW_JS.format(service=engine.service, path=engine.path, iface=engine.iface)
+        self.assertIn('callDBus("io.x.App.p42", "/app", "io.x.App", "ReportWindow"', js)
+        self.assertEqual(Engine(support.config(), Usage(), "a.b", "/x").iface, "a.b")
 
     def test_errors_are_results(self):
         self.engine.cfg.abbrs["broken"] = {"key": "broken", "text": "{nosuch}"}

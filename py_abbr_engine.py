@@ -45,7 +45,7 @@ PASTE_DELAY = 0.35  # seconds for KRunner to close and the previous window to ge
 WINDOW_CACHE = Path.home() / ".cache" / "py-abbr"
 # el script de KWin devuelve la ventana activa llamando a ReportWindow por D-Bus
 WINDOW_JS = """const w = workspace.activeWindow;
-callDBus("{service}", "{path}", "{service}", "ReportWindow",
+callDBus("{service}", "{path}", "{iface}", "ReportWindow",
          w ? w.resourceClass + "|" + w.desktopFileName : "");
 """
 
@@ -120,9 +120,13 @@ class Engine:
     answers there with the focused window.
     """
 
-    def __init__(self, cfg: Config, usage: Usage, service: str, path: str):
+    def __init__(self, cfg: Config, usage: Usage, service: str, path: str,
+                 iface: str | None = None):
         self.cfg, self.usage = cfg, usage
-        self.service, self.path = service, path
+        # the D-Bus name, object and interface of ReportWindow (the interface is the
+        # name, but for a window started with --no-tray, which has a name of its own)
+        self.service, self.path, self.iface = service, path, iface or service
+        self.busy = 0  # pastes and lazy expansions not finished yet
         # expansions shown in the last query, so Run copies exactly what was displayed
         self.shown: dict[str, str] = {}
         self.window_callback = None  # waiting for report_window
@@ -430,6 +434,7 @@ class Engine:
             GLib.idle_add(done, error)
 
         def done(error):
+            self.busy -= 1
             if error is not None:
                 notify(tr("Copied, but could not paste"), str(error), "dialog-warning")
             elif self.cfg.notify or always_notify:
@@ -437,6 +442,7 @@ class Engine:
             return False
 
         # wait for the launcher to close, so the previous window has the focus again
+        self.busy += 1  # until done(): the program must not end before it pastes
         GLib.timeout_add(int(self.paste_delay * 1000), lambda: self.active_window(with_window))
 
     def active_window(self, callback) -> bool:
@@ -461,7 +467,7 @@ class Engine:
                 finish(x11_window())
                 return False
             self.window_script.parent.mkdir(parents=True, exist_ok=True)
-            self.window_script.write_text(WINDOW_JS.format(service=self.service, path=self.path))
+            self.window_script.write_text(WINDOW_JS.format(service=self.service, path=self.path, iface=self.iface))
             scripting = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"),
                                        "org.kde.kwin.Scripting")
             scripting.unloadScript(self.window_script_name)
@@ -474,6 +480,10 @@ class Engine:
             print(f"active window unknown: {e}", file=sys.stderr)
             finish([])
         return False
+
+    def idle(self) -> bool:
+        """Nothing pending: no paste, no lazy expansion, no answer awaited from KWin."""
+        return self.busy == 0 and self.window_callback is None
 
     def report_window(self, ids: str) -> None:
         """What the front end's ReportWindow gets from the KWin script: "class|desktop"."""
@@ -490,6 +500,8 @@ class Engine:
 
     def run_chain_lazy(self, chain: str, source: str, paste: bool):
         """Apply chain in a thread, so shell commands don't block the queries."""
+        self.busy += 1  # until finish()
+
         def work():
             try:
                 text, error = run_chain(chain, source), None
@@ -498,6 +510,7 @@ class Engine:
             GLib.idle_add(finish, text, error)
 
         def finish(text, error):
+            self.busy -= 1
             if error is not None:
                 notify(tr("“{}” failed").format(chain), str(error), "dialog-error")
             else:  # always notify: the result wasn't shown
@@ -510,22 +523,27 @@ class Engine:
     def run_lazy(self, abbr: dict, arg: str, paste: bool = False, style: str = ""):
         """Expand in a thread so slow commands don't block the queries."""
         clipboard = get_clipboard()  # D-Bus calls stay on the main thread
+        self.busy += 1  # until finish()
 
         def work():
             try:
                 answers = collect_answers(abbr["text"],
                                           title=f"py-abbr · {abbr['key']}")
                 if answers is None:
-                    return  # prompt cancelled: copy nothing
-                text, error = apply_case(expand(abbr["text"], arg, LAZY_TIMEOUT, clipboard,
-                                                answers, keep_cursor=True), style), None
+                    text, error = None, None  # prompt cancelled: copy nothing
+                else:
+                    text, error = apply_case(expand(abbr["text"], arg, LAZY_TIMEOUT, clipboard,
+                                                    answers, keep_cursor=True), style), None
             except Exception as e:
                 text, error = None, e
             GLib.idle_add(finish, text, error)
 
         def finish(text, error):
+            self.busy -= 1
             if error is not None:
                 notify(tr("“{}” failed").format(abbr["key"]), str(error), "dialog-error")
+            elif text is None:
+                pass  # cancelled
             elif not text.strip():
                 notify(tr("“{}” produced no output").format(abbr["key"]),
                        tr("Nothing was copied."), "dialog-warning")

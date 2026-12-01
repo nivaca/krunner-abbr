@@ -40,6 +40,11 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
   notifications. Automatic is Spanish when the system is in Spanish. The
   help and list pages and the README stay in English. A test checks that
   every text of the settings dialog has its Spanish one.
+- **`--no-tray`**, as in py-pdftools: `py-abbr app --no-tray` (or
+  `py_abbr_app.py --no-tray`) runs this time on its own, beside the copy
+  that may be running, with no tray icon, and ends when its window closes
+  (once its paste or question is done). It is for trying a version from
+  the source without closing the installed one. Not with `--hidden`.
 - The options that are only for KRunner (the trigger keyword) are in a
   tab of their own, KRunner, the last one of the settings dialog.
 - A test checks that the text of every theme can be read (4.5 to 1);

@@ -836,8 +836,8 @@ Then, in the folder:
     uv run tools/test.py             # the tests
 
 The PyQt6 of uv brings its own Qt, so the windows look like Fusion and not like the style
-of your desktop. Only one window runs at a time: if the installed one is open, quit it
-first with `py-abbr app --quit`.
+of your desktop. To try it beside the installed one, which may be running, add `--no-tray`:
+`uv run py_abbr_app.py --no-tray`.
 
 ## Command line
 
@@ -851,7 +851,12 @@ With `--expand`, the prompts are asked in the terminal.
 The tests run with `python3 tools/test.py`: every test file in a process of its own, all at
 the same time. They use a copy of the example configuration and never touch your clipboard.
 
-    ./py_abbr_app.py [--hidden | --show | --quit]   # the window without KRunner
+    ./py_abbr_app.py [--hidden | --show | --no-tray | --quit]   # the window without KRunner
+
+`--no-tray` starts, this time, a program of its own: it does not pass to the one that is
+running (so a version from the source can be tried without closing the installed one), it
+has no tray icon whatever the settings say, and it ends when its window closes (after the
+paste or the question it was doing). It can not go with `--hidden`.
 
 
 ## Where things are saved

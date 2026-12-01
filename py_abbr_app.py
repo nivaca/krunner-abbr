@@ -24,7 +24,9 @@ abbreviations, with the same configuration as the KRunner runner.
 Give the command "py-abbr app" a global shortcut in your desktop settings:
 the first time it starts the app, after that it shows or hides its window.
 Type an abbreviation (no keyword needed), |filters, "case …" or "clip …".
-Enter copies the result; Ctrl+Enter (or |paste at the end) also pastes it."""
+Enter copies the result; Ctrl+Enter (or |paste at the end) also pastes it.
+With --no-tray it runs this time on its own, beside the installed one, and ends
+with its window."""
 
 APP_SERVICE = "io.github.nivaca.AbbrApp"
 APP_PATH = "/app"
@@ -79,8 +81,15 @@ def main(argv: list[str] | None = None) -> None:
                     help="start in the background (for autostart): only the tray icon")
     ap.add_argument("--show", action="store_true",
                     help="always show the window, also when it is open (no toggle)")
+    ap.add_argument("--no-tray", action="store_true",
+                    help="this time a program of its own, beside the one that may be running: "
+                         "no tray icon, and it ends with its window (to try a version from "
+                         "the source without closing the installed one)")
     ap.add_argument("--quit", action="store_true", help="quit the running app")
     args = ap.parse_args(argv)
+    if args.hidden and args.no_tray:
+        print("py-abbr app: --hidden and --no-tray can't go together", file=sys.stderr)
+        sys.exit(2)
     token = os.environ.pop("XDG_ACTIVATION_TOKEN", "")
 
     import dbus
@@ -93,7 +102,8 @@ def main(argv: list[str] | None = None) -> None:
             if not call_running("Quit", bus=bus):
                 print("the app is not running", file=sys.stderr)
             return
-        if bus.name_has_owner(APP_SERVICE):
+        # --no-tray no le pasa nada al que corre: es otro programa
+        if bus.name_has_owner(APP_SERVICE) and not args.no_tray:
             if not args.hidden:
                 call_running("Show" if args.show else "Toggle", token, bus=bus)
             return
@@ -105,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
     import py_abbr_window
 
     locale.setlocale(locale.LC_ALL, "")
-    py_abbr_window.run(args.hidden, args.show, token)
+    py_abbr_window.run(args.hidden, args.show, token, no_tray=args.no_tray)
 
 
 if __name__ == "__main__":

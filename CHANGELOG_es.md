@@ -42,6 +42,12 @@ Las versiones publicadas están en
   está en español. Las páginas de ayuda y de la lista y el README siguen en
   inglés. Una prueba revisa que cada texto del diálogo tenga su versión en
   español.
+- **`--no-tray`**, como en py-pdftools: `py-abbr app --no-tray` (o
+  `py_abbr_app.py --no-tray`) corre esta vez por su cuenta, junto a la
+  copia que pueda estar corriendo, sin icono en la bandeja, y termina al
+  cerrarse su ventana (cuando acaba lo que pegaba o preguntaba). Sirve para
+  probar una versión desde el código sin cerrar la instalada. No va con
+  `--hidden`.
 - Las opciones que son solo de KRunner (la palabra clave) están en una
   pestaña propia, KRunner, la última del diálogo de configuración.
 - Una prueba revisa que el texto de cada tema se lea (4,5 a 1); Breeze
@@ -216,7 +222,7 @@ Las versiones publicadas están en
   shell, filtros de mayúsculas y de comillas, ayudas para latín y
   español, y enlaces.
 - Un diálogo de configuración (PySide6), páginas de ayuda y de lista, un
-  importador de archivos de espanso, una línea de órdenes, e `install.sh`
+  importador de archivos de espanso, una línea de comandos, e `install.sh`
   y `uninstall.sh`.
 - La palabra clave por defecto es `ex` (antes era `abbr`).
 - GPL-3.0-or-later.

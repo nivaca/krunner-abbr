@@ -10,7 +10,7 @@ vez que se lee (set_language), así que el runner, la ventana y el diálogo lo s
 Las ventanas se traducen después de armadas (translate_widgets): cada etiqueta, botón,
 pestaña, campo y menú cuyo texto está en ES. Los textos que se arman con datos (avisos,
 mensajes, resultados) llaman a tr() con su plantilla y luego se completan con format().
-Las páginas de ayuda y de la lista, el README y la línea de órdenes siguen en inglés.
+Las páginas de ayuda y de la lista, el README y la línea de comandos siguen en inglés.
 """
 
 import os

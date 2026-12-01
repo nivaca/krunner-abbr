@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan
-"""Pruebas de la línea de órdenes, de las páginas de ayuda y de la orden de la ventana."""
+"""Pruebas de la línea de comandos, de las páginas de ayuda y de la orden de la ventana."""
 
 import os
 import subprocess
@@ -44,6 +44,12 @@ class Cli(unittest.TestCase):
         done = cli("--help", script="py_abbr_app.py")
         self.assertEqual(done.returncode, 0)
         self.assertIn("--hidden", done.stdout)
+
+    def test_hidden_and_no_tray_refused(self):
+        done = cli("--hidden", "--no-tray", script="py_abbr_app.py")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("can't go together", done.stderr)
+        self.assertIn("--no-tray", cli("--help", script="py_abbr_app.py").stdout)
 
     def test_app_asks_the_running_one(self):
         import py_abbr_app as app
