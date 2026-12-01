@@ -136,7 +136,7 @@ It is possible to make an RPM, for installing it like any other program:
     sudo dnf install rpm-build rpm-sign
     ./build_rpm.py
     sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
-    sudo dnf install build/rpm/py-abbr-4.0.1-1.fc45.noarch.rpm
+    sudo dnf install build/rpm/py-abbr-4.0.2-1.fc45.noarch.rpm
 
 The script takes the version from `__version__` in `py_abbr.py` and the files of the
 git folder (also the ones not committed yet), and leaves the packages in `build/rpm/`.

@@ -4,6 +4,12 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.0.2 — 2026-12-01
+
+- The entry of the window in the application menu is found also by
+  writing "py-abbr" (or the old name, "krunner-abbr"); before, only
+  "Abbreviations" and some words like "snippet" found it.
+
 ## 4.0.1 — 2026-12-01
 
 - **On Copr.** `sudo dnf copr enable nivaca/py-abbr` and `sudo dnf

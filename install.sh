@@ -66,7 +66,7 @@ Icon=io.github.nivaca.AbbrApp
 Exec=/usr/bin/python3 $HERE/py_abbr_app.py
 Terminal=false
 Categories=Utility;TextTools;
-Keywords=abbreviation;snippet;text;expand;clipboard;
+Keywords=abbreviation;snippet;text;expand;clipboard;py-abbr;krunner-abbr;
 EOF
 
 # never touch an existing configuration: only create it when there is nothing at all

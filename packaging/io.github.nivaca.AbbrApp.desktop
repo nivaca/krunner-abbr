@@ -7,4 +7,4 @@ Icon=io.github.nivaca.AbbrApp
 Exec=py-abbr app
 Terminal=false
 Categories=Utility;TextTools;
-Keywords=abbreviation;snippet;text;expand;clipboard;
+Keywords=abbreviation;snippet;text;expand;clipboard;py-abbr;krunner-abbr;
