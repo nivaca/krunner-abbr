@@ -176,6 +176,19 @@ class Window(unittest.TestCase):
         self.assertTrue(self.window.isVisible())
         self.assertEqual(self.desk.copied, [])
 
+    def test_ctrl_comma_opens_the_settings(self):
+        opened = []
+        original = W.open_settings
+        W.open_settings = lambda key="": opened.append(key)
+        try:
+            shortcut = next(s for s in self.window.findChildren(W.QShortcut)
+                            if s.key().toString() == "Ctrl+,")
+            shortcut.activated.emit()
+        finally:
+            W.open_settings = original
+        self.assertEqual(opened, [""])
+        self.assertFalse(self.window.isVisible())
+
     def test_escape_and_template(self):
         self.type("upper")
         self.window.activate(action="template")

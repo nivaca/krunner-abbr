@@ -4,6 +4,19 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.1.0 — 2026-12-01
+
+- **The program is called py-abbr also on the screen**, not
+  "Abbreviations": in the application menu (its description,
+  "Abbreviation expander", still finds it), the window, the tray icon,
+  the notifications, the settings dialog, the questions, the help and
+  list pages ("py-abbr Help", "py-abbr List"), KRunner's list of
+  plugins and the group of its results. The settings tab Abbreviations
+  keeps its name, because it holds the abbreviations.
+- **Ctrl+,** in the window opens the settings dialog (and closes the
+  window), as in many programs. The tray menu shows it next to
+  Settings.
+
 ## 4.0.2 — 2026-12-01
 
 - The entry of the window in the application menu is found also by

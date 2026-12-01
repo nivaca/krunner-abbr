@@ -29,7 +29,7 @@ mkdir -p "$DATA/krunner/dbusplugins" "$DATA/dbus-1/services" "$CONF"
 
 cat > "$DATA/krunner/dbusplugins/krunner-abbr.desktop" <<EOF
 [Desktop Entry]
-Name=Abbreviations
+Name=py-abbr
 Comment=Expand abbreviations and copy them to the clipboard
 Icon=edit-paste
 Type=Service
@@ -59,7 +59,7 @@ cp "$HERE/packaging/io.github.nivaca.AbbrApp.svg" "$DATA/icons/hicolor/scalable/
 cat > "$DATA/applications/io.github.nivaca.AbbrApp.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Abbreviations
+Name=py-abbr
 GenericName=Abbreviation expander
 Comment=Expand abbreviations and copy or paste them, without KRunner
 Icon=io.github.nivaca.AbbrApp

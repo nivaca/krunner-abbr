@@ -264,7 +264,7 @@ class EntryDelegate(QStyledItemDelegate):
 class SettingsDialog(QDialog):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Abbreviations Settings")
+        self.setWindowTitle("py-abbr Settings")
         self.setWindowIcon(QIcon.fromTheme("edit-paste"))
         self.resize(940, 600)
         self.path = CONFIG_FILE
@@ -719,7 +719,7 @@ class SettingsDialog(QDialog):
     def set_dirty(self, dirty: bool):
         self.dirty = dirty
         self.buttons.button(QDialogButtonBox.StandardButton.Apply).setEnabled(dirty)
-        self.setWindowTitle(("* " if dirty else "") + "Abbreviations Settings")
+        self.setWindowTitle(("* " if dirty else "") + "py-abbr Settings")
 
     # ---- general tab
 
@@ -964,7 +964,7 @@ class SettingsDialog(QDialog):
     def ask(self, e: dict) -> dict | None:
         """All prompts of e in one form, as for the runner; None if cancelled."""
         prompts = ask_prompts(e["text"])
-        values = run_form(prompts, f"Abbreviations · {e['key']}", self)
+        values = run_form(prompts, f"py-abbr · {e['key']}", self)
         return None if values is None else {(n, l): v for (n, l, _), v in zip(prompts, values)}
 
     def update_preview(self, force: bool = False):

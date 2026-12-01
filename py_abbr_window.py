@@ -32,10 +32,12 @@ from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QList
 from py_abbr_template import split_cursor
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
-HINT = "Enter copies · Shift+Enter pastes · Alt+T template · Alt+E edit · Esc closes"
+HINT = ("Enter copies · Shift+Enter pastes · Alt+T template · Alt+E edit · "
+        "Ctrl+, settings · Esc closes")
+SETTINGS_KEYS = "Ctrl+,"  # como en muchos programas: abre la configuración
 PAGE = 8  # rows that Page Up and Page Down move
 TYPING_DELAY = 30  # ms: se busca un poco después de la última tecla, no en cada una
-DEFAULT_GROUP = "Abbreviations"
+DEFAULT_GROUP = "py-abbr"
 # ids that are only hints ("copy some text first"): Enter does nothing with them
 HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID}
 ROW_ROLE = Qt.ItemDataRole.UserRole  # el número del resultado en Launcher.results
@@ -178,7 +180,7 @@ class Launcher(QWidget):
         self.engine = engine
         self.results: list[Result] = []
         self.was_active = False  # para esconderla al perder el foco, no antes
-        self.setWindowTitle("Abbreviations")
+        self.setWindowTitle("py-abbr")
         self.setWindowIcon(app_icon())
         self.tray: QSystemTrayIcon | None = None
         self.applied: dict | None = None  # the [window] settings in use
@@ -195,6 +197,8 @@ class Launcher(QWidget):
         for keys, action in (("Alt+T", "template"), ("Alt+E", "edit")):
             shortcut = QShortcut(QKeySequence(keys), self)
             shortcut.activated.connect(lambda a=action: self.activate(action=a))
+        settings = QShortcut(QKeySequence(SETTINGS_KEYS), self)
+        settings.activated.connect(self.open_settings)
 
     def _build(self) -> None:
         self.box = box = QFrame(self)
@@ -382,7 +386,12 @@ class Launcher(QWidget):
         try:
             self.engine.run(match_id, action)
         except Exception as e:
-            notify("Abbreviations failed", str(e), "dialog-error")
+            notify("py-abbr failed", str(e), "dialog-error")
+
+    def open_settings(self) -> None:
+        """Close the window and open the settings dialog (Ctrl+,)."""
+        self.hide()
+        open_settings()
 
     def eventFilter(self, obj, event):
         if obj is not self.line or event.type() != QEvent.Type.KeyPress:
@@ -472,14 +481,14 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
     """The tray icon with its menu."""
     cfg = window.engine.cfg
     tray = QSystemTrayIcon(app_icon())
-    tray.setToolTip("Abbreviations")
+    tray.setToolTip("py-abbr")
     menu = QMenu()
     for icon, text, slot in (
         ("edit-find", "Open", lambda: window.popup()),
         (None, None, None),
-        ("configure", "Settings…", open_settings),
+        ("configure", f"Settings…\t{SETTINGS_KEYS}", window.open_settings),
         ("help-contents", "Help", lambda: run_builtin(cfg, "help")),
-        ("view-list-details", "All abbreviations", lambda: run_builtin(cfg, "list")),
+        ("view-list-details", "py-abbr List", lambda: run_builtin(cfg, "list")),
         (None, None, None),
         ("application-exit", "Quit", QApplication.quit),
     ):
@@ -538,7 +547,7 @@ def run(hidden: bool, show: bool, token: str) -> None:
     if autostart_enabled() and "krunner_abbr" in AUTOSTART.read_text():
         set_autostart(True)
     app = QApplication(sys.argv[:1])
-    app.setApplicationName("Abbreviations")
+    app.setApplicationName("py-abbr")
     app.setDesktopFileName(APP_ID)
     app.setQuitOnLastWindowClosed(False)  # it lives on, hidden
     QGuiApplication.setWindowIcon(app_icon())

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Abbreviations
+Name=py-abbr
 GenericName=Abbreviation expander
 Comment=Expand abbreviations and copy or paste them, without KRunner
 Icon=io.github.nivaca.AbbrApp

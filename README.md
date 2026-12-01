@@ -136,7 +136,7 @@ It is possible to make an RPM, for installing it like any other program:
     sudo dnf install rpm-build rpm-sign
     ./build_rpm.py
     sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
-    sudo dnf install build/rpm/py-abbr-4.0.2-1.fc45.noarch.rpm
+    sudo dnf install build/rpm/py-abbr-4.1.0-1.fc45.noarch.rpm
 
 The script takes the version from `__version__` in `py_abbr.py` and the files of the
 git folder (also the ones not committed yet), and leaves the packages in `build/rpm/`.
@@ -257,7 +257,7 @@ nothing is pasted, only copied.
 
 For pasting, the runner must press Ctrl+V for you in the window that you were using before KRunner. For this it uses the
 "remote control" portal of Plasma, so nothing extra is needed. The first time you paste,
-Plasma asks if Abbreviations can control the keyboard: say yes and choose to remember it.
+Plasma asks if the program can control the keyboard: say yes and choose to remember it.
 The permission is saved in `~/.local/state/py-abbr/portal-token`; delete this file
 to be asked again.
 
@@ -307,7 +307,7 @@ command shows the window again, or hides it if it is open. So the best is to giv
 command a global shortcut:
 
 - **Plasma:** System Settings → Keyboard → Shortcuts → Add New → Application, and choose
-  "Abbreviations" (after `./install.sh` it is in the menu). Then give it the keys you want.
+  "py-abbr" (after `./install.sh`, or with the package, it is in the menu). Then give it the keys you want.
 - **GNOME:** Settings → Keyboard → Keyboard Shortcuts → Custom Shortcuts, with the
   command `py-abbr app` (or the full path of `py_abbr_app.py`).
 
@@ -325,6 +325,7 @@ see the template.
 | Up, Down, Page Up, Page Down | Move in the list. |
 | Alt+T | Copies the template of the abbreviation, not the result. |
 | Alt+E | Opens the abbreviation in the settings dialog. |
+| Ctrl+, | Opens the settings dialog (also in the menu of the tray icon). |
 | Esc | Closes the window. It closes also when you click somewhere else. |
 
 The program stays running in the background, so the window opens fast. If the desktop

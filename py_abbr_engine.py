@@ -140,7 +140,7 @@ class Engine:
             results.append((
                 BUILTIN_ID + word, title, icon, category,
                 1.0 if category == HIGHEST else 0.4,
-                {"subtext": subtext, "category": "Abbreviations", "actions": []},
+                {"subtext": subtext, "category": "py-abbr", "actions": []},
             ))
         case_text = case_query(self.cfg, query)
         if case_text is not None:
@@ -166,7 +166,7 @@ class Engine:
                 + 0.09 * scores[abbr["key"]] / top * (category != HIGHEST)
             opens = abbr.get("action") == "open"
             buttons = ["template", "edit"]
-            group = abbr.get("group") or "Abbreviations"
+            group = abbr.get("group") or "py-abbr"
             note = "matches the clipboard · " if category == HIGH else ""
             shown_category = {HIGH: HIGHEST, LOW: HIGH}[category] if listing else category
             # the name, and why it matched when the name doesn't show it (alias, typo…)
@@ -478,7 +478,7 @@ class Engine:
         def work():
             try:
                 answers = collect_answers(abbr["text"],
-                                          title=f"Abbreviations · {abbr['key']}")
+                                          title=f"py-abbr · {abbr['key']}")
                 if answers is None:
                     return  # prompt cancelled: copy nothing
                 text, error = apply_case(expand(abbr["text"], arg, LAZY_TIMEOUT, clipboard,

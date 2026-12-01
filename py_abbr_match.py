@@ -19,10 +19,10 @@ SETTINGS_APP = Path(__file__).resolve().with_name("py_abbr_settings.py")
 SETTINGS_WORD = "settings"  # "<keyword> settings" opens the settings dialog
 # built-in commands: word -> (title, subtext, icon); match ids are "\x1e" + word
 BUILTINS = {
-    SETTINGS_WORD: ("Abbreviations Settings", "Open the settings dialog", "configure"),
-    "help": ("Abbreviations Help", "Open the reference: placeholders, filters, quote styles",
+    SETTINGS_WORD: ("py-abbr Settings", "Open the settings dialog", "configure"),
+    "help": ("py-abbr Help", "Open the reference: placeholders, filters, quote styles",
              "help-contents"),
-    "list": ("All Abbreviations", "Open a table of every abbreviation and its expansion",
+    "list": ("py-abbr List", "Open a table of every abbreviation and its expansion",
              "view-list-details"),
 }
 # other words that run a built-in command

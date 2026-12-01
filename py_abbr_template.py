@@ -154,19 +154,19 @@ def choices(default: str) -> list[str]:
 def kdialog_prompt(name: str, label: str, default: str) -> str | None:
     """Ask with a KDE dialog; None if cancelled."""
     if name == "opt":
-        res = subprocess.run(["kdialog", "--title", "Abbreviations", "--yesnocancel", label])
+        res = subprocess.run(["kdialog", "--title", "py-abbr", "--yesnocancel", label])
         return {0: "1", 1: ""}.get(res.returncode)
     if name == "askdate":
-        res = subprocess.run(["kdialog", "--title", "Abbreviations", "--calendar", label,
+        res = subprocess.run(["kdialog", "--title", "py-abbr", "--calendar", label,
                               "--dateformat", "yyyy-MM-dd"], capture_output=True, text=True)
         return res.stdout.strip() if res.returncode == 0 else None
     if name == "choose":
         options = choices(default)
-        cmd = ["kdialog", "--title", "Abbreviations", "--combobox", label, *options,
+        cmd = ["kdialog", "--title", "py-abbr", "--combobox", label, *options,
                "--default", options[0]]
     else:
         box = "--textinputbox" if name == "asktext" else "--inputbox"
-        cmd = ["kdialog", "--title", "Abbreviations", box, label, default]
+        cmd = ["kdialog", "--title", "py-abbr", box, label, default]
     res = subprocess.run(cmd, capture_output=True, text=True)
     return res.stdout.removesuffix("\n") if res.returncode == 0 else None
 
@@ -218,7 +218,7 @@ def form_prompt(prompts: list[tuple[str, str, str]], title: str) -> dict | None:
     return answers
 
 
-def collect_answers(template: str, prompt=None, title: str = "Abbreviations") -> dict | None:
+def collect_answers(template: str, prompt=None, title: str = "py-abbr") -> dict | None:
     """Ask for every {ask}/{asktext}/{choose}/{opt} in template: all in one form, or one at
     a time with prompt(name, label, default). None if the user cancels."""
     prompts = ask_prompts(template)

@@ -16,7 +16,7 @@ import sys
 from py_abbr_template import YES, choices
 
 
-def run_form(prompts: list, title: str = "Abbreviations", parent=None) -> list[str] | None:
+def run_form(prompts: list, title: str = "py-abbr", parent=None) -> list[str] | None:
     """Show the form; the answers in prompt order, or None if cancelled."""
     from py_abbr_qt.QtCore import QDate, Qt
     from py_abbr_qt.QtWidgets import (
@@ -74,7 +74,7 @@ def main() -> None:
         app = QApplication(sys.argv[:1])
         app.setApplicationName("py-abbr-form")
         app.setDesktopFileName("py-abbr-form")
-        answers = run_form(prompts, sys.argv[1] if len(sys.argv) > 1 else "Abbreviations")
+        answers = run_form(prompts, sys.argv[1] if len(sys.argv) > 1 else "py-abbr")
     except Exception as e:  # exit 1 would read as "cancelled"
         print(e, file=sys.stderr)
         sys.exit(2)

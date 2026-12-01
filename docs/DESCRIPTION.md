@@ -220,10 +220,17 @@ D-Bus service.  The two old entry files, `krunner_abbr.py` and
 registrations that `install.sh` left on each computer keep working until
 it runs again there.
 
+One thing the rename did not reach at first was the name on the screen.
+The menu, the window, the tray and KRunner still said "Abbreviations",
+the name of the KRunner plugin since the first version, where a plugin
+is named by what it does.  In 4.1.0 the program says py-abbr everywhere
+it names itself; the menu entry keeps "Abbreviation expander" as its
+description, so a search for "abbreviation" still finds it.
+
 Testing
 -------
 
-The program has 56 tests in `tests/`.  They check the filters, the
+The program has 57 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

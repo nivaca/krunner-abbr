@@ -1,4 +1,4 @@
-# py-abbr 4.0.2: descripción
+# py-abbr 4.1.0: descripción
 
 ## Análisis
 
@@ -20,6 +20,8 @@ La decisión principal fue separar el motor de KRunner. Antes de la versión 3.0
 
 La ventana es solo la línea de búsqueda mientras no se escribe nada, como KRunner, y los resultados se abren debajo al escribir. Su icono en la bandeja lo dibuja el propio programa (una tecla con «ab» y tres puntos, con el color del texto del tema), para que no se confunda con un gestor del portapapeles. El diálogo de configuración sirve para las dos interfaces: además de las opciones comunes, tiene una pestaña para la ventana, guardada en una tabla propia, `[window]`, con la fuente, los colores (como el sistema, claros u oscuros), el tamaño, la vista previa, el cierre al perder el foco, el icono de la bandeja y el arranque con la sesión. La ventana vigila el archivo y aplica los cambios en cuanto se guardan.
 
+En pantalla el programa se llama py-abbr: en el menú (con la descripción «Abbreviation expander»), la ventana, la bandeja, las notificaciones, el diálogo de configuración y la lista de complementos de KRunner. Con Ctrl+, la ventana abre la configuración.
+
 Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON con la cuenta de uso y el permiso del portal de escritorio para pegar. Hay una sola instancia de la ventana: tiene un nombre en D-Bus, y la orden que se lanza con la combinación de teclas solo le pide que se muestre o se esconda.
 
 ## Implementación
@@ -40,7 +42,7 @@ Antes de optimizar se midió. La consulta más larga, la lista completa, tardaba
 
 ## Validación
 
-Hay 56 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de órdenes y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 57 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de órdenes y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 
@@ -58,6 +60,6 @@ No funciona en Windows ni en macOS, porque depende de D-Bus y de los portales de
 
 Se desarrolló en Fedora 45, con KDE Plasma 6 y KWin en Wayland, y Python 3.15. El código está en GitHub (https://github.com/nivaca/py-abbr) y en Codeberg (https://codeberg.org/nivaca/py-abbr), y allí mismo se publican las versiones. Cada una trae el RPM, un ZIP del programa y el código fuente, cada archivo con su firma (`.asc`), y `SHA256SUMS` con la suya. Las arma y firma `tools/release.py`.
 
-Hay varias maneras de instalarlo. En Fedora, desde Copr: `sudo dnf copr enable nivaca/py-abbr` y `sudo dnf install py-abbr`. Con el RPM de una versión (`sudo dnf install py-abbr-4.0.2-1.fc45.noarch.rpm`), el programa queda en `/usr/share/py-abbr` con la orden `py-abbr`. Desde la carpeta del programa o desde el ZIP basta `./install.sh`, que registra el complemento en KRunner y la ventana en el menú de aplicaciones. No conviene usar a la vez el RPM e `install.sh`. En KRunner se escribe la palabra clave y la abreviatura (`ex isod`); la ventana se abre con `py-abbr app` o con `./py_abbr_app.py`, orden a la que conviene asignarle una combinación de teclas global.
+Hay varias maneras de instalarlo. En Fedora, desde Copr: `sudo dnf copr enable nivaca/py-abbr` y `sudo dnf install py-abbr`. Con el RPM de una versión (`sudo dnf install py-abbr-4.1.0-1.fc45.noarch.rpm`), el programa queda en `/usr/share/py-abbr` con la orden `py-abbr`. Desde la carpeta del programa o desde el ZIP basta `./install.sh`, que registra el complemento en KRunner y la ventana en el menú de aplicaciones. No conviene usar a la vez el RPM e `install.sh`. En KRunner se escribe la palabra clave y la abreviatura (`ex isod`); la ventana se abre con `py-abbr app` o con `./py_abbr_app.py`, orden a la que conviene asignarle una combinación de teclas global.
 
 La configuración está en `~/.config/py-abbr/abbreviations.toml`. Se puede editar a mano o con el diálogo (`ex settings`, o `py-abbr settings`). La cuenta de uso y el permiso del portal quedan en `~/.local/state/py-abbr/`, y las páginas de ayuda en `~/.cache/py-abbr/`. Para escribir al autor: nicolasvaughan@proton.me.

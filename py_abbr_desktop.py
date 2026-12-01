@@ -338,7 +338,7 @@ def notify(summary: str, body: str = "", icon: str = "edit-paste") -> None:
         _last_notification = int(dbus.Interface(
             bus.get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
             "org.freedesktop.Notifications",
-        ).Notify("Abbreviations", dbus.UInt32(_last_notification if still_open else 0), icon,
+        ).Notify("py-abbr", dbus.UInt32(_last_notification if still_open else 0), icon,
                  summary, body, dbus.Array([], "s"),
                  dbus.Dictionary({"transient": dbus.Boolean(True)}, "sv"), NOTIFY_TIMEOUT))
         _last_notified = time.monotonic()

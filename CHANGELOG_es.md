@@ -5,6 +5,20 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.1.0 — 2026-12-01
+
+- **El programa se llama py-abbr también en pantalla**, no
+  «Abbreviations»: en el menú de aplicaciones (su descripción,
+  «Abbreviation expander», lo sigue encontrando), la ventana, el icono de
+  la bandeja, las notificaciones, el diálogo de configuración, las
+  preguntas, las páginas de ayuda y de la lista («py-abbr Help», «py-abbr
+  List»), la lista de complementos de KRunner y el grupo de sus
+  resultados. La pestaña Abbreviations del diálogo conserva su nombre,
+  porque contiene las abreviaturas.
+- **Ctrl+,** en la ventana abre el diálogo de configuración (y cierra la
+  ventana), como en muchos programas. El menú de la bandeja lo muestra
+  junto a Settings.
+
 ## 4.0.2 — 2026-12-01
 
 - La entrada de la ventana en el menú de aplicaciones se encuentra también

@@ -50,7 +50,8 @@ def set_autostart(on: bool) -> None:
     AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
     AUTOSTART.write_text(f"""[Desktop Entry]
 Type=Application
-Name=Abbreviations
+Name=py-abbr
+GenericName=Abbreviation expander
 Comment=Expand abbreviations and copy or paste them, without KRunner
 Icon=edit-paste
 Exec={exec_line}

@@ -389,7 +389,7 @@ def typed(cfg, word: str) -> str:
 def page(title: str, current: str, body: str) -> str:
     links = "".join(
         f'<a href="{name}.html"{" class=current" if name == current else ""}>{label}</a>'
-        for name, label in (("help", "Help"), ("list", "Abbreviations"))
+        for name, label in (("help", "Help"), ("list", "List"))
     )
     return f"""<!doctype html>
 <html lang="en">
@@ -400,7 +400,7 @@ def page(title: str, current: str, body: str) -> str:
 <style>{CSS}</style>
 </head>
 <body>
-<header><div class="bar"><h1>KRunner Abbreviations</h1><nav>{links}</nav></div></header>
+<header><div class="bar"><h1>py-abbr</h1><nav>{links}</nav></div></header>
 <main>
 {body}
 </main>
@@ -736,7 +736,7 @@ them converted, and with {c("--write")} they are added to your file.</p>
       {c("pkill -f py_abbr.py")}; it starts again on the next query.</li>
 </ul>
 """
-    return page("Abbreviations Help", "help", usage + placeholders + filters + quotes + config)
+    return page("py-abbr Help", "help", usage + placeholders + filters + quotes + config)
 
 
 def _default(cfg):
@@ -970,7 +970,7 @@ for (const code of document.querySelectorAll("code.key"))
   }});
 </script>
 """
-    return page("All Abbreviations", "list", body)
+    return page("py-abbr List", "list", body)
 
 
 def write_page(kind: str, cfg) -> Path:
