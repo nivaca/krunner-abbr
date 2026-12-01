@@ -24,6 +24,7 @@ for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
 CONFIG = WORK / "xdg_config_home" / "py-abbr" / "abbreviations.toml"
 shutil.copy(ROOT / "abbreviations.toml", CONFIG)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ["LANGUAGE"] = "en"  # the tests read the English texts (test_i18n sets Spanish)
 os.environ.pop("XDG_ACTIVATION_TOKEN", None)
 
 # los módulos que importan algo de py_abbr_desktop con "from … import"

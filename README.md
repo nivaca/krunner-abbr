@@ -401,6 +401,7 @@ min_prefix_chars = 2
 cmd_timeout = 2.0
 notify = true
 rank_by_use = true
+language = "auto"
 disabled_groups = []
 ```
 
@@ -411,6 +412,7 @@ disabled_groups = []
 | `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
+| `language` | `"auto"` | The language of the interface: `"auto"` (Spanish if your system is in Spanish, if not English), `"en"` or `"es"`. It changes the window, the settings dialog, the results in KRunner and the notifications; the help and list pages and this README are only in English. |
 | `disabled_groups` | `[]` | Groups that are not offered in KRunner nor in the window, for example `["LaTeX"]`. |
 
 ### `[window]`
@@ -759,13 +761,16 @@ are also a good documentation of the syntax. Some of them:
 
 `ex settings`, or `./py_abbr_settings.py` (needs PyQt6 or PySide6).
 
-- **General:** keyword, suggestions, command timeout, notifications,
-  ranking by use, disabled groups.
+- **General:** the language (English or Spanish), suggestions, command timeout,
+  notifications, ranking by use, disabled groups.
 - **Abbreviations:** the list on the left (with a filter), and on the right all the
   fields of the selected one, a menu "Insert Placeholder" with all the placeholders and
   filters, a field for testing the argument, and a preview that is updated while you
   write. For the abbreviations that ask something or that are `lazy`, the button
   **Run Now** opens the form and shows the result.
+- **Window:** the options of the window without KRunner (see above).
+- **Keys:** the keys of the window.
+- **KRunner:** the trigger keyword, the only option that is only for KRunner.
 
 Saving writes the whole file again and keeps the previous version as
 `abbreviations.toml.bak`. Be careful: the comments that you wrote by hand in the file

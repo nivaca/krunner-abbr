@@ -63,11 +63,12 @@ def run_form(prompts: list, title: str = "py-abbr", parent=None) -> list[str] | 
     return [get() for get in getters]
 
 
-def apply_config_theme(app) -> None:
-    """The color theme of [window] in the configuration, for this application."""
+def apply_config_look(app) -> None:
+    """The color theme and the language of the configuration, for this application."""
     import tomllib
 
     from py_abbr_config import CONFIG_FILE, window_settings
+    from py_abbr_i18n import install_qt_translations, set_language
     from py_abbr_themes import apply_theme
 
     try:
@@ -76,6 +77,8 @@ def apply_config_theme(app) -> None:
         data = {}
     window = window_settings(data.get("window", {}), data.get("settings", {}))
     apply_theme(app, window["color_scheme"])
+    set_language(str(data.get("settings", {}).get("language", "auto")))
+    install_qt_translations(app)  # OK, Cancel… in the language in use
 
 
 def main() -> None:
@@ -89,7 +92,7 @@ def main() -> None:
         app = QApplication(sys.argv[:1])
         app.setApplicationName("py-abbr-form")
         app.setDesktopFileName("py-abbr-form")
-        apply_config_theme(app)  # los colores de la ventana, también aquí
+        apply_config_look(app)  # los colores y el idioma de la ventana, también aquí
         answers = run_form(prompts, sys.argv[1] if len(sys.argv) > 1 else "py-abbr")
     except Exception as e:  # exit 1 would read as "cancelled"
         print(e, file=sys.stderr)

@@ -21,8 +21,9 @@ from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, RECENT, WINDOW_DEFAULTS
 from py_abbr_desktop import notify
 from py_abbr_engine import Engine, Result, kwin_script
 from py_abbr_filters import deaccent, markdown_to_html
-from py_abbr_match import (BUILTIN_ID, CASE_ID, CLIP_ID, FILTER_ID, PASTE_ID, open_settings,
-                           run_builtin)
+from py_abbr_i18n import install_qt_translations, language, tr
+from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CLIP_ID, CLIP_WORD, FILTER_ID,
+                           PASTE_ID, open_settings, run_builtin)
 from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QKeyCombination, QPointF, QRect,
                                     QRectF, QSize, Qt, QTimer)
 from py_abbr_qt.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplication,
@@ -121,9 +122,11 @@ def event_text(event) -> str:
 
 
 def key_label(text: str) -> str:
-    """How a key is written for people: Enter, not Return."""
-    return QKeySequence(text).toString(QKeySequence.SequenceFormat.NativeText) \
+    """How a key is written for people: Enter, not Return (Intro, in Spanish)."""
+    # (PortableText: the native text is Qt's translation, "Retorno" in Spanish)
+    label = QKeySequence(text).toString(QKeySequence.SequenceFormat.PortableText) \
         .replace("Return", "Enter")
+    return label.replace("Enter", "Intro") if language() == "es" else label
 
 
 def place_js(app_id: str, center: bool, full_height: int) -> str:
@@ -302,8 +305,7 @@ class Launcher(QWidget):
         outer.addWidget(box)
         layout = QVBoxLayout(box)
 
-        self.line = QLineEdit(placeholderText="Abbreviation, |filters, case …, clip …, "
-                                              "settings, help", clearButtonEnabled=True)
+        self.line = QLineEdit(clearButtonEnabled=True)  # its hint: apply_settings
         layout.addWidget(self.line)
 
         self.list = QListWidget()
@@ -402,9 +404,11 @@ class Launcher(QWidget):
     def apply_settings(self) -> None:
         """Font, colors, size and the rest of [window], when they change."""
         window = self.engine.cfg.window
-        if window == self.applied:
+        # (el idioma también: sus textos se ponen aquí)
+        if (window, language()) == self.applied:
             return
-        self.applied = dict(window)
+        self.applied = (dict(window), language())
+        self.line.setPlaceholderText(tr("Abbreviation, |filters, case …, clip …, settings, help"))
         font = QFont(QApplication.font())
         if window["font"]:
             font.setFamily(window["font"])
@@ -427,13 +431,16 @@ class Launcher(QWidget):
         # las teclas: las que Qt no entienda vuelven a las de siempre
         self.keys = {name: key_text(window[name]) or key_text(WINDOW_DEFAULTS[name])
                      for name in WINDOW_KEYS}
-        self.keys_hint = (" · ".join(f"{key_label(self.keys[name])} {KEY_WORDS[name]}"
-                                     for name in WINDOW_KEYS) + f" · Alt+1…{NUMBERED} · Esc closes")
+        self.keys_hint = (" · ".join(f"{key_label(self.keys[name])} {tr(KEY_WORDS[name])}"
+                                     for name in WINDOW_KEYS)
+                          + f" · Alt+1…{NUMBERED} · " + tr("Esc closes"))
         self.hint.setText(self.keys_hint)
         self.engine.paste_delay = window["paste_delay"]
-        if self.tray is not None:  # the tray menu shows the key of the settings
+        if self.tray is not None:  # the texts of the tray menu, and the key of the settings
+            for action, text in self.tray.texts:
+                action.setText(tr(text))
             self.tray.settings_action.setText(
-                f"Settings…\t{key_label(self.keys['key_settings'])}")
+                tr("Settings…") + "\t" + key_label(self.keys["key_settings"]))
         # el tema es de toda la aplicación: también el menú de la bandeja
         apply_theme(QApplication.instance(), window["color_scheme"])
         palette = QApplication.palette()
@@ -511,7 +518,7 @@ class Launcher(QWidget):
         if self.results:
             self.list.setCurrentRow(0)
         else:
-            self.preview.setPlainText("No abbreviation matches.")
+            self.preview.setPlainText(tr("No abbreviation matches."))
 
     def show_preview(self, row: int) -> None:
         result = self.result_at(row)
@@ -536,7 +543,7 @@ class Launcher(QWidget):
         self.preview.document().setDefaultFont(self.mono)
         # sin expansión (las que preguntan o tardan): se muestra la plantilla
         if abbr:
-            self.preview.setPlainText(f"Template:\n{abbr['text']}")
+            self.preview.setPlainText(tr("Template:") + "\n" + abbr["text"])
         else:
             self.preview.setPlainText(result.props.get("subtext", result.title))
 
@@ -560,10 +567,10 @@ class Launcher(QWidget):
         try:
             self.engine.run(match_id, action)
         except Exception as e:
-            notify("py-abbr failed", str(e), "dialog-error")
+            notify(tr("py-abbr failed"), str(e), "dialog-error")
             return
         if keep:
-            self.flash(f"Copied: {plain_title(result)}")
+            self.flash(tr("Copied: {}").format(plain_title(result)))
 
     def flash(self, text: str) -> None:
         """Say text in the line of keys for a moment."""
@@ -574,7 +581,8 @@ class Launcher(QWidget):
     def needle(self) -> str:
         """What is marked in bold in the results: the first word typed (not filters)."""
         words = self.line.text().split()
-        if not words or words[0].startswith("|"):
+        # las órdenes (case, clip) no son lo buscado: sus resultados no las llevan
+        if not words or words[0].startswith("|") or words[0].lower() in (CASE_WORD, CLIP_WORD):
             return ""
         return deaccent(words[0]).lower()
 
@@ -619,7 +627,8 @@ class Launcher(QWidget):
         result = self.result_at(row)
         menu = QMenu(self)
         for name, text, icon in MENU_ACTIONS:
-            action = menu.addAction(QIcon.fromTheme(icon), f"{text}\t{key_label(self.keys[name])}")
+            action = menu.addAction(QIcon.fromTheme(icon),
+                                    f"{tr(text)}\t{key_label(self.keys[name])}")
             word = name.removeprefix("key_")
             if word in ("template", "edit"):
                 action.setEnabled(word in result.props.get("actions", []))
@@ -734,11 +743,11 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
     tray = QSystemTrayIcon(app_icon())
     tray.setToolTip("py-abbr")
     menu = QMenu()
+    tray.texts = []  # (action, English text), to translate them again
     for icon, text, slot in (
         ("edit-find", "Open", lambda: window.popup()),
         (None, None, None),
-        ("configure", "Settings…\t" + key_label(window.keys["key_settings"]),
-         window.open_settings),
+        ("configure", "Settings…", window.open_settings),
         ("help-contents", "Help", lambda: run_builtin(cfg, "help")),
         ("view-list-details", "py-abbr List", lambda: run_builtin(cfg, "list")),
         (None, None, None),
@@ -747,10 +756,13 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
         if text is None:
             menu.addSeparator()
             continue
-        action = menu.addAction(QIcon.fromTheme(icon), text)
+        action = menu.addAction(QIcon.fromTheme(icon), tr(text))
         action.triggered.connect(lambda _=False, s=slot: s())
         if icon == "configure":  # su tecla cambia con la configuración
             tray.settings_action = action
+            action.setText(tr(text) + "\t" + key_label(window.keys["key_settings"]))
+        else:
+            tray.texts.append((action, text))
     tray.setContextMenu(menu)
     # un clic en el icono abre o cierra la ventana
     tray.activated.connect(lambda reason: window.toggle()
@@ -805,6 +817,8 @@ def run(hidden: bool, show: bool, token: str) -> None:
     app.setApplicationName("py-abbr")
     app.setDesktopFileName(APP_ID)
     app.setQuitOnLastWindowClosed(False)  # it lives on, hidden
+    AppConfig(CONFIG_FILE).reload_if_changed()  # the language, for Qt's own texts
+    install_qt_translations(app)
     QGuiApplication.setWindowIcon(app_icon())
 
     engine = Engine(AppConfig(CONFIG_FILE), Usage(), APP_SERVICE, APP_PATH)

@@ -40,13 +40,17 @@ El motor usa GLib para sus temporizadores e hilos, y la ventana, Qt. En Linux el
 
 Los temas son paletas enteras de Qt, una por tema: el del sistema, Breeze y Breeze Dark (los colores de KDE, tomados de sus esquemas de color, LGPL-2.0-or-later), Nord, Solarized claro y oscuro, Sepia y Alto contraste, estos de py-pdftools. El tema es de toda la aplicación (la ventana, el menú de la bandeja, el diálogo y el formulario); una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1. Las fuentes, con sus autores y licencias, están en `docs/TERCEROS_es.md`.
 
+### La interfaz en español
+
+La interfaz habla inglés o español (`language` en `[settings]`; automático según el sistema). Una tabla, `py_abbr_i18n.py`, traduce los textos ingleses del programa; el diálogo de configuración se arma en inglés y luego se traduce entero, y los textos hechos con datos (mensajes, resultados de KRunner) piden su traducción uno a uno. Una prueba arma el diálogo en los dos idiomas y falla si algún texto queda en inglés. Las páginas de ayuda y el README siguen en inglés.
+
 ### Rapidez
 
 Antes de optimizar se midió. La consulta más larga, la lista completa, tardaba 14 ms; casi todo ese tiempo se iba en leer el portapapeles 41 veces. Ahora se lee una vez por consulta y la lista tarda 5 ms. La orden del atajo, cuando la ventana ya está abierta, carga solo D-Bus y responde en unos 35 ms, en lugar de 100.
 
 ## Validación
 
-Hay 72 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de órdenes y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 89 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de órdenes y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 

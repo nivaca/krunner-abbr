@@ -33,6 +33,13 @@ Las versiones publicadas están en
   acciones. Las letras escritas van en negrita en los resultados; las
   abreviaturas en Markdown y HTML se ven con formato en la vista previa; y
   `recent` muestra las últimas cinco usadas al abrir la ventana.
+- **La interfaz en español**: `language` en `[settings]` (en la pestaña
+  General: automático, English o Español) cambia la ventana, el menú de la
+  bandeja, el diálogo de configuración, el formulario, los resultados en
+  KRunner y las notificaciones. Automático es español cuando el sistema
+  está en español. Las páginas de ayuda y de la lista y el README siguen en
+  inglés. Una prueba revisa que cada texto del diálogo tenga su versión en
+  español.
 - Las opciones que son solo de KRunner (la palabra clave) están en una
   pestaña propia, KRunner, la última del diálogo de configuración.
 - Una prueba revisa que el texto de cada tema se lea (4,5 a 1); Breeze

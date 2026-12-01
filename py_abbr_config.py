@@ -10,6 +10,7 @@ import time
 import tomllib
 from pathlib import Path
 
+from py_abbr_i18n import set_language
 from py_abbr_themes import THEMES
 from py_abbr_themes import normalize as normalize_theme
 from py_abbr_template import ABBR_TEXTS, CMD_TIMEOUT
@@ -181,6 +182,7 @@ class Config:
         self.notify = True
         self.paste_keys: dict[str, str] = dict(TERMINAL_PASTE_KEYS)
         self.rank_by_use = True
+        self.language = "auto"  # of the interface: "auto", "en" or "es"
         self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
         self.disabled_groups: list[str] = []
         self.abbrs: dict[str, dict] = {}  # by lowercase key; without disabled groups
@@ -214,6 +216,8 @@ class Config:
         self.paste_keys.update({app.lower(): str(keys).lower()
                                 for app, keys in data.get("paste_keys", {}).items()})
         self.rank_by_use = bool(settings.get("rank_by_use", True))
+        self.language = str(settings.get("language", "auto"))
+        set_language(self.language)  # the texts of this process follow it
         self.window = window_settings(data.get("window", {}), settings)
         self.disabled_groups = [str(g) for g in settings.get("disabled_groups", [])]
         off = {g.lower() for g in self.disabled_groups}

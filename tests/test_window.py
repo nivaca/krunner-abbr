@@ -321,6 +321,8 @@ class Window(unittest.TestCase):
         self.assertEqual(self.window.needle(), "si")
         self.type("|upper x")
         self.assertEqual(self.window.needle(), "")
+        self.type("case hola")
+        self.assertEqual(self.window.needle(), "")  # a command, not what is searched
         self.type("si")
         self.assertFalse(self.window.grab().isNull())  # painted with the bold part
 

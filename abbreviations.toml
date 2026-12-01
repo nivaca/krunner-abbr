@@ -104,6 +104,7 @@ min_prefix_chars = 2   # also suggest abbreviations starting with what you typed
 cmd_timeout = 2.0      # seconds allowed for {cmd:...} placeholders
 notify = true          # notification after every copy (run-on-Enter results and errors always notify)
 rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/py-abbr)
+language = "auto"      # of the interface: "auto" (as the system), "en" or "es"
 disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]
 
 [window]               # only for the window without KRunner (py_abbr_app.py)

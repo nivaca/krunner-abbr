@@ -266,10 +266,41 @@ kind of script that already tells which window has the focus.  The only
 option that concerns KRunner alone, its keyword, went to the last tab of
 the settings dialog.
 
+10. A better window, and Spanish
+--------------------------------
+
+Then I made a list of what the window still lacked, and did all of it.
+Alt+1 to Alt+9 copy the result with that number, which is written at its
+left; Ctrl+C copies and leaves the window open, to gather several things
+(with text selected in the line it copies that text, as everywhere);
+Ctrl+N opens the settings dialog on a new abbreviation, named as the word
+typed, with the clipboard as its text; Tab completes the name of the
+chosen abbreviation, filter or command.  The mouse does the same: a
+double click copies, the middle button pastes, and the right button
+opens a menu of all the actions.  The letters typed are in bold in the
+results, so one sees why each is there; abbreviations in Markdown or
+HTML are previewed formatted; and the window can open showing the last
+five used.  The menu of a result opens through a method of its own,
+because a real menu, offscreen, waits for ever, and with PySide6 it can
+not be replaced from Python in a test.
+
+The last one was the interface in Spanish.  There is one table of
+translations, from the English texts of the program; the settings
+dialog is built in English and then translated as a whole, every label,
+button, tab and menu whose text is in the table, so the long
+explanations split over several lines of code need no change.  The
+texts made with data, the messages and the results in KRunner, ask for
+their translation one by one.  A test builds the dialog in both
+languages and fails if any text stays in English, and another checks
+that every entry of the table is a text that the program really has.
+One surprise: Qt's own Spanish names the Enter key "Retorno", so the
+window writes its keys from Qt's untranslated names, and calls it Intro,
+as Spanish keyboards do.
+
 Testing
 -------
 
-The program has 72 tests in `tests/`.  They check the filters, the
+The program has 89 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

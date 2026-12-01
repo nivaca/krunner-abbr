@@ -32,6 +32,12 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
   button opens a menu of actions. The letters typed are in bold in the
   results; Markdown and HTML abbreviations are previewed formatted; and
   `recent` shows the last five used when the window opens.
+- **The interface in Spanish**: `language` in `[settings]` (in the tab
+  General: automatic, English or Español) changes the window, the tray
+  menu, the settings dialog, the form, the results in KRunner and the
+  notifications. Automatic is Spanish when the system is in Spanish. The
+  help and list pages and the README stay in English. A test checks that
+  every text of the settings dialog has its Spanish one.
 - The options that are only for KRunner (the trigger keyword) are in a
   tab of their own, KRunner, the last one of the settings dialog.
 - A test checks that the text of every theme can be read (4.5 to 1);

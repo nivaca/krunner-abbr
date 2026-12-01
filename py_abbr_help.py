@@ -645,6 +645,8 @@ converting the new double quotes again.</p>
         ("cmd_timeout", c(str(cfg.cmd_timeout)), "Seconds that a command can take while you "
          f"write (they run on each key). On Enter they can take up to {LAZY_TIMEOUT:.0f}."),
         ("notify", c(yes(cfg.notify)), "A notification after every copy."),
+        ("language", c(f'"{cfg.language}"'), 'The language of the interface: "auto", "en" or '
+         '"es". This page is only in English.'),
         ("rank_by_use", c(yes(cfg.rank_by_use)), "The abbreviations you use more, and more "
          "recently, come first. A use of a month ago counts half."),
         ("disabled_groups", c(str(cfg.disabled_groups).replace("'", '"')), "Groups that are not "

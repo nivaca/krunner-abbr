@@ -33,6 +33,7 @@ from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CLIP_ID, CL
                                 case_variants, chain_pastes, chain_query, complete_chain,
                                 find_matches, keyword_alone, match_reason, open_settings,
                                 run_builtin, run_chain, split_paste, typed_key, word_query)
+from py_abbr_i18n import tr
 from py_abbr_template import collect_answers, expand, is_lazy, needs_input, split_cursor
 
 # buttons on each match: id -> (text, icon)
@@ -90,7 +91,7 @@ def kwin_script(name: str, source: str) -> bool:
 
 def notify_copied(abbr: dict, text: str, verb: str = "Copied") -> None:
     body = one_line(text, 300) if text.strip() else abbr.get("description", "")
-    notify(f"{verb} “{abbr['key']}”", body, abbr.get("icon", "edit-paste"))
+    notify(tr(verb + " “{}”").format(abbr["key"]), body, abbr.get("icon", "edit-paste"))
 
 
 def x11_window() -> list[str]:
@@ -148,7 +149,7 @@ class Engine:
         if match_id.startswith(PASTE_ID):
             return result
         props = {**props, "subtext": " · ".join(filter(None, [props.get("subtext"),
-                                                              "Enter pastes"]))}
+                                                              tr("Enter pastes")]))}
         return PASTE_ID + match_id, title, icon, category, relevance, props
 
     def clipboard(self) -> str:
@@ -167,6 +168,7 @@ class Engine:
         results = []
         for word, category in builtin_matches(self.cfg, query):
             title, subtext, icon = BUILTINS[word]
+            title, subtext = tr(title), tr(subtext)
             results.append((
                 BUILTIN_ID + word, title, icon, category,
                 1.0 if category == HIGHEST else 0.4,
@@ -197,16 +199,16 @@ class Engine:
             opens = abbr.get("action") == "open"
             buttons = ["template", "edit"]
             group = abbr.get("group") or "py-abbr"
-            note = "matches the clipboard · " if category == HIGH else ""
+            note = tr("matches the clipboard") + " · " if category == HIGH else ""
             shown_category = {HIGH: HIGHEST, LOW: HIGH}[category] if listing else category
             # the name, and why it matched when the name doesn't show it (alias, typo…)
             name = " · ".join(filter(None, [abbr["key"], match_reason(self.cfg, abbr, query)]))
             if is_lazy(abbr):  # computed in run: slow commands, or prompts for input
                 label = abbr.get("description") or one_line(abbr["text"], 200)
-                hint = ("press Enter, then fill in the prompt" if needs_input(abbr["text"])
-                        else "press Enter to open" if opens else "press Enter to run and copy")
+                hint = tr("press Enter, then fill in the prompt" if needs_input(abbr["text"])
+                          else "press Enter to open" if opens else "press Enter to run and copy")
                 if last := self.usage.last_result(abbr["key"]):
-                    hint = f"last: {one_line(last, 60)} · {hint}"
+                    hint = tr("last: {}").format(one_line(last, 60)) + f" · {hint}"
                 results.append((
                     match_id, f"{label}: {arg}" if arg else label,
                     abbr.get("icon", "system-run"), shown_category, relevance,
@@ -220,12 +222,12 @@ class Engine:
             except Exception as e:
                 results.append((
                     match_id, f"{abbr['key']}: {e}", "dialog-error", shown_category, 0.1,
-                    {"subtext": "abbreviation error", "actions": ["edit"]},
+                    {"subtext": tr("abbreviation error"), "actions": ["edit"]},
                 ))
                 continue
             self.shown[match_id] = text
-            about = abbr.get("description") or ("open" if opens else "copy to clipboard")
-            subtext = f"{note}{name} · {about}" + (" · Enter opens it" if opens else "")
+            about = abbr.get("description") or tr("open" if opens else "copy to clipboard")
+            subtext = f"{note}{name} · {about}" + (" · " + tr("Enter opens it") if opens else "")
             title, extra = self.display(split_cursor(text)[0])
             results.append((
                 match_id, title,
@@ -240,20 +242,22 @@ class Engine:
         """One match per case style of text, or of the clipboard if text is empty."""
         source = text or self.clipboard()
         if not source.strip():
-            return [(CASE_ID, "Type some text after “case”, or copy some first",
+            return [(CASE_ID, tr("Type some text after “case”, or copy some first"),
                      "format-text-capitalize", HIGHEST, 1.0,
-                     {"subtext": "every case style of the text", "category": "Change case",
+                     {"subtext": tr("every case style of the text"),
+                      "category": tr("Change case"),
                       "actions": []})]
         results = []
         for i, (name, result) in enumerate(case_variants(source)):
             match_id = f"{CASE_ID}{name}\x1f{text}"
             self.shown[match_id] = result
-            subtext = f"{name} · {FILTERS[name][3]}" + ("" if text else " · from clipboard")
+            subtext = f"{name} · {tr(FILTERS[name][3])}" + (
+                "" if text else " · " + tr("from clipboard"))
             title, extra = self.display(result)
             results.append((
                 match_id, title, case_icon(name), HIGHEST,
                 1.0 - i * 0.01,  # keep CASE_FILTERS order
-                {"subtext": subtext, "category": "Change case", "actions": [], **extra},
+                {"subtext": subtext, "category": tr("Change case"), "actions": [], **extra},
             ))
         return results
 
@@ -261,8 +265,8 @@ class Engine:
         """The typed filter chain applied to text or the clipboard, or its completions."""
         def hint(title: str, icon: str = FILTER_ICON) -> list:
             return [(FILTER_ID, title, icon, HIGHEST, 1.0,
-                     {"subtext": "|filter|filter(args) [text]; without text, the clipboard",
-                      "category": "Filters", "actions": []})]
+                     {"subtext": tr("|filter|filter(args) [text]; without text, the clipboard"),
+                      "category": tr("Filters"), "actions": []})]
 
         try:
             chains = complete_chain(chain)
@@ -270,17 +274,17 @@ class Engine:
             return hint(str(e), "dialog-error")
         source = text or self.clipboard()
         if not source.strip():
-            return hint("Type some text after the filters, or copy some first")
+            return hint(tr("Type some text after the filters, or copy some first"))
         results = []
         for i, full in enumerate(chains):
             match_id = f"{FILTER_ID}{full}\x1f{text}"
             # what the chain does: its last filter, not counting |paste
             names = [n for n, _ in parse_filter_chain(full) if n != PASTE_WORD] or [PASTE_WORD]
-            last = FILTERS[names[-1]][3]
-            subtext = f"{full} · {last}" + ("" if text else " · from clipboard")
+            last = tr(FILTERS[names[-1]][3])
+            subtext = f"{full} · {last}" + ("" if text else " · " + tr("from clipboard"))
             extra = {}
             if "|sh" in full:  # never run shell commands while typing
-                title, icon = "Press Enter to run the shell command", "system-run"
+                title, icon = tr("Press Enter to run the shell command"), "system-run"
             else:
                 try:
                     result = run_chain(full, source)
@@ -291,7 +295,7 @@ class Engine:
                     continue
                 self.shown[match_id] = result
                 title, extra = self.display(result)
-                title, icon = title or "(empty)", FILTER_ICON
+                title, icon = title or tr("(empty)"), FILTER_ICON
             result = (
                 match_id, title, icon, HIGHEST, 1.0 - i * 0.001,  # keep FILTERS order
                 {"subtext": subtext, "category": "Filters", "actions": [], **extra},
@@ -309,20 +313,21 @@ class Engine:
             match_id = f"{CLIP_ID}{pos}"
             self.shown[match_id] = text
             lines = text.count("\n") + 1
-            subtext = "current clipboard" if pos == 1 else f"#{pos} in the history"
+            subtext = tr("current clipboard") if pos == 1 else tr("#{} in the history").format(pos)
             if lines > 1:
-                subtext += f" · {lines} lines"
+                subtext += " · " + tr("{} lines").format(lines)
             title, extra = self.display(text)
             results.append((
                 match_id, title, "klipper", HIGHEST, 1.0 - pos * 0.001,
-                {"subtext": subtext, "category": "Clipboard history", "actions": [], **extra},
+                {"subtext": subtext, "category": tr("Clipboard history"), "actions": [], **extra},
             ))
             if len(results) == CLIP_MAX:
                 break
         if not results:
-            results.append((CLIP_ID, "No clipboard history matches" if search
-                            else "The clipboard history is empty", "klipper", HIGHEST, 1.0,
-                            {"subtext": "clip [search]", "category": "Clipboard history",
+            results.append((CLIP_ID, tr("No clipboard history matches" if search
+                                        else "The clipboard history is empty"),
+                            "klipper", HIGHEST, 1.0,
+                            {"subtext": "clip [search]", "category": tr("Clipboard history"),
                              "actions": []}))
         return results
 
@@ -365,7 +370,8 @@ class Engine:
         if action_id == "template" and abbr is not None:
             set_clipboard(abbr["text"])
             if self.cfg.notify:
-                notify(f"Copied the template of “{abbr['key']}”", one_line(abbr["text"], 300),
+                notify(tr("Copied the template of “{}”").format(abbr["key"]),
+                       one_line(abbr["text"], 300),
                        abbr.get("icon", "edit-copy"))
             return
         text = self.shown.get(match_id)
@@ -379,7 +385,7 @@ class Engine:
                 text = apply_case(expand(abbr["text"], arg, self.cfg.cmd_timeout, keep_cursor=True),
                                   style)
             except Exception as e:
-                notify(f"“{abbr['key']}” failed", str(e), "dialog-error")
+                notify(tr("“{}” failed").format(abbr["key"]), str(e), "dialog-error")
                 return
         self.deliver(abbr or {"key": key}, text, paste)
 
@@ -425,7 +431,7 @@ class Engine:
 
         def done(error):
             if error is not None:
-                notify("Copied, but could not paste", str(error), "dialog-warning")
+                notify(tr("Copied, but could not paste"), str(error), "dialog-warning")
             elif self.cfg.notify or always_notify:
                 notify_copied(abbr, text, "Pasted")
             return False
@@ -493,7 +499,7 @@ class Engine:
 
         def finish(text, error):
             if error is not None:
-                notify(f"“{chain}” failed", str(error), "dialog-error")
+                notify(tr("“{}” failed").format(chain), str(error), "dialog-error")
             else:  # always notify: the result wasn't shown
                 self.deliver({"key": chain, "icon": FILTER_ICON}, text, paste,
                              always_notify=True)
@@ -519,10 +525,10 @@ class Engine:
 
         def finish(text, error):
             if error is not None:
-                notify(f"“{abbr['key']}” failed", str(error), "dialog-error")
+                notify(tr("“{}” failed").format(abbr["key"]), str(error), "dialog-error")
             elif not text.strip():
-                notify(f"“{abbr['key']}” produced no output", "Nothing was copied.",
-                       "dialog-warning")
+                notify(tr("“{}” produced no output").format(abbr["key"]),
+                       tr("Nothing was copied."), "dialog-warning")
             else:  # always notify: the result wasn't shown
                 self.deliver(abbr, text, paste, always_notify=True)
             return False

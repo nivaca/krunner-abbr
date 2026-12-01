@@ -15,6 +15,7 @@ from gi.repository import GLib
 
 from py_abbr_config import CONFIG_FILE, Config, Usage, ensure_config
 from py_abbr_engine import ACTIONS, Engine
+from py_abbr_i18n import tr
 
 SERVICE = "io.github.nivaca.AbbrKRunner"
 OBJPATH = "/runner"
@@ -51,7 +52,7 @@ class Runner(dbus.service.Object):
 
     @dbus.service.method(IFACE, out_signature="a(sss)")
     def Actions(self):
-        return [(action_id, text, icon) for action_id, (text, icon) in ACTIONS.items()]
+        return [(action_id, tr(text), icon) for action_id, (text, icon) in ACTIONS.items()]
 
     @dbus.service.method(IFACE, in_signature="ss")
     def Run(self, match_id: str, action_id: str):

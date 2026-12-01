@@ -12,6 +12,7 @@ from py_abbr_config import DEFAULT_PREFIX, Config, as_list
 from py_abbr_desktop import get_clipboard, notify
 from py_abbr_filters import (FILTERS, _cap, apply_filters, deaccent,
                                   parse_filter_chain)
+from py_abbr_i18n import tr
 from py_abbr_template import uses_arg
 
 
@@ -187,7 +188,7 @@ def run_builtin(cfg: Config, word: str) -> None:
     try:
         path = py_abbr_help.write_page(word, cfg)
     except Exception as e:
-        notify(f"Could not build the {word} page", str(e), "dialog-error")
+        notify(tr("Could not build the {} page").format(word), str(e), "dialog-error")
         return
     subprocess.Popen(["xdg-open", str(path)], start_new_session=True)
 
@@ -302,14 +303,14 @@ def match_reason(cfg: Config, abbr: dict, query: str) -> str:
         return ""
     for alias in as_list(abbr.get("aliases")):
         if alias.lower().startswith(key):
-            return f"via alias {alias}"
+            return tr("via alias {}").format(alias)
     if any(one_edit_apart(key, n) for n in names_of(abbr)):
-        return f"similar to “{key}”"
+        return tr("similar to “{}”").format(key)
     word = re.compile(rf"\b{re.escape(deaccent(key))}", re.I)
     for keyword in as_list(abbr.get("keywords")):
         if word.search(deaccent(keyword)):
-            return f"keyword “{keyword}”"
-    return "found in the description"
+            return tr("keyword “{}”").format(keyword)
+    return tr("found in the description")
 
 
 def case_style(typed: str) -> str:

@@ -33,7 +33,8 @@ from py_abbr_filters import FILTERS, markdown_to_html, one_line
 from py_abbr_match import LAZY_TIMEOUT
 from py_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
 from py_abbr_app import autostart_enabled, set_autostart
-from py_abbr_form import apply_config_theme, run_form
+from py_abbr_form import apply_config_look, run_form
+from py_abbr_i18n import LANGUAGE_NAMES, LANGUAGES, tr, translate_widgets
 from py_abbr_themes import THEME_NAMES, apply_theme
 
 KEY_RE = re.compile(r"^\S+$")
@@ -53,17 +54,17 @@ def entry_problems(e: dict, key_counts: Counter) -> dict[str, str]:
     problems = {}
     key = e["key"]
     if not key:
-        problems["key"] = "An abbreviation has no name."
+        problems["key"] = tr("An abbreviation has no name.")
     elif not KEY_RE.match(key):
-        problems["key"] = f"“{key}” contains spaces; abbreviations must be one word."
+        problems["key"] = tr("“{}” contains spaces; abbreviations must be one word.").format(key)
     elif key_counts[key.lower()] > 1:
-        problems["key"] = f"“{key}” is defined twice (names are case-insensitive)."
+        problems["key"] = tr("“{}” is defined twice (names are case-insensitive).").format(key)
     if not e["text"]:
-        problems["text"] = f"“{key}” has an empty expansion."
+        problems["text"] = tr("“{}” has an empty expansion.").format(key)
     try:
         re.compile(e.get("when") or "")
     except re.error as ex:
-        problems["when"] = f"“{key}”: the “Suggest when” pattern is not valid: {ex}"
+        problems["when"] = tr("“{}”: the “Suggest when” pattern is not valid: {}").format(key, ex)
     return problems
 
 # (label, text inserted at the cursor)
@@ -158,6 +159,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         f"cmd_timeout = {settings['cmd_timeout']}",
         f"notify = {'true' if settings['notify'] else 'false'}",
         f"rank_by_use = {'true' if settings.get('rank_by_use', True) else 'false'}",
+        f"language = {toml_str(settings.get('language', 'auto'))}",
         "disabled_groups = [" + ", ".join(toml_str(g) for g in settings.get("disabled_groups", [])) + "]",
     ]
     window = settings.get("window") or WINDOW_DEFAULTS
@@ -307,6 +309,7 @@ class SettingsDialog(QDialog):
         self.preview_timer = QTimer(self, singleShot=True, interval=300)
         self.preview_timer.timeout.connect(self.update_preview)
 
+        translate_widgets(self)  # what was built in English, in the language in use
         self.load()
 
     # ---- UI construction
@@ -314,6 +317,16 @@ class SettingsDialog(QDialog):
     def _build_general_tab(self) -> QWidget:
         w = QWidget()
         form = QFormLayout(w)
+
+        self.language_combo = QComboBox()
+        for name in LANGUAGES:
+            self.language_combo.addItem(LANGUAGE_NAMES[name], name)
+        self.language_combo.currentIndexChanged.connect(self._general_changed)
+        form.addRow("Language:", self.language_combo)
+        form.addRow("", self._hint(
+            "The language of the window, of this dialog, of the results and of the "
+            "notifications. The help and list pages are in English."
+        ))
 
         self.min_prefix_spin = QSpinBox(minimum=0, maximum=20)
         self.min_prefix_spin.setSpecialValueText("Off (exact matches only)")
@@ -393,7 +406,7 @@ class SettingsDialog(QDialog):
                 edit.setClearButtonEnabled(True)
             edit.keySequenceChanged.connect(self._general_changed)
             self.key_edits[name] = edit
-            form.addRow(f"{label}:", edit)
+            form.addRow(f"{tr(label)}:", edit)
         reset = QPushButton(QIcon.fromTheme("edit-undo"), "Usual Keys")
         reset.clicked.connect(lambda: [self.key_edits[n].setKeySequence(
             QKeySequence(WINDOW_DEFAULTS[n])) for n in WINDOW_KEYS])
@@ -407,8 +420,8 @@ class SettingsDialog(QDialog):
             text = edit.keySequence().toString(QKeySequence.SequenceFormat.PortableText) \
                 or WINDOW_DEFAULTS[name]
             if text.lower() in seen:
-                return (f"“{KEY_LABELS[seen[text.lower()]]}” and “{KEY_LABELS[name]}” "
-                        f"have the same key, {text}.")
+                return tr("“{}” and “{}” have the same key, {}.").format(
+                    tr(KEY_LABELS[seen[text.lower()]]), tr(KEY_LABELS[name]), text)
             seen[text.lower()] = name
         return ""
 
@@ -630,11 +643,10 @@ class SettingsDialog(QDialog):
         form.addRow("Group:", self.group_edit)
         form.addRow("Icon:", icon_row)
         self.lazy_check = QCheckBox("Compute only when Enter is pressed")
-        self.lazy_check.setToolTip(
+        self.lazy_check.setToolTip(tr(
             "For slow or networked commands: KRunner shows the description instead of a "
-            f"live preview, and the result is copied (with a notification) when you press "
-            f"Enter. Commands may then run for up to {LAZY_TIMEOUT:.0f} s."
-        )
+            "live preview, and the result is copied (with a notification) when you press "
+            "Enter. Commands may then run for up to {} s.").format(f"{LAZY_TIMEOUT:.0f}"))
         form.addRow("", self.lazy_check)
         form.addRow("Format:", self.format_combo)
         form.addRow("Enter:", self.action_combo)
@@ -692,7 +704,7 @@ class SettingsDialog(QDialog):
         try:
             settings, self.entries = load_config(src)
         except (OSError, tomllib.TOMLDecodeError) as e:
-            QMessageBox.critical(self, "Cannot read configuration", f"{src}\n\n{e}")
+            QMessageBox.critical(self, tr("Cannot read configuration"), f"{src}\n\n{e}")
             settings, self.entries = {}, []
         self.paste_keys = settings.get("paste_keys", {})  # no editor: kept as loaded
         self.loading = True
@@ -702,6 +714,9 @@ class SettingsDialog(QDialog):
         self.timeout_spin.setValue(float(settings.get("cmd_timeout", CMD_TIMEOUT)))
         self.notify_check.setChecked(bool(settings.get("notify", True)))
         self.rank_check.setChecked(bool(settings.get("rank_by_use", True)))
+        language = settings.get("language", "auto")
+        self.language_combo.setCurrentIndex(LANGUAGES.index(language)
+                                            if language in LANGUAGES else 0)
         self._load_window(settings.get("window") or window_settings({}))
         self.disabled_groups_edit.setText(", ".join(as_list(settings.get("disabled_groups", []))))
         self.loading = False
@@ -734,7 +749,7 @@ class SettingsDialog(QDialog):
     def save(self) -> bool:
         error = self.validate()
         if error:
-            QMessageBox.warning(self, "Cannot save", error)
+            QMessageBox.warning(self, tr("Cannot save"), error)
             return False
         settings = {
             "prefix": self.prefix_edit.text().strip(),
@@ -742,6 +757,7 @@ class SettingsDialog(QDialog):
             "cmd_timeout": round(self.timeout_spin.value(), 1),
             "notify": self.notify_check.isChecked(),
             "rank_by_use": self.rank_check.isChecked(),
+            "language": self.language_combo.currentData(),
             "window": self._window_settings(),
             "disabled_groups": [g.strip() for g in self.disabled_groups_edit.text().split(",")
                                 if g.strip()],
@@ -759,7 +775,7 @@ class SettingsDialog(QDialog):
             if self.autostart_check.isChecked() != autostart_enabled():
                 set_autostart(self.autostart_check.isChecked())
         except OSError as e:
-            QMessageBox.warning(self, "Start with the session", str(e))
+            QMessageBox.warning(self, tr("Start with the session"), str(e))
         self.set_dirty(False)
         # el diálogo toma también el tema elegido
         apply_theme(QApplication.instance(), settings["window"]["color_scheme"])
@@ -781,7 +797,7 @@ class SettingsDialog(QDialog):
     def reject(self):
         if self.dirty:
             answer = QMessageBox.question(
-                self, "Unsaved changes", "Save your changes before closing?",
+                self, tr("Unsaved changes"), tr("Save your changes before closing?"),
                 QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
             )
             if answer == QMessageBox.StandardButton.Cancel:
@@ -792,7 +808,7 @@ class SettingsDialog(QDialog):
 
     def open_file(self):
         if self.dirty and QMessageBox.question(
-            self, "Unsaved changes", "Save changes first so the file is up to date?"
+            self, tr("Unsaved changes"), tr("Save changes first so the file is up to date?")
         ) == QMessageBox.StandardButton.Yes:
             if not self.save():
                 return
@@ -801,7 +817,7 @@ class SettingsDialog(QDialog):
     def set_dirty(self, dirty: bool):
         self.dirty = dirty
         self.buttons.button(QDialogButtonBox.StandardButton.Apply).setEnabled(dirty)
-        self.setWindowTitle(("* " if dirty else "") + "py-abbr Settings")
+        self.setWindowTitle(("* " if dirty else "") + tr("py-abbr Settings"))
 
     # ---- general tab
 
@@ -816,14 +832,15 @@ class SettingsDialog(QDialog):
 
     def prefix_problem(self) -> str:
         if any(c.isspace() for c in self.prefix_edit.text().strip()):
-            return "The trigger keyword cannot contain spaces."
+            return tr("The trigger keyword cannot contain spaces.")
         return ""
 
     def _update_trigger_example(self):
         prefix = self.prefix_edit.text().strip()
         key = self.entries[0]["key"] if self.entries else "isod"
         sep = " " if prefix[-1:].isalnum() else ""
-        self.trigger_example.setText(f"In KRunner, type: <b><code>{prefix}{sep}{key}</code></b>")
+        self.trigger_example.setText(
+            tr("In KRunner, type: <b><code>{}</code></b>").format(f"{prefix}{sep}{key}"))
 
     # ---- abbreviation list
 
@@ -845,7 +862,7 @@ class SettingsDialog(QDialog):
         for i in order:
             if grouped and groups[i] != header:
                 header = groups[i]
-                item = QListWidgetItem(f"{header or 'No group'}  ({counts[header]})")
+                item = QListWidgetItem(f"{header or tr('No group')}  ({counts[header]})")
                 item.setFlags(Qt.ItemFlag.NoItemFlags)
                 item.setData(GROUP_ROLE, header)
                 self.list.addItem(item)
@@ -880,7 +897,7 @@ class SettingsDialog(QDialog):
         counts = self.key_counts()
         for item, e in self.entry_items():
             problems = entry_problems(e, counts)
-            item.setText(e["key"] or "(unnamed)")
+            item.setText(e["key"] or tr("(unnamed)"))
             item.setIcon(QIcon.fromTheme("dialog-warning" if problems else e["icon"] or "edit-paste"))
             item.setData(Qt.ItemDataRole.UserRole, e["description"])
             item.setToolTip("\n".join(problems.values()) or e["description"]
@@ -1024,8 +1041,9 @@ class SettingsDialog(QDialog):
 
     def _update_undo(self):
         self.undo_btn.setEnabled(bool(self.removed))
-        self.undo_btn.setToolTip(f"Bring back “{self.removed[-1][1]['key']}” (Ctrl+Z in the list)"
-                                 if self.removed else "Nothing removed to bring back")
+        self.undo_btn.setToolTip(
+            tr("Bring back “{}” (Ctrl+Z in the list)").format(self.removed[-1][1]["key"])
+            if self.removed else tr("Nothing removed to bring back"))
 
     def apply_filter(self, text: str):
         text = text.lower()
@@ -1074,8 +1092,8 @@ class SettingsDialog(QDialog):
         if lazy and not force:
             self.preview.setStyleSheet("")
             self.preview.setPlainText(
-                "Asks for input when Enter is pressed. Click Run Now to test it." if asks else
-                "Computed when Enter is pressed. Click Run Now to test it.")
+                tr("Asks for input when Enter is pressed. Click Run Now to test it." if asks else
+                   "Computed when Enter is pressed. Click Run Now to test it."))
             return
         answers = self.ask(e) if asks else None
         if asks and answers is None:
@@ -1085,10 +1103,10 @@ class SettingsDialog(QDialog):
             timeout = LAZY_TIMEOUT if lazy else self.timeout_spin.value()
             result = expand(e["text"], self.arg_edit.text().strip(), timeout, answers=answers)
             if e.get("format") == "markdown":
-                result += "\n\n— copied as HTML —\n" + markdown_to_html(result)
+                result += "\n\n" + tr("— copied as HTML —") + "\n" + markdown_to_html(result)
             self.preview.setStyleSheet("")
         except Exception as ex:
-            result = f"Error: {ex}"
+            result = tr("Error: {}").format(ex)
             self.preview.setStyleSheet("color: palette(link-visited);")
         finally:
             QApplication.restoreOverrideCursor()
@@ -1100,7 +1118,7 @@ def main():
     migrate_old_folders()  # la configuración de krunner-abbr, con su nombre nuevo
     app = QApplication(sys.argv)
     app.setApplicationName("py-abbr-settings")
-    apply_config_theme(app)
+    apply_config_look(app)  # the theme and the language of the configuration
     dlg = SettingsDialog()
     if sys.argv[1:2] == ["--new"]:  # "--new NAME": a new abbreviation (Ctrl+N in the window)
         dlg.new_entry(sys.argv[2] if len(sys.argv) > 2 else "",
