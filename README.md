@@ -340,7 +340,9 @@ Enter, Ctrl+Enter, Ctrl+C, Alt+T, Alt+E, Ctrl+N and Ctrl+, can be changed in the
 Esc, Tab, the arrows and Alt+1 … Alt+9 are fixed.
 
 With the mouse: a click chooses a result, a double click copies it, the middle button
-pastes it, and the right button opens a menu with all these actions. The letters you
+pastes it, and the right button opens a menu with all these actions. Alt+click and drag,
+anywhere on the window, moves it (the window has no title bar); the next time it opens,
+it is again in its usual place. The letters you
 typed are in bold in the results, so you see why each one is there. For abbreviations
 with `format = "markdown"` or `"html"`, the preview shows the text formatted, as it
 will be pasted.

@@ -291,6 +291,10 @@ class Launcher(QWidget):
         # abre el menú del resultado
         self.list.itemDoubleClicked.connect(lambda item: self.activate(item.data(ROW_ROLE)))
         self.list.viewport().installEventFilter(self)
+        # Alt+clic y arrastrar mueve la ventana, desde cualquier parte de ella
+        self.drag_from = None  # where a move by hand started (when the system can't move it)
+        for widget in (self.line, self.preview.viewport(), self.hint, self.box):
+            widget.installEventFilter(self)
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self.result_menu)
         self.line.installEventFilter(self)  # every key of the window goes through it
@@ -661,7 +665,35 @@ class Launcher(QWidget):
         self.hide()
         open_settings()
 
+    def start_move(self) -> bool:
+        """Ask the window system to move the window with the mouse (X11 and Wayland);
+        False where it can't."""
+        handle = self.windowHandle()
+        return bool(handle is not None and handle.startSystemMove())
+
+    def moving(self, event) -> bool:
+        """Alt+click and drag moves the window; True if event was part of that."""
+        kind = event.type()
+        if kind == QEvent.Type.MouseButtonPress:
+            alt = event.modifiers() & Qt.KeyboardModifier.AltModifier
+            if event.button() != Qt.MouseButton.LeftButton or not alt:
+                return False
+            # el sistema mueve la ventana; si no puede, la mueve el programa
+            self.drag_from = None if self.start_move() else (
+                event.globalPosition().toPoint() - self.pos())
+            return True
+        if kind == QEvent.Type.MouseMove and self.drag_from is not None:
+            self.move(event.globalPosition().toPoint() - self.drag_from)
+            return True
+        if kind == QEvent.Type.MouseButtonRelease and self.drag_from is not None:
+            self.drag_from = None
+            return True
+        return False
+
     def eventFilter(self, obj, event):
+        if event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove,
+                            QEvent.Type.MouseButtonRelease) and self.moving(event):
+            return True
         # el botón del medio sobre un resultado lo pega
         if obj is self.list.viewport() and event.type() == QEvent.Type.MouseButtonRelease:
             if event.button() == Qt.MouseButton.MiddleButton:

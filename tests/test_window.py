@@ -369,6 +369,47 @@ class Window(unittest.TestCase):
         self.type("sig")
         self.assertEqual(self.window.preview.toPlainText(), "Best,\nYour Name")
 
+    def mouse(self, kind, widget, pos, button=None, modifiers=None):
+        from py_abbr_qt.QtCore import QPointF
+        from py_abbr_qt.QtGui import QMouseEvent
+
+        local = QPointF(pos)
+        event = QMouseEvent(kind, local, QPointF(widget.mapToGlobal(pos)),
+                            button or Qt.MouseButton.LeftButton,
+                            button or Qt.MouseButton.LeftButton,
+                            modifiers or Qt.KeyboardModifier.NoModifier)
+        return self.window.eventFilter(widget, event)
+
+    def test_alt_drag_asks_the_system_to_move(self):
+        asked = []
+        self.window.start_move = lambda: asked.append(True) or True
+        from py_abbr_qt.QtCore import QPoint
+
+        self.type("si")
+        for widget in (self.window.line, self.window.list.viewport(), self.window.hint):
+            self.assertTrue(self.mouse(QEvent.Type.MouseButtonPress, widget, QPoint(5, 5),
+                                       modifiers=Qt.KeyboardModifier.AltModifier))
+        self.assertEqual(len(asked), 3)
+        # without Alt, a click is a click
+        self.assertFalse(self.mouse(QEvent.Type.MouseButtonPress, self.window.line,
+                                    QPoint(5, 5)))
+        self.assertEqual(len(asked), 3)
+
+    def test_alt_drag_by_hand_where_the_system_cannot(self):
+        from py_abbr_qt.QtCore import QPoint
+
+        self.window.start_move = lambda: False
+        self.window.move(100, 100)
+        start = self.window.pos()
+        line = self.window.line
+        self.mouse(QEvent.Type.MouseButtonPress, line, QPoint(10, 10),
+                   modifiers=Qt.KeyboardModifier.AltModifier)
+        self.mouse(QEvent.Type.MouseMove, line, QPoint(50, 40),
+                   modifiers=Qt.KeyboardModifier.AltModifier)
+        self.assertEqual(self.window.pos() - start, QPoint(40, 30))
+        self.mouse(QEvent.Type.MouseButtonRelease, line, QPoint(50, 40))
+        self.assertIsNone(self.window.drag_from)
+
     def test_kwin_script_for_wayland(self):
         js = W.place_js("io.github.nivaca.AbbrApp", True, 500)
         self.assertIn('"io.github.nivaca.abbrapp"', js)

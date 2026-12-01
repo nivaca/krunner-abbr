@@ -31,7 +31,9 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
   mouse: a double click copies, the middle button pastes, the right
   button opens a menu of actions. The letters typed are in bold in the
   results; Markdown and HTML abbreviations are previewed formatted; and
-  `recent` shows the last five used when the window opens.
+  `recent` shows the last five used when the window opens. Alt+click and
+  drag moves the window, which has no title bar (the window system moves
+  it, also on Wayland).
 - **The interface in Spanish**: `language` in `[settings]` (in the tab
   General: automatic, English or Español) changes the window, the tray
   menu, the settings dialog, the form, the results in KRunner and the

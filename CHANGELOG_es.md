@@ -32,7 +32,9 @@ Las versiones publicadas están en
   doble clic copia, el botón del medio pega, el derecho abre un menú de
   acciones. Las letras escritas van en negrita en los resultados; las
   abreviaturas en Markdown y HTML se ven con formato en la vista previa; y
-  `recent` muestra las últimas cinco usadas al abrir la ventana.
+  `recent` muestra las últimas cinco usadas al abrir la ventana. Alt+clic y
+  arrastrar mueve la ventana, que no tiene barra de título (la mueve el
+  sistema de ventanas, también en Wayland).
 - **La interfaz en español**: `language` en `[settings]` (en la pestaña
   General: automático, English o Español) cambia la ventana, el menú de la
   bandeja, el diálogo de configuración, el formulario, los resultados en
