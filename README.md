@@ -323,15 +323,25 @@ see the template.
 |---|---|
 | Enter | Copies the result (as in KRunner, `\|paste` at the end pastes it too). |
 | Ctrl+Enter | Copies the result, closes the window and pastes it in the window where you were (half a second later). |
+| Ctrl+C | Copies the result and leaves the window open, to copy more than one thing. If you selected text in the search line, it copies that text, as always. |
+| Alt+1 … Alt+9 | Copy the result with that number (the first nine have their number at the left). |
+| Tab | Completes the name of the chosen abbreviation, filter or command in the search line. |
 | Up, Down, Page Up, Page Down | Move in the list. |
 | Alt+T | Copies the template of the abbreviation, not the result. |
 | Alt+E | Opens the abbreviation in the settings dialog. |
+| Ctrl+N | Makes a new abbreviation: the settings dialog opens with it, named as the word you typed and with the text of the clipboard (if the name exists already, it opens that one). |
 | Ctrl+, | Opens the settings dialog (also in the menu of the tray icon). |
 | Esc | Closes the window. It closes also when you click somewhere else. |
 
-Enter, Ctrl+Enter, Alt+T, Alt+E and Ctrl+, can be changed in the tab **Keys** of the settings
-dialog; the line under the results always shows the keys of now. Esc and the arrows are
-fixed.
+Enter, Ctrl+Enter, Ctrl+C, Alt+T, Alt+E, Ctrl+N and Ctrl+, can be changed in the tab
+**Keys** of the settings dialog; the line under the results always shows the keys of now.
+Esc, Tab, the arrows and Alt+1 … Alt+9 are fixed.
+
+With the mouse: a click chooses a result, a double click copies it, the middle button
+pastes it, and the right button opens a menu with all these actions. The letters you
+typed are in bold in the results, so you see why each one is there. For abbreviations
+with `format = "markdown"` or `"html"`, the preview shows the text formatted, as it
+will be pasted.
 
 The program stays running in the background, so the window opens fast. If the desktop
 has a system tray, there is an icon with a menu (open, settings, help, the list of
@@ -355,6 +365,8 @@ The settings dialog has a tab **Window** only for this window. There you choose:
   if the paste goes nowhere),
 - if the whole result is shown under the list,
 - if the window closes when you click in another window,
+- if the window shows, when it opens, the last five abbreviations you used (if not, it
+  is only the search line until you write),
 - the tray icon, and if the window starts with the session (hidden, only in the tray).
 
 The window takes the changes at once when you save; the start with the session works
@@ -423,6 +435,9 @@ key_paste = "Ctrl+Return"
 key_template = "Alt+T"
 key_edit = "Alt+E"
 key_settings = "Ctrl+,"
+key_keep = "Ctrl+C"
+key_new = "Ctrl+N"
+recent = false
 ```
 
 | Setting | Default | Meaning |
@@ -437,7 +452,8 @@ key_settings = "Ctrl+,"
 | `tray_icon` | `true` | The icon in the system tray. |
 | `center` | `false` | `true`: the window opens in the middle of the screen; `false`: centred in its upper part. |
 | `paste_delay` | `0.5` | Seconds between closing the window and pasting, from 0.1 to 5. |
-| `key_copy`, `key_paste`, `key_template`, `key_edit`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
+| `recent` | `false` | `true`: when the window opens, it shows the last five abbreviations used. |
+| `key_copy`, `key_paste`, `key_keep`, `key_template`, `key_edit`, `key_new`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Ctrl+C"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+N"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
 
 A wrong value (a word where a number goes, a width of 5000) is not an error: the window
 uses the nearest good value, or the default.

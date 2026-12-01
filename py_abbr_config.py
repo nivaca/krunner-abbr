@@ -49,8 +49,13 @@ WINDOW_DEFAULTS = {
     "key_template": "Alt+T",
     "key_edit": "Alt+E",
     "key_settings": "Ctrl+,",
+    "key_keep": "Ctrl+C",      # copy and keep the window open
+    "key_new": "Ctrl+N",       # a new abbreviation, named as what is typed
+    "recent": False,           # show the last ones used when the window opens
 }
-WINDOW_KEYS = ("key_copy", "key_paste", "key_template", "key_edit", "key_settings")
+WINDOW_KEYS = ("key_copy", "key_paste", "key_keep", "key_template", "key_edit", "key_new",
+               "key_settings")
+RECENT = 5  # how many of the last used the window shows
 PASTE_DELAY_RANGE = (0.1, 5.0)
 COLOR_SCHEMES = THEMES  # los temas de color, de py_abbr_themes
 WIDTH_RANGE = (400, 1600)

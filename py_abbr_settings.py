@@ -39,7 +39,8 @@ from py_abbr_themes import THEME_NAMES, apply_theme
 KEY_RE = re.compile(r"^\S+$")
 # the actions of the window that have a key, as the tab Keys names them
 KEY_LABELS = {"key_copy": "Copy the result", "key_paste": "Copy, close and paste",
-              "key_template": "Copy the template", "key_edit": "Edit the abbreviation",
+              "key_keep": "Copy and keep the window", "key_template": "Copy the template",
+              "key_edit": "Edit the abbreviation", "key_new": "New abbreviation",
               "key_settings": "Open the settings"}
 # list items: the index in SettingsDialog.entries (None on a group header), and the group
 ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -467,6 +468,8 @@ class SettingsDialog(QDialog):
         ))
         self.blur_check = QCheckBox("Close it when another window gets the focus")
         form.addRow("Focus:", self.blur_check)
+        self.recent_check = QCheckBox("Show the last abbreviations used when it opens")
+        form.addRow("Recent:", self.recent_check)
 
         self.tray_check = QCheckBox("Show its icon in the system tray")
         form.addRow("Tray:", self.tray_check)
@@ -479,7 +482,8 @@ class SettingsDialog(QDialog):
 
         # cualquier cambio marca el diálogo como modificado
         for check in (self.system_font_check, self.preview_check, self.blur_check,
-                      self.tray_check, self.autostart_check, self.center_check):
+                      self.tray_check, self.autostart_check, self.center_check,
+                      self.recent_check):
             check.toggled.connect(self._general_changed)
         for spin in (self.font_size_spin, self.width_spin, self.rows_spin,
                      self.paste_delay_spin):
@@ -502,6 +506,7 @@ class SettingsDialog(QDialog):
         self.tray_check.setChecked(window["tray_icon"])
         self.autostart_check.setChecked(autostart_enabled())
         self.center_check.setChecked(window["center"])
+        self.recent_check.setChecked(window["recent"])
         self.paste_delay_spin.setValue(window["paste_delay"])
         for name, edit in self.key_edits.items():
             edit.setKeySequence(QKeySequence(window[name]))
@@ -518,6 +523,7 @@ class SettingsDialog(QDialog):
             "hide_on_blur": self.blur_check.isChecked(),
             "tray_icon": self.tray_check.isChecked(),
             "center": self.center_check.isChecked(),
+            "recent": self.recent_check.isChecked(),
             "paste_delay": round(self.paste_delay_spin.value(), 1),
             # an empty field is the usual key
             **{name: edit.keySequence().toString(QKeySequence.SequenceFormat.PortableText)
@@ -973,6 +979,18 @@ class SettingsDialog(QDialog):
                           "keywords": "", "format": "", "aliases": "", "group": "", "action": "",
                           "when": "", "propagate_case": False})
 
+    def new_entry(self, name: str, text: str) -> None:
+        """A new abbreviation called name with text; if name exists, show that one."""
+        name = name.strip()
+        if name and any(e["key"].lower() == name.lower() for e in self.entries):
+            self.select_key(name)
+            return
+        self.add_entry()
+        if name and KEY_RE.match(name):
+            self.key_edit.setText(name)
+        self.text_edit.setPlainText(text)
+        self.text_edit.setFocus()
+
     def duplicate_entry(self):
         if e := self.current():
             self._insert_row({**e, "key": e["key"] + "2"})
@@ -1084,7 +1102,10 @@ def main():
     app.setApplicationName("py-abbr-settings")
     apply_config_theme(app)
     dlg = SettingsDialog()
-    if len(sys.argv) > 1:  # "py_abbr_settings.py KEY" opens on that abbreviation
+    if sys.argv[1:2] == ["--new"]:  # "--new NAME": a new abbreviation (Ctrl+N in the window)
+        dlg.new_entry(sys.argv[2] if len(sys.argv) > 2 else "",
+                      os.environ.get("PY_ABBR_NEW_TEXT", ""))
+    elif len(sys.argv) > 1:  # "py_abbr_settings.py KEY" opens on that abbreviation
         dlg.select_key(sys.argv[1])
     dlg.show()
     sys.exit(app.exec())

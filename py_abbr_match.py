@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Nicolas Vaughan
 """Matching KRunner queries: abbreviations, built-in commands, case picker, filters."""
 
+import os
 import re
 import subprocess
 import sys
@@ -191,10 +192,22 @@ def run_builtin(cfg: Config, word: str) -> None:
     subprocess.Popen(["xdg-open", str(path)], start_new_session=True)
 
 
-def open_settings(key: str = "") -> None:
-    """Open the settings dialog, on abbreviation key if given."""
-    subprocess.Popen([sys.executable, str(SETTINGS_APP), *([key] if key else [])],
-                     start_new_session=True)
+NEW_TEXT_MAX = 100_000  # characters of a new abbreviation passed to the settings dialog
+
+
+def open_settings(key: str = "", new_text: str | None = None) -> None:
+    """Open the settings dialog, on abbreviation key if given.
+
+    With new_text, the dialog makes a new abbreviation called key with that text (or
+    shows key, if it exists already). The text goes in the environment, not in the
+    command line, where other users could read it.
+    """
+    args, env = [key] if key else [], None
+    if new_text is not None:
+        args = ["--new", key]
+        env = {**os.environ, "PY_ABBR_NEW_TEXT": new_text[:NEW_TEXT_MAX]}
+    subprocess.Popen([sys.executable, str(SETTINGS_APP), *args], start_new_session=True,
+                     env=env)
 
 
 def clipboard_matches(abbr: dict, clipboard: str) -> bool:

@@ -124,6 +124,10 @@ key_paste = "Ctrl+Return"  # copy, close the window and paste
 key_template = "Alt+T"     # copy the template, not the result
 key_edit = "Alt+E"         # open the abbreviation in the settings dialog
 key_settings = "Ctrl+,"    # open the settings dialog
+key_keep = "Ctrl+C"        # copy and keep the window open (with text chosen in the line,
+                           # it copies that text, as always)
+key_new = "Ctrl+N"         # a new abbreviation, named as the word typed, with the clipboard
+recent = false         # true: when the window opens, it shows the last ones used
 
 [abbr]
 # --- dates & times

@@ -23,6 +23,15 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
 - **Centred window**: `center` in `[window]` opens it in the middle of
   the screen instead of the upper part. On Plasma with Wayland, where a
   program can not place its windows, a small KWin script places it.
+- **More in the window**: Alt+1 … Alt+9 copy the result with that
+  number; Ctrl+C copies and leaves the window open (with text selected
+  in the line, it copies that text); Ctrl+N makes a new abbreviation,
+  named as the word typed and with the clipboard as its text; Tab
+  completes the name of the chosen abbreviation, filter or command. The
+  mouse: a double click copies, the middle button pastes, the right
+  button opens a menu of actions. The letters typed are in bold in the
+  results; Markdown and HTML abbreviations are previewed formatted; and
+  `recent` shows the last five used when the window opens.
 - The options that are only for KRunner (the trigger keyword) are in a
   tab of their own, KRunner, the last one of the settings dialog.
 - A test checks that the text of every theme can be read (4.5 to 1);

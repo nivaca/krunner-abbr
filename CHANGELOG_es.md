@@ -24,6 +24,15 @@ Las versiones publicadas están en
 - **Ventana centrada**: `center` en `[window]` la abre en el medio de la
   pantalla en lugar de la parte de arriba. En Plasma con Wayland, donde un
   programa no puede ubicar sus ventanas, la ubica un pequeño script de KWin.
+- **Más en la ventana**: Alt+1 … Alt+9 copian el resultado con ese
+  número; Ctrl+C copia y deja la ventana abierta (con texto elegido en la
+  línea, copia ese texto); Ctrl+N hace una abreviatura nueva, con el
+  nombre de la palabra escrita y el portapapeles como texto; Tab completa
+  el nombre de la abreviatura, el filtro o la orden elegidos. El ratón:
+  doble clic copia, el botón del medio pega, el derecho abre un menú de
+  acciones. Las letras escritas van en negrita en los resultados; las
+  abreviaturas en Markdown y HTML se ven con formato en la vista previa; y
+  `recent` muestra las últimas cinco usadas al abrir la ventana.
 - Las opciones que son solo de KRunner (la palabra clave) están en una
   pestaña propia, KRunner, la última del diálogo de configuración.
 - Una prueba revisa que el texto de cada tema se lea (4,5 a 1); Breeze

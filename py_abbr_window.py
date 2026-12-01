@@ -16,26 +16,37 @@ from dbus.mainloop.glib import DBusGMainLoop, threads_init
 
 from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, AUTOSTART, autostart_enabled,
                          call_running, set_autostart)
-from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, WINDOW_DEFAULTS, WINDOW_KEYS, Config,
-                            Usage, ensure_config)
+from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, RECENT, WINDOW_DEFAULTS, WINDOW_KEYS,
+                            Config, Usage, ensure_config)
 from py_abbr_desktop import notify
 from py_abbr_engine import Engine, Result, kwin_script
-from py_abbr_match import CASE_ID, CLIP_ID, FILTER_ID, PASTE_ID, open_settings, run_builtin
+from py_abbr_filters import deaccent, markdown_to_html
+from py_abbr_match import (BUILTIN_ID, CASE_ID, CLIP_ID, FILTER_ID, PASTE_ID, open_settings,
+                           run_builtin)
 from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QKeyCombination, QPointF, QRect,
                                     QRectF, QSize, Qt, QTimer)
 from py_abbr_qt.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplication,
                                    QIcon, QKeySequence, QPainter, QPalette, QPen, QPixmap)
 from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QListWidget,
-                                       QListWidgetItem, QMenu, QPlainTextEdit, QStyle,
-                                       QStyledItemDelegate, QStyleOptionViewItem,
-                                       QSystemTrayIcon, QVBoxLayout, QWidget)
-from py_abbr_template import split_cursor
+                                       QListWidgetItem, QMenu, QStyle, QStyledItemDelegate,
+                                       QStyleOptionViewItem, QSystemTrayIcon, QTextEdit,
+                                       QVBoxLayout, QWidget)
+from py_abbr_template import split_cursor, uses_arg
 from py_abbr_themes import apply_theme
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
 # lo que hace cada tecla configurable, para la línea de teclas bajo la lista
-KEY_WORDS = {"key_copy": "copies", "key_paste": "pastes", "key_template": "template",
-             "key_edit": "edit", "key_settings": "settings"}
+KEY_WORDS = {"key_copy": "copies", "key_paste": "pastes", "key_keep": "copies and stays",
+             "key_template": "template", "key_edit": "edit", "key_new": "new",
+             "key_settings": "settings"}
+# the actions of the menu of a result (right click), with the key that does the same
+MENU_ACTIONS = (("key_copy", "Copy", "edit-copy"),
+                ("key_keep", "Copy and keep the window open", "edit-copy"),
+                ("key_paste", "Copy, close and paste", "edit-paste"),
+                ("key_template", "Copy the template", "text-x-generic"),
+                ("key_edit", "Edit the abbreviation", "document-edit"))
+NUMBERED = 9  # Alt+1 … Alt+9 copy the first nine results
+FLASH_MS = 1500  # how long the line of keys says what was copied
 MODIFIER_KEYS = {Qt.Key.Key_Shift, Qt.Key.Key_Control, Qt.Key.Key_Alt, Qt.Key.Key_Meta,
                  Qt.Key.Key_AltGr, Qt.Key.Key_unknown}
 PLACE_SCRIPT = "py-abbr-place"  # the KWin script that places the window on Wayland
@@ -186,6 +197,27 @@ class Delegate(QStyledItemDelegate):
     def sizeHint(self, option, index):
         return QSize(self.launcher.width() - 40, row_height(option.fontMetrics.height()))
 
+    @staticmethod
+    def draw_marked(painter, rect, text: str, needle: str, font: QFont) -> None:
+        """text, elided to rect, with the first occurrence of needle in bold."""
+        metrics = QFontMetrics(font)
+        text = metrics.elidedText(text, Qt.TextElideMode.ElideRight, rect.width())
+        left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        # se busca sin mayúsculas ni tildes, y se marca el mismo trozo del texto
+        start = deaccent(text).lower().find(needle) if needle else -1
+        if start < 0:
+            painter.setFont(font)
+            painter.drawText(rect, left, text)
+            return
+        bold = QFont(font)
+        bold.setBold(True)
+        x = rect.left()
+        for part, part_font in ((text[:start], font), (text[start:start + len(needle)], bold),
+                                (text[start + len(needle):], font)):
+            painter.setFont(part_font)
+            painter.drawText(QRect(x, rect.top(), rect.right() - x, rect.height()), left, part)
+            x += QFontMetrics(part_font).horizontalAdvance(part)
+
     def paint(self, painter, option, index):
         result = self.launcher.result_at(index.row())
         if result is None:
@@ -199,27 +231,35 @@ class Delegate(QStyledItemDelegate):
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)
 
         rect = option.rect.adjusted(8, 4, -8, -4)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        palette = option.palette
+        # el número de Alt+1 … Alt+9, a la izquierda
+        number_width = option.fontMetrics.horizontalAdvance("9") + 8
+        if index.row() < NUMBERED:
+            painter.save()
+            painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
+                                         else QPalette.ColorRole.PlaceholderText))
+            painter.drawText(QRect(rect.left(), rect.top(), number_width, rect.height()),
+                             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                             str(index.row() + 1))
+            painter.restore()
+        rect = rect.adjusted(number_width, 0, 0, 0)
         size = rect.height() - 4
         self.icon(result.icon).paint(painter, QRect(rect.left(), rect.top() + 2, size, size))
         text_rect = rect.adjusted(size + 10, 0, 0, 0)
         top = text_rect.adjusted(0, 0, 0, -text_rect.height() // 2)
         bottom = text_rect.adjusted(0, text_rect.height() // 2, 0, 0)
-        left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        selected = bool(option.state & QStyle.StateFlag.State_Selected)
-        palette = option.palette
+        needle = self.launcher.needle()
 
         painter.save()
         painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
                                      else QPalette.ColorRole.Text))
-        painter.drawText(top, left, option.fontMetrics.elidedText(
-            plain_title(result), Qt.TextElideMode.ElideRight, text_rect.width()))
+        self.draw_marked(painter, top, plain_title(result), needle, QFont(option.font))
         small = QFont(option.font)
         small.setPointSizeF(max(6.0, option.font.pointSizeF() * 0.85))
-        painter.setFont(small)
         if not selected:  # gris, salvo sobre la selección
             painter.setPen(palette.color(QPalette.ColorRole.PlaceholderText))
-        painter.drawText(bottom, left, QFontMetrics(small).elidedText(
-            details(result), Qt.TextElideMode.ElideRight, text_rect.width()))
+        self.draw_marked(painter, bottom, details(result), needle, small)
         painter.restore()
 
 
@@ -244,8 +284,15 @@ class Launcher(QWidget):
         self.timer.timeout.connect(self.refresh)
         self.line.textChanged.connect(lambda _: self.timer.start())
         self.list.currentRowChanged.connect(self.show_preview)
-        self.list.itemClicked.connect(lambda item: self.activate(item.data(ROW_ROLE)))
+        # el ratón: un clic elige, doble clic copia, el botón del medio pega, el derecho
+        # abre el menú del resultado
+        self.list.itemDoubleClicked.connect(lambda item: self.activate(item.data(ROW_ROLE)))
+        self.list.viewport().installEventFilter(self)
+        self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self.result_menu)
         self.line.installEventFilter(self)  # every key of the window goes through it
+        self.flash_timer = QTimer(self, singleShot=True, interval=FLASH_MS)
+        self.flash_timer.timeout.connect(lambda: self.hint.setText(self.keys_hint))
 
     def _build(self) -> None:
         self.box = box = QFrame(self)
@@ -265,11 +312,11 @@ class Launcher(QWidget):
         self.list.setUniformItemSizes(True)
         layout.addWidget(self.list)
 
-        self.preview = QPlainTextEdit(readOnly=True)
+        self.preview = QTextEdit(readOnly=True)  # rich text for Markdown and HTML
         self.preview.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         layout.addWidget(self.preview)
 
-        self.hint = QLabel()
+        self.hint = QLabel(wordWrap=True)  # the keys take two lines
         self.hint.setEnabled(False)  # grey, like a note
         layout.addWidget(self.hint)
 
@@ -371,6 +418,8 @@ class Launcher(QWidget):
         mono = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
         mono.setPointSizeF(font.pointSizeF())
         self.preview.setFont(mono)
+        self.mono = mono  # the preview of plain text; formatted text uses font
+        self.prose = QFont(font)
         height = QFontMetrics(font).height()
         self.preview.setFixedHeight(QFontMetrics(mono).height() * 6)
         self.list.setFixedHeight(row_height(height) * window["rows"] + 4)
@@ -378,8 +427,9 @@ class Launcher(QWidget):
         # las teclas: las que Qt no entienda vuelven a las de siempre
         self.keys = {name: key_text(window[name]) or key_text(WINDOW_DEFAULTS[name])
                      for name in WINDOW_KEYS}
-        self.hint.setText(" · ".join(f"{key_label(self.keys[name])} {KEY_WORDS[name]}"
-                                     for name in WINDOW_KEYS) + " · Esc closes")
+        self.keys_hint = (" · ".join(f"{key_label(self.keys[name])} {KEY_WORDS[name]}"
+                                     for name in WINDOW_KEYS) + f" · Alt+1…{NUMBERED} · Esc closes")
+        self.hint.setText(self.keys_hint)
         self.engine.paste_delay = window["paste_delay"]
         if self.tray is not None:  # the tray menu shows the key of the settings
             self.tray.settings_action.setText(
@@ -415,12 +465,17 @@ class Launcher(QWidget):
         self.adjustSize()
 
     def refresh(self) -> None:
-        # como KRunner: sin texto, solo la línea de búsqueda
+        # como KRunner: sin texto, solo la línea de búsqueda (o las últimas usadas)
         if not self.line.text().strip():
-            self.results = []
-            self.list.clear()
-            self.preview.clear()
-            self.collapse(True)
+            recent = self.recent_results() if self.engine.cfg.window["recent"] else []
+            if not recent:
+                self.results = []
+                self.list.clear()
+                self.preview.clear()
+                self.collapse(True)
+                return
+            self.collapse(False)
+            self.fill(recent)
             return
         self.collapse(False)
         try:
@@ -429,7 +484,22 @@ class Launcher(QWidget):
             results = [Result("", str(e) or type(e).__name__, "dialog-error", 0, 0.0,
                               {"subtext": "error", "actions": []})]
         # como KRunner: primero la categoría, luego la relevancia
-        self.results = sorted(results, key=lambda r: (-r.category, -r.relevance))
+        self.fill(sorted(results, key=lambda r: (-r.category, -r.relevance)))
+
+    def recent_results(self) -> list[Result]:
+        """The abbreviations used last (RECENT of them), the most recent first."""
+        usage = self.engine.usage.load()
+        keys = [k for k, _ in sorted(usage.items(), key=lambda kv: -kv[1].get("last", 0))
+                if k in self.engine.cfg.abbrs][:RECENT]
+        if not keys:
+            return []
+        # la lista entera las expande todas; de ahí se toman las recientes, en su orden
+        by_key = {r.id.split("\x1f", 1)[0].lower(): r for r in self.engine.match(KEYWORD)
+                  if "\x1f" in r.id}
+        return [by_key[k] for k in keys if k in by_key]
+
+    def fill(self, results: list[Result]) -> None:
+        self.results = results
         self.list.setUpdatesEnabled(False)  # one repaint, not one per row
         self.list.clear()
         for row, result in enumerate(self.results):
@@ -450,18 +520,30 @@ class Launcher(QWidget):
             return
         bare = result.id.removeprefix(PASTE_ID)
         text = self.engine.shown.get(bare)
+        abbr = self.engine.cfg.abbrs.get(bare.split("\x1f", 1)[0].lower()) \
+            if "\x1f" in bare else None
         if text is not None:
-            self.preview.setPlainText(split_cursor(text)[0])
+            text = split_cursor(text)[0]
+            fmt = (abbr or {}).get("format", "")
+            # Markdown y HTML se ven como se pegarán, con formato
+            if fmt in ("markdown", "html"):
+                self.preview.document().setDefaultFont(self.prose)
+                self.preview.setHtml(markdown_to_html(text) if fmt == "markdown" else text)
+            else:
+                self.preview.document().setDefaultFont(self.mono)
+                self.preview.setPlainText(text)
             return
+        self.preview.document().setDefaultFont(self.mono)
         # sin expansión (las que preguntan o tardan): se muestra la plantilla
-        abbr = self.engine.cfg.abbrs.get(bare.split("\x1f", 1)[0].lower())
-        if abbr and "\x1f" in bare:
+        if abbr:
             self.preview.setPlainText(f"Template:\n{abbr['text']}")
         else:
             self.preview.setPlainText(result.props.get("subtext", result.title))
 
-    def activate(self, row: int | None = None, paste: bool = False, action: str = "") -> None:
-        """Run a result (the selected one if row is None), after hiding the window."""
+    def activate(self, row: int | None = None, paste: bool = False, action: str = "",
+                 keep: bool = False) -> None:
+        """Run a result (the selected one if row is None), after hiding the window
+        (with keep, the window stays open and the line of keys says what was copied)."""
         result = self.result_at(self.list.currentRow() if row is None else row)
         if result is None:
             return
@@ -473,11 +555,97 @@ class Launcher(QWidget):
         match_id = result.id
         if paste and not match_id.startswith(PASTE_ID):
             match_id = PASTE_ID + match_id
-        self.hide()  # the previous window gets the focus back before pasting
+        if not keep:
+            self.hide()  # the previous window gets the focus back before pasting
         try:
             self.engine.run(match_id, action)
         except Exception as e:
             notify("py-abbr failed", str(e), "dialog-error")
+            return
+        if keep:
+            self.flash(f"Copied: {plain_title(result)}")
+
+    def flash(self, text: str) -> None:
+        """Say text in the line of keys for a moment."""
+        self.hint.setText(QFontMetrics(self.hint.font()).elidedText(
+            text, Qt.TextElideMode.ElideRight, self.hint.width() or self.width()))
+        self.flash_timer.start()
+
+    def needle(self) -> str:
+        """What is marked in bold in the results: the first word typed (not filters)."""
+        words = self.line.text().split()
+        if not words or words[0].startswith("|"):
+            return ""
+        return deaccent(words[0]).lower()
+
+    def complete(self) -> None:
+        """Tab: the name of the chosen abbreviation, filter or command in the line."""
+        result = self.result_at(self.list.currentRow())
+        if result is None:
+            return
+        bare = result.id.removeprefix(PASTE_ID)
+        text = self.line.text()
+        if bare.startswith(FILTER_ID) and "\x1f" in bare:
+            chain, _, typed = bare[1:].partition("\x1f")
+            new = f"{chain} {typed}".rstrip() + " "
+        elif bare.startswith(BUILTIN_ID):
+            new = bare[1:]
+        elif "\x1f" in bare and not bare.startswith((CASE_ID, CLIP_ID)):
+            key = bare.split("\x1f", 1)[0]
+            rest = text.split(maxsplit=1)[1] if len(text.split(maxsplit=1)) > 1 else ""
+            abbr = self.engine.cfg.abbrs.get(key.lower(), {})
+            new = f"{key} {rest}" if rest else key + (" " if uses_arg(abbr.get("text", "")) else "")
+        else:
+            return
+        self.line.setText(new)
+        self.line.setCursorPosition(len(new))
+
+    def new_abbreviation(self) -> None:
+        """Ctrl+N: the settings dialog with a new abbreviation, named as the word typed,
+        and with the clipboard as its text."""
+        words = self.line.text().split()
+        name = words[0] if words and not words[0].startswith("|") else ""
+        text = self.engine.clipboard()
+        self.hide()
+        open_settings(name, new_text=text)
+
+    def result_menu(self, pos) -> None:
+        """The menu of a result (right click): its actions, with their keys."""
+        item = self.list.itemAt(pos)
+        if item is None:
+            return
+        row = item.data(ROW_ROLE)
+        self.list.setCurrentRow(row)
+        result = self.result_at(row)
+        menu = QMenu(self)
+        for name, text, icon in MENU_ACTIONS:
+            action = menu.addAction(QIcon.fromTheme(icon), f"{text}\t{key_label(self.keys[name])}")
+            word = name.removeprefix("key_")
+            if word in ("template", "edit"):
+                action.setEnabled(word in result.props.get("actions", []))
+            action.setData(name)
+        chosen = self.menu_exec(menu, self.list.viewport().mapToGlobal(pos))
+        if chosen is not None:
+            self.do(chosen.data(), row)
+
+    def menu_exec(self, menu: QMenu, where):
+        """Open menu and wait for the choice (a method of its own, so tests can answer)."""
+        return menu.exec(where)
+
+    def do(self, name: str, row: int | None = None) -> None:
+        """The action of a key of the window, on row (the chosen result if None)."""
+        if name == "key_copy":
+            self.activate(row)
+        elif name == "key_paste":
+            self.activate(row, paste=True)
+        elif name == "key_keep":
+            self.activate(row, keep=True)
+        elif name == "key_settings":
+            self.open_settings()
+        elif name == "key_new":
+            self.new_abbreviation()
+        else:
+            self.activate(row, action=name.removeprefix("key_"))
 
     def open_settings(self) -> None:
         """Close the window and open the settings dialog (Ctrl+,)."""
@@ -485,23 +653,39 @@ class Launcher(QWidget):
         open_settings()
 
     def eventFilter(self, obj, event):
+        # el botón del medio sobre un resultado lo pega
+        if obj is self.list.viewport() and event.type() == QEvent.Type.MouseButtonRelease:
+            if event.button() == Qt.MouseButton.MiddleButton:
+                item = self.list.itemAt(event.position().toPoint())
+                if item is not None:
+                    self.activate(item.data(ROW_ROLE), paste=True)
+                    return True
+            return super().eventFilter(obj, event)
         if obj is not self.line or event.type() != QEvent.Type.KeyPress:
             return super().eventFilter(obj, event)
         key, K = event.key(), Qt.Key
         action = {text: name for name, text in self.keys.items()}.get(event_text(event))
+        # con texto elegido en la línea, la tecla de copiar y seguir copia ese texto
+        if action == "key_keep" and self.line.hasSelectedText():
+            return super().eventFilter(obj, event)
         if action is not None:
             if self.timer.isActive():  # the last keys are not searched yet
                 self.timer.stop()
                 self.refresh()
-            if action == "key_copy":
-                self.activate()
-            elif action == "key_paste":
-                self.activate(paste=True)
-            elif action == "key_settings":
-                self.open_settings()
-            else:
-                self.activate(action=action.removeprefix("key_"))
+            self.do(action)
             return True
+        alt = event.modifiers() == Qt.KeyboardModifier.AltModifier
+        first = K.Key_1.value  # (PyQt6 and PySide6 give the key as a number)
+        if alt and first <= int(key) <= first + NUMBERED - 1:  # Alt+1 … Alt+9: that result
+            if self.timer.isActive():
+                self.timer.stop()
+                self.refresh()
+            if int(key) - first < len(self.results):
+                self.activate(int(key) - first)
+            return True
+        if key == K.Key_Tab and event.modifiers() == Qt.KeyboardModifier.NoModifier:
+            self.complete()
+            return True  # Tab never takes the focus out of the line
         if key == K.Key_Escape:
             self.hide()
             return True

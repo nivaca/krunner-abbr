@@ -121,6 +121,18 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.asked[-1][0], "Cannot save")
         dialog.close()
 
+    def test_new_abbreviation_from_the_window(self):
+        dialog = settings.SettingsDialog()
+        count = len(dialog.entries)
+        dialog.new_entry("zznew", "some text")
+        self.assertEqual(len(dialog.entries), count + 1)
+        self.assertEqual((dialog.current()["key"], dialog.current()["text"]),
+                         ("zznew", "some text"))
+        dialog.new_entry("SIG", "other")  # it exists: shown, not made again
+        self.assertEqual(dialog.current()["key"], "sig")
+        self.assertEqual(len(dialog.entries), count + 1)
+        dialog.close()
+
     def test_form(self):
         def fill():
             dialog = next(w for w in QApplication.topLevelWidgets()

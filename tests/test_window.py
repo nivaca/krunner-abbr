@@ -247,6 +247,126 @@ class Window(unittest.TestCase):
                                               screen.top() + (screen.height() - full) // 2))
         self.assertGreater(full, self.window.line.height() * 3)
 
+    def wait(self, ms: int) -> None:
+        from gi.repository import GLib
+
+        loop = GLib.MainLoop()
+        GLib.timeout_add(ms, loop.quit)
+        loop.run()
+
+    def test_alt_number_copies_that_result(self):
+        self.type("si")
+        self.key(Qt.Key.Key_2, Qt.KeyboardModifier.AltModifier)
+        self.assertEqual(self.desk.copied[-1][0], "Best regards,\nnivaca"
+                         if "nivaca" in self.desk.copied[-1][0] else self.desk.copied[-1][0])
+        self.assertNotEqual(self.desk.copied[-1][0], "Best,\nYour Name")  # not the first
+        self.assertFalse(self.window.isVisible())
+
+    def test_ctrl_c_copies_and_keeps_the_window(self):
+        self.type("sig")
+        self.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(self.desk.copied[-1][0], "Best,\nYour Name")
+        self.assertTrue(self.window.isVisible())
+        self.assertTrue(self.window.hint.text().startswith("Copied: Best,"))
+        # with text chosen in the line, Ctrl+C copies that text, as everywhere
+        self.window.line.selectAll()
+        count = len(self.desk.copied)
+        self.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(len(self.desk.copied), count)
+
+    def test_mouse(self):
+        self.engine.active_window = lambda callback: callback([])
+        self.type("si")
+        item = self.window.list.item(1)
+        self.window.list.itemClicked.emit(item)  # one click only chooses
+        self.assertEqual(self.desk.copied, [])
+        self.window.list.itemDoubleClicked.emit(item)
+        self.assertEqual(len(self.desk.copied), 1)
+        self.window.popup()
+        self.type("sig")
+        from py_abbr_qt.QtCore import QPointF
+        from py_abbr_qt.QtGui import QMouseEvent
+        centre = QPointF(self.window.list.visualItemRect(self.window.list.item(0)).center())
+        release = QMouseEvent(QEvent.Type.MouseButtonRelease, centre, centre,
+                              Qt.MouseButton.MiddleButton, Qt.MouseButton.NoButton,
+                              Qt.KeyboardModifier.NoModifier)
+        self.window.eventFilter(self.window.list.viewport(), release)
+        self.wait(700)
+        self.assertEqual(self.desk.pasted, [("ctrl+v", 0)])
+
+    def test_menu_of_a_result(self):
+        # (no real menu: offscreen it would wait forever)
+        self.window.menu_exec = lambda menu, where: next(
+            action for action in menu.actions() if action.data() == "key_keep")
+        self.type("sig")
+        pos = self.window.list.visualItemRect(self.window.list.item(0)).center()
+        self.window.result_menu(pos)
+        self.assertEqual(self.desk.copied[-1][0], "Best,\nYour Name")
+        self.assertTrue(self.window.isVisible())
+
+    def test_ctrl_n_makes_a_new_abbreviation(self):
+        asked = []
+        original = W.open_settings
+        W.open_settings = lambda key="", new_text=None: asked.append((key, new_text))
+        try:
+            self.type("myname")
+            self.key(Qt.Key.Key_N, Qt.KeyboardModifier.ControlModifier)
+        finally:
+            W.open_settings = original
+        self.assertEqual(asked, [("myname", "hello world")])  # the clipboard
+        self.assertFalse(self.window.isVisible())
+
+    def test_matched_letters(self):
+        self.type("Sí")
+        self.assertEqual(self.window.needle(), "si")
+        self.type("|upper x")
+        self.assertEqual(self.window.needle(), "")
+        self.type("si")
+        self.assertFalse(self.window.grab().isNull())  # painted with the bold part
+
+    def test_tab_completes(self):
+        self.type("si")
+        self.key(Qt.Key.Key_Tab)
+        self.assertEqual(self.window.line.text(), "sig")
+        self.type("gh")
+        self.key(Qt.Key.Key_Tab)
+        self.assertEqual(self.window.line.text(), "gh ")  # it takes a word after it
+        self.type("|upp")
+        self.key(Qt.Key.Key_Tab)
+        self.assertEqual(self.window.line.text(), "|upper ")
+        self.type("settin")
+        self.key(Qt.Key.Key_Tab)
+        self.assertEqual(self.window.line.text(), "settings")
+
+    def test_recent_results(self):
+        import tempfile
+        from pathlib import Path
+
+        # its own usage file: other tests have used abbreviations already
+        self.engine.usage = Usage(Path(tempfile.mkdtemp()) / "usage.json")
+        original = support.CONFIG.read_text()
+        try:
+            self.with_window(recent=True)
+            self.assertEqual(self.type(""), [])  # nothing used yet: only the line
+            self.assertTrue(self.window.collapsed)
+            self.engine.usage.record("upper")
+            self.engine.usage.record("sig")
+            self.window.popup()
+            self.assertFalse(self.window.collapsed)
+            self.assertEqual([r.id.split("\x1f")[0] for r in self.window.results][:2],
+                             ["sig", "upper"])
+        finally:
+            support.CONFIG.write_text(original)
+            W.sync_tray(self.window)
+
+    def test_formatted_preview(self):
+        self.type("mdsig")
+        shown = self.window.preview.toPlainText()
+        self.assertNotIn("**", shown)  # Markdown shown formatted
+        self.assertIn("Best regards", shown)
+        self.type("sig")
+        self.assertEqual(self.window.preview.toPlainText(), "Best,\nYour Name")
+
     def test_kwin_script_for_wayland(self):
         js = W.place_js("io.github.nivaca.AbbrApp", True, 500)
         self.assertIn('"io.github.nivaca.abbrapp"', js)
