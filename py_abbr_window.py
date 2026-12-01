@@ -16,15 +16,15 @@ from dbus.mainloop.glib import DBusGMainLoop, threads_init
 
 from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, AUTOSTART, autostart_enabled,
                          call_running, set_autostart)
-from py_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config, Usage, ensure_config
+from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, WINDOW_DEFAULTS, WINDOW_KEYS, Config,
+                            Usage, ensure_config)
 from py_abbr_desktop import notify
-from py_abbr_engine import Engine, Result
+from py_abbr_engine import Engine, Result, kwin_script
 from py_abbr_match import CASE_ID, CLIP_ID, FILTER_ID, PASTE_ID, open_settings, run_builtin
-from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QPointF, QRect, QRectF, QSize, Qt,
-                                    QTimer)
+from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QKeyCombination, QPointF, QRect,
+                                    QRectF, QSize, Qt, QTimer)
 from py_abbr_qt.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplication,
-                                   QIcon, QKeySequence, QPainter, QPalette, QPen, QPixmap,
-                                   QShortcut)
+                                   QIcon, QKeySequence, QPainter, QPalette, QPen, QPixmap)
 from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QListWidget,
                                        QListWidgetItem, QMenu, QPlainTextEdit, QStyle,
                                        QStyledItemDelegate, QStyleOptionViewItem,
@@ -33,9 +33,12 @@ from py_abbr_template import split_cursor
 from py_abbr_themes import apply_theme
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
-HINT = ("Enter copies · Shift+Enter pastes · Alt+T template · Alt+E edit · "
-        "Ctrl+, settings · Esc closes")
-SETTINGS_KEYS = "Ctrl+,"  # como en muchos programas: abre la configuración
+# lo que hace cada tecla configurable, para la línea de teclas bajo la lista
+KEY_WORDS = {"key_copy": "copies", "key_paste": "pastes", "key_template": "template",
+             "key_edit": "edit", "key_settings": "settings"}
+MODIFIER_KEYS = {Qt.Key.Key_Shift, Qt.Key.Key_Control, Qt.Key.Key_Alt, Qt.Key.Key_Meta,
+                 Qt.Key.Key_AltGr, Qt.Key.Key_unknown}
+PLACE_SCRIPT = "py-abbr-place"  # the KWin script that places the window on Wayland
 PAGE = 8  # rows that Page Up and Page Down move
 TYPING_DELAY = 30  # ms: se busca un poco después de la última tecla, no en cada una
 DEFAULT_GROUP = "py-abbr"
@@ -80,6 +83,54 @@ def details(result: Result) -> str:
 
 def row_height(font_height: int) -> int:
     return font_height * 2 + 14
+
+
+def key_text(text: str) -> str:
+    """One key combination in Qt's portable text ("Ctrl+Return"); "" if Qt can't read it."""
+    sequence = QKeySequence(text)
+    if sequence.isEmpty() or sequence.count() != 1:
+        return ""
+    return sequence.toString(QKeySequence.SequenceFormat.PortableText)
+
+
+def event_text(event) -> str:
+    """The key combination of a key press, as key_text writes it ("" for a modifier)."""
+    key = Qt.Key(event.key())
+    if key in MODIFIER_KEYS:
+        return ""
+    if key == Qt.Key.Key_Enter:  # la Intro del teclado numérico es la misma
+        key = Qt.Key.Key_Return
+    modifiers = Qt.KeyboardModifier.NoModifier
+    for flag in (Qt.KeyboardModifier.ShiftModifier, Qt.KeyboardModifier.ControlModifier,
+                 Qt.KeyboardModifier.AltModifier, Qt.KeyboardModifier.MetaModifier):
+        if event.modifiers() & flag:
+            modifiers |= flag
+    return QKeySequence(QKeyCombination(modifiers, key)).toString(
+        QKeySequence.SequenceFormat.PortableText)
+
+
+def key_label(text: str) -> str:
+    """How a key is written for people: Enter, not Return."""
+    return QKeySequence(text).toString(QKeySequence.SequenceFormat.NativeText) \
+        .replace("Return", "Enter")
+
+
+def place_js(app_id: str, center: bool, full_height: int) -> str:
+    """A KWin script that centres the window horizontally on its screen, and vertically
+    in the middle (center) or in the upper fifth; full_height is its height with results."""
+    return f"""const app = "{app_id.lower()}";
+for (const w of workspace.windowList()) {{
+    const ids = [w.resourceClass, w.desktopFileName].map(s => (s || "").toLowerCase());
+    if (!ids.includes(app)) continue;
+    const area = workspace.clientArea(KWin.PlacementArea, w);
+    const g = w.frameGeometry;
+    const full = Math.max(g.height, {full_height});
+    const y = {"true" if center else "false"} ? area.y + (area.height - full) / 2
+                                              : area.y + area.height / 5;
+    w.frameGeometry = {{x: Math.round(area.x + (area.width - g.width) / 2),
+                        y: Math.round(Math.max(area.y, y)), width: g.width, height: g.height}};
+}}
+"""
 
 
 def glyph(size: int, color: QColor) -> QPixmap:
@@ -194,12 +245,7 @@ class Launcher(QWidget):
         self.line.textChanged.connect(lambda _: self.timer.start())
         self.list.currentRowChanged.connect(self.show_preview)
         self.list.itemClicked.connect(lambda item: self.activate(item.data(ROW_ROLE)))
-        self.line.installEventFilter(self)
-        for keys, action in (("Alt+T", "template"), ("Alt+E", "edit")):
-            shortcut = QShortcut(QKeySequence(keys), self)
-            shortcut.activated.connect(lambda a=action: self.activate(action=a))
-        settings = QShortcut(QKeySequence(SETTINGS_KEYS), self)
-        settings.activated.connect(self.open_settings)
+        self.line.installEventFilter(self)  # every key of the window goes through it
 
     def _build(self) -> None:
         self.box = box = QFrame(self)
@@ -223,7 +269,7 @@ class Launcher(QWidget):
         self.preview.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         layout.addWidget(self.preview)
 
-        self.hint = QLabel(HINT)
+        self.hint = QLabel()
         self.hint.setEnabled(False)  # grey, like a note
         layout.addWidget(self.hint)
 
@@ -240,15 +286,45 @@ class Launcher(QWidget):
         self.refresh()
         self.was_active = False
         if not self.isVisible():
-            screen = QGuiApplication.primaryScreen().availableGeometry()
             self.adjustSize()
-            # X11 lo respeta; en Wayland decide el compositor
-            self.move(screen.center().x() - self.width() // 2,
-                      screen.top() + screen.height() // 5)
+            self.place()
         self.show()
         self.raise_()
         self.activateWindow()
         self.line.setFocus()
+        if not self.placed_by_qt():
+            # en Wayland la ventana no se ubica sola: lo hace KWin, ya abierta
+            QTimer.singleShot(60, self.place_with_kwin)
+
+    def full_height(self) -> int:
+        """The height of the window with results: the place is computed for it, so it
+        doesn't move when it grows from the search line."""
+        layout = self.box.layout()
+        parts = [self.line.sizeHint().height(), self.list.height(),
+                 self.hint.sizeHint().height()]
+        if self.engine.cfg.window["preview"]:
+            parts.append(self.preview.height())
+        margins = layout.contentsMargins()
+        return (sum(parts) + layout.spacing() * (len(parts) - 1)
+                + margins.top() + margins.bottom())
+
+    def place(self) -> None:
+        """Centred horizontally; vertically in the middle, or in the upper fifth (X11)."""
+        screen = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        full = self.full_height()
+        if self.engine.cfg.window["center"]:
+            y = screen.top() + (screen.height() - full) // 2
+        else:
+            y = screen.top() + screen.height() // 5
+        self.move(screen.left() + (screen.width() - self.width()) // 2, max(screen.top(), y))
+
+    @staticmethod
+    def placed_by_qt() -> bool:
+        return QGuiApplication.platformName() != "wayland"
+
+    def place_with_kwin(self) -> bool:
+        return kwin_script(PLACE_SCRIPT, place_js(APP_ID, self.engine.cfg.window["center"],
+                                                  self.full_height()))
 
     def toggle(self, token: str = "") -> None:
         if self.isVisible():
@@ -299,6 +375,15 @@ class Launcher(QWidget):
         self.preview.setFixedHeight(QFontMetrics(mono).height() * 6)
         self.list.setFixedHeight(row_height(height) * window["rows"] + 4)
         self.setFixedWidth(window["width"])
+        # las teclas: las que Qt no entienda vuelven a las de siempre
+        self.keys = {name: key_text(window[name]) or key_text(WINDOW_DEFAULTS[name])
+                     for name in WINDOW_KEYS}
+        self.hint.setText(" · ".join(f"{key_label(self.keys[name])} {KEY_WORDS[name]}"
+                                     for name in WINDOW_KEYS) + " · Esc closes")
+        self.engine.paste_delay = window["paste_delay"]
+        if self.tray is not None:  # the tray menu shows the key of the settings
+            self.tray.settings_action.setText(
+                f"Settings…\t{key_label(self.keys['key_settings'])}")
         # el tema es de toda la aplicación: también el menú de la bandeja
         apply_theme(QApplication.instance(), window["color_scheme"])
         palette = QApplication.palette()
@@ -403,11 +488,19 @@ class Launcher(QWidget):
         if obj is not self.line or event.type() != QEvent.Type.KeyPress:
             return super().eventFilter(obj, event)
         key, K = event.key(), Qt.Key
-        if key in (K.Key_Return, K.Key_Enter):
+        action = {text: name for name, text in self.keys.items()}.get(event_text(event))
+        if action is not None:
             if self.timer.isActive():  # the last keys are not searched yet
                 self.timer.stop()
                 self.refresh()
-            self.activate(paste=bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+            if action == "key_copy":
+                self.activate()
+            elif action == "key_paste":
+                self.activate(paste=True)
+            elif action == "key_settings":
+                self.open_settings()
+            else:
+                self.activate(action=action.removeprefix("key_"))
             return True
         if key == K.Key_Escape:
             self.hide()
@@ -460,7 +553,8 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
     for icon, text, slot in (
         ("edit-find", "Open", lambda: window.popup()),
         (None, None, None),
-        ("configure", f"Settings…\t{SETTINGS_KEYS}", window.open_settings),
+        ("configure", "Settings…\t" + key_label(window.keys["key_settings"]),
+         window.open_settings),
         ("help-contents", "Help", lambda: run_builtin(cfg, "help")),
         ("view-list-details", "py-abbr List", lambda: run_builtin(cfg, "list")),
         (None, None, None),
@@ -468,8 +562,11 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
     ):
         if text is None:
             menu.addSeparator()
-        else:
-            menu.addAction(QIcon.fromTheme(icon), text).triggered.connect(lambda _=False, s=slot: s())
+            continue
+        action = menu.addAction(QIcon.fromTheme(icon), text)
+        action.triggered.connect(lambda _=False, s=slot: s())
+        if icon == "configure":  # su tecla cambia con la configuración
+            tray.settings_action = action
     tray.setContextMenu(menu)
     # un clic en el icono abre o cierra la ventana
     tray.activated.connect(lambda reason: window.toggle()

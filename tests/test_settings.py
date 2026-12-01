@@ -93,6 +93,34 @@ class Settings(unittest.TestCase):
         self.assertFalse(app.AUTOSTART.exists())
         dialog.close()
 
+    def test_tabs_and_new_window_options(self):
+        from py_abbr_qt.QtGui import QKeySequence
+        from py_abbr_qt.QtWidgets import QTabWidget
+
+        dialog = settings.SettingsDialog()
+        tabs = dialog.findChild(QTabWidget)
+        self.assertEqual([tabs.tabText(i) for i in range(tabs.count())],
+                         ["General", "Abbreviations", "Window", "Keys", "KRunner"])
+        # the keyword lives in the last tab
+        self.assertIs(tabs.widget(4).isAncestorOf(dialog.prefix_edit), True)
+        self.assertFalse(dialog.center_check.isChecked())
+        self.assertEqual(dialog.paste_delay_spin.value(), 0.5)
+        self.assertEqual(dialog.key_edits["key_paste"].keySequence().toString(), "Ctrl+Return")
+        dialog.center_check.setChecked(True)
+        dialog.paste_delay_spin.setValue(1.2)
+        dialog.key_edits["key_paste"].setKeySequence(QKeySequence("Shift+Return"))
+        dialog.key_edits["key_edit"].clear()  # empty: the usual one
+        self.assertTrue(dialog.save())
+        saved = tomllib.loads(support.CONFIG.read_text())["window"]
+        self.assertEqual((saved["center"], saved["paste_delay"], saved["key_paste"],
+                          saved["key_edit"]), (True, 1.2, "Shift+Return", "Alt+E"))
+        # the same key for two actions: not saved, and said
+        dialog.key_edits["key_template"].setKeySequence(QKeySequence("Shift+Return"))
+        self.assertIn("the same key", dialog.key_problem())
+        self.assertFalse(dialog.save())
+        self.assertEqual(self.asked[-1][0], "Cannot save")
+        dialog.close()
+
     def test_form(self):
         def fill():
             dialog = next(w for w in QApplication.topLevelWidgets()

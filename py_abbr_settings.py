@@ -20,14 +20,14 @@ from py_abbr_qt.QtCore import Qt, QTimer
 from py_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
 from py_abbr_qt.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox,
-    QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
+    QFormLayout, QGroupBox, QHBoxLayout, QKeySequenceEdit, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
     QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTabWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 from py_abbr_config import (
-    COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG, ROWS_RANGE, WIDTH_RANGE,
-    WINDOW_DEFAULTS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
+    COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG, PASTE_DELAY_RANGE, ROWS_RANGE,
+    WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
 from py_abbr_filters import FILTERS, markdown_to_html, one_line
 from py_abbr_match import LAZY_TIMEOUT
@@ -37,6 +37,10 @@ from py_abbr_form import apply_config_theme, run_form
 from py_abbr_themes import THEME_NAMES, apply_theme
 
 KEY_RE = re.compile(r"^\S+$")
+# the actions of the window that have a key, as the tab Keys names them
+KEY_LABELS = {"key_copy": "Copy the result", "key_paste": "Copy, close and paste",
+              "key_template": "Copy the template", "key_edit": "Edit the abbreviation",
+              "key_settings": "Open the settings"}
 # list items: the index in SettingsDialog.entries (None on a group header), and the group
 ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -280,6 +284,10 @@ class SettingsDialog(QDialog):
         tabs.addTab(self._build_abbr_tab(), QIcon.fromTheme("format-text-code"), "Abbreviations")
         tabs.addTab(self._build_window_tab(), QIcon.fromTheme("preferences-desktop-theme"),
                     "Window")
+        tabs.addTab(self._build_keys_tab(), QIcon.fromTheme("preferences-desktop-keyboard"),
+                    "Keys")
+        # al final: lo que solo vale para KRunner
+        tabs.addTab(self._build_krunner_tab(), QIcon.fromTheme("krunner"), "KRunner")
 
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Apply | QDialogButtonBox.StandardButton.Cancel
@@ -305,20 +313,6 @@ class SettingsDialog(QDialog):
     def _build_general_tab(self) -> QWidget:
         w = QWidget()
         form = QFormLayout(w)
-
-        self.prefix_edit = QLineEdit(placeholderText="(none — react to any input)")
-        self.prefix_edit.textChanged.connect(self._general_changed)
-        form.addRow("Trigger keyword:", self.prefix_edit)
-        form.addRow("", self._hint(
-            "Only for KRunner: handle the queries that start with this keyword, e.g. "
-            "<code>ex isod</code>. A word keyword must be followed by a space; a "
-            "symbol such as <code>;</code> need not be. The keyword alone lists all "
-            "abbreviations, and <code>ex settings</code> opens this dialog. Leave "
-            "empty to match abbreviations directly. The window without KRunner needs "
-            "no keyword."
-        ))
-        self.trigger_example = QLabel()
-        form.addRow("", self.trigger_example)
 
         self.min_prefix_spin = QSpinBox(minimum=0, maximum=20)
         self.min_prefix_spin.setSpecialValueText("Off (exact matches only)")
@@ -359,6 +353,63 @@ class SettingsDialog(QDialog):
             "<code>{abbr:name}</code>."
         ))
         return w
+
+    def _build_krunner_tab(self) -> QWidget:
+        """What concerns only KRunner: the trigger keyword."""
+        w = QWidget()
+        form = QFormLayout(w)
+        self.prefix_edit = QLineEdit(placeholderText="(none — react to any input)")
+        self.prefix_edit.textChanged.connect(self._general_changed)
+        form.addRow("Trigger keyword:", self.prefix_edit)
+        form.addRow("", self._hint(
+            "Only for KRunner: handle the queries that start with this keyword, e.g. "
+            "<code>ex isod</code>. A word keyword must be followed by a space; a "
+            "symbol such as <code>;</code> need not be. The keyword alone lists all "
+            "abbreviations, and <code>ex settings</code> opens this dialog. Leave "
+            "empty to match abbreviations directly. The window without KRunner needs "
+            "no keyword."
+        ))
+        self.trigger_example = QLabel()
+        form.addRow("", self.trigger_example)
+        return w
+
+    def _build_keys_tab(self) -> QWidget:
+        """The keys of the window ([window] key_… in the file)."""
+        w = QWidget()
+        form = QFormLayout(w)
+        form.addRow(self._hint(
+            "The keys of the window without KRunner. Click a field and press the new "
+            "combination; the small button that appears at its end clears it, and an empty "
+            "field is the usual key. Esc always closes the window, and the arrows move in "
+            "the list."
+        ))
+        self.key_edits = {}
+        for name, label in KEY_LABELS.items():
+            edit = QKeySequenceEdit()
+            if hasattr(edit, "setMaximumSequenceLength"):  # Qt 6.5: one combination
+                edit.setMaximumSequenceLength(1)
+            if hasattr(edit, "setClearButtonEnabled"):
+                edit.setClearButtonEnabled(True)
+            edit.keySequenceChanged.connect(self._general_changed)
+            self.key_edits[name] = edit
+            form.addRow(f"{label}:", edit)
+        reset = QPushButton(QIcon.fromTheme("edit-undo"), "Usual Keys")
+        reset.clicked.connect(lambda: [self.key_edits[n].setKeySequence(
+            QKeySequence(WINDOW_DEFAULTS[n])) for n in WINDOW_KEYS])
+        form.addRow("", reset)
+        return w
+
+    def key_problem(self) -> str:
+        """Two actions with the same key, said in words; "" if there are none."""
+        seen = {}
+        for name, edit in self.key_edits.items():
+            text = edit.keySequence().toString(QKeySequence.SequenceFormat.PortableText) \
+                or WINDOW_DEFAULTS[name]
+            if text.lower() in seen:
+                return (f"“{KEY_LABELS[seen[text.lower()]]}” and “{KEY_LABELS[name]}” "
+                        f"have the same key, {text}.")
+            seen[text.lower()] = name
+        return ""
 
     def _build_window_tab(self) -> QWidget:
         """The options of the window without KRunner ([window] in the file)."""
@@ -402,6 +453,18 @@ class SettingsDialog(QDialog):
         form.addRow("Height of the list:", self.rows_spin)
         self.preview_check = QCheckBox("Show the whole result under the list")
         form.addRow("Preview:", self.preview_check)
+        self.center_check = QCheckBox("In the middle of the screen (if not: centred in its "
+                                      "upper part)")
+        form.addRow("Position:", self.center_check)
+        self.paste_delay_spin = QDoubleSpinBox(minimum=PASTE_DELAY_RANGE[0],
+                                               maximum=PASTE_DELAY_RANGE[1], singleStep=0.1,
+                                               decimals=1, suffix=" s")
+        form.addRow("Paste after:", self.paste_delay_spin)
+        form.addRow("", self._hint(
+            "When a key pastes, the window closes first, and the paste comes after this "
+            "time, so the window where you were has the focus again. Make it longer if "
+            "the paste goes nowhere."
+        ))
         self.blur_check = QCheckBox("Close it when another window gets the focus")
         form.addRow("Focus:", self.blur_check)
 
@@ -416,9 +479,10 @@ class SettingsDialog(QDialog):
 
         # cualquier cambio marca el diálogo como modificado
         for check in (self.system_font_check, self.preview_check, self.blur_check,
-                      self.tray_check, self.autostart_check):
+                      self.tray_check, self.autostart_check, self.center_check):
             check.toggled.connect(self._general_changed)
-        for spin in (self.font_size_spin, self.width_spin, self.rows_spin):
+        for spin in (self.font_size_spin, self.width_spin, self.rows_spin,
+                     self.paste_delay_spin):
             spin.valueChanged.connect(self._general_changed)
         self.font_combo.currentFontChanged.connect(self._general_changed)
         self.scheme_combo.currentIndexChanged.connect(self._general_changed)
@@ -437,6 +501,10 @@ class SettingsDialog(QDialog):
         self.blur_check.setChecked(window["hide_on_blur"])
         self.tray_check.setChecked(window["tray_icon"])
         self.autostart_check.setChecked(autostart_enabled())
+        self.center_check.setChecked(window["center"])
+        self.paste_delay_spin.setValue(window["paste_delay"])
+        for name, edit in self.key_edits.items():
+            edit.setKeySequence(QKeySequence(window[name]))
 
     def _window_settings(self) -> dict:
         return {
@@ -449,6 +517,11 @@ class SettingsDialog(QDialog):
             "preview": self.preview_check.isChecked(),
             "hide_on_blur": self.blur_check.isChecked(),
             "tray_icon": self.tray_check.isChecked(),
+            "center": self.center_check.isChecked(),
+            "paste_delay": round(self.paste_delay_spin.value(), 1),
+            # an empty field is the usual key
+            **{name: edit.keySequence().toString(QKeySequence.SequenceFormat.PortableText)
+               or WINDOW_DEFAULTS[name] for name, edit in self.key_edits.items()},
         }
 
     def _build_abbr_tab(self) -> QWidget:
@@ -637,7 +710,7 @@ class SettingsDialog(QDialog):
         for e in self.entries:
             if problems := entry_problems(e, counts):
                 return self._fail(e, next(iter(problems.values())))
-        return self.prefix_problem() or None
+        return self.prefix_problem() or self.key_problem() or None
 
     def select_key(self, key: str) -> None:
         """Show abbreviation key (case-insensitive), if it exists."""

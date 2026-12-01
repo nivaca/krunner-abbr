@@ -13,6 +13,18 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
   color the window and its tray menu, the settings dialog and the form of
   the questions. The window changes at once. The old values `light` and
   `dark` are read as Breeze and Breeze Dark.
+- **Keys of the window**: Enter copies, and **Ctrl+Enter** copies, closes the
+  window and pastes (before it was Shift+Enter). These keys, and those of
+  the template, of editing and of the settings, can be changed in a new
+  tab Keys of the settings dialog (`key_…` in `[window]`); the line under
+  the results shows the keys of now.
+- **Paste delay**: how long the window waits after closing before it
+  pastes, `paste_delay` in `[window]`, 0.5 seconds by default.
+- **Centred window**: `center` in `[window]` opens it in the middle of
+  the screen instead of the upper part. On Plasma with Wayland, where a
+  program can not place its windows, a small KWin script places it.
+- The options that are only for KRunner (the trigger keyword) are in a
+  tab of their own, KRunner, the last one of the settings dialog.
 - A test checks that the text of every theme can be read (4.5 to 1);
   Breeze keeps the blue selection of KDE.
 - The chosen result stayed unmarked after the settings of the window

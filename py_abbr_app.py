@@ -24,7 +24,7 @@ abbreviations, with the same configuration as the KRunner runner.
 Give the command "py-abbr app" a global shortcut in your desktop settings:
 the first time it starts the app, after that it shows or hides its window.
 Type an abbreviation (no keyword needed), |filters, "case …" or "clip …".
-Enter copies the result; Shift+Enter (or |paste at the end) also pastes it."""
+Enter copies the result; Ctrl+Enter (or |paste at the end) also pastes it."""
 
 APP_SERVICE = "io.github.nivaca.AbbrApp"
 APP_PATH = "/app"

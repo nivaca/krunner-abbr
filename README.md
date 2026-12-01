@@ -322,12 +322,16 @@ see the template.
 | Key | What it does |
 |---|---|
 | Enter | Copies the result (as in KRunner, `\|paste` at the end pastes it too). |
-| Shift+Enter | Copies and pastes it in the window where you were. |
+| Ctrl+Enter | Copies the result, closes the window and pastes it in the window where you were (half a second later). |
 | Up, Down, Page Up, Page Down | Move in the list. |
 | Alt+T | Copies the template of the abbreviation, not the result. |
 | Alt+E | Opens the abbreviation in the settings dialog. |
 | Ctrl+, | Opens the settings dialog (also in the menu of the tray icon). |
 | Esc | Closes the window. It closes also when you click somewhere else. |
+
+Enter, Ctrl+Enter, Alt+T, Alt+E and Ctrl+, can be changed in the tab **Keys** of the settings
+dialog; the line under the results always shows the keys of now. Esc and the arrows are
+fixed.
 
 The program stays running in the background, so the window opens fast. If the desktop
 has a system tray, there is an icon with a menu (open, settings, help, the list of
@@ -343,6 +347,12 @@ The settings dialog has a tab **Window** only for this window. There you choose:
   Solarized Light, Solarized Dark, Sepia or High contrast. The theme is for the window,
   the settings dialog and the questions; the rest of the desktop stays as it is,
 - the width, and how many results are seen without scrolling,
+- where the window opens: centred in the upper part of the screen, like KRunner, or in the
+  middle. On X11 the program puts it there itself; on Wayland a program can not do this,
+  so in Plasma a small KWin script does it, and in other Wayland desktops the desktop
+  decides,
+- how long to wait after closing the window before pasting (0.5 seconds; make it longer
+  if the paste goes nowhere),
 - if the whole result is shown under the list,
 - if the window closes when you click in another window,
 - the tray icon, and if the window starts with the session (hidden, only in the tray).
@@ -406,6 +416,13 @@ rows = 8
 preview = true
 hide_on_blur = true
 tray_icon = true
+center = false
+paste_delay = 0.5
+key_copy = "Return"
+key_paste = "Ctrl+Return"
+key_template = "Alt+T"
+key_edit = "Alt+E"
+key_settings = "Ctrl+,"
 ```
 
 | Setting | Default | Meaning |
@@ -418,6 +435,9 @@ tray_icon = true
 | `preview` | `true` | The whole result under the list. |
 | `hide_on_blur` | `true` | The window closes when another window gets the focus. |
 | `tray_icon` | `true` | The icon in the system tray. |
+| `center` | `false` | `true`: the window opens in the middle of the screen; `false`: centred in its upper part. |
+| `paste_delay` | `0.5` | Seconds between closing the window and pasting, from 0.1 to 5. |
+| `key_copy`, `key_paste`, `key_template`, `key_edit`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
 
 A wrong value (a word where a number goes, a width of 5000) is not an error: the window
 uses the nearest good value, or the default.

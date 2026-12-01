@@ -14,6 +14,18 @@ Las versiones publicadas están en
   colorean la ventana y el menú de su bandeja, el diálogo de configuración
   y el formulario de las preguntas. La ventana cambia al instante. Los
   valores viejos `light` y `dark` se leen como Breeze y Breeze Dark.
+- **Teclas de la ventana**: Intro copia, y **Ctrl+Intro** copia, cierra la
+  ventana y pega (antes era Mayús+Intro). Estas teclas, y las de la
+  plantilla, la edición y la configuración, se cambian en una pestaña
+  nueva, Keys, del diálogo de configuración (`key_…` en `[window]`); la
+  línea bajo los resultados muestra las teclas vigentes.
+- **Espera para pegar**: cuánto espera la ventana después de cerrarse
+  antes de pegar, `paste_delay` en `[window]`, medio segundo por omisión.
+- **Ventana centrada**: `center` en `[window]` la abre en el medio de la
+  pantalla en lugar de la parte de arriba. En Plasma con Wayland, donde un
+  programa no puede ubicar sus ventanas, la ubica un pequeño script de KWin.
+- Las opciones que son solo de KRunner (la palabra clave) están en una
+  pestaña propia, KRunner, la última del diálogo de configuración.
 - Una prueba revisa que el texto de cada tema se lea (4,5 a 1); Breeze
   conserva la selección azul de KDE.
 - El resultado elegido quedaba sin marcar después de cambiar las opciones

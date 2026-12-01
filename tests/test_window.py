@@ -182,13 +182,76 @@ class Window(unittest.TestCase):
         original = W.open_settings
         W.open_settings = lambda key="": opened.append(key)
         try:
-            shortcut = next(s for s in self.window.findChildren(W.QShortcut)
-                            if s.key().toString() == "Ctrl+,")
-            shortcut.activated.emit()
+            self.key(Qt.Key.Key_Comma, Qt.KeyboardModifier.ControlModifier)
         finally:
             W.open_settings = original
         self.assertEqual(opened, [""])
         self.assertFalse(self.window.isVisible())
+
+    def test_keypad_enter_copies_too(self):
+        self.type("sig")
+        self.key(Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier)
+        self.assertEqual(self.desk.copied[-1][0], "Best,\nYour Name")
+
+    def test_ctrl_enter_closes_and_pastes_after_the_delay(self):
+        from gi.repository import GLib
+
+        self.engine.active_window = lambda callback: callback([])  # never ask KWin
+        self.type("sig")
+        self.assertEqual(self.engine.paste_delay, 0.5)
+        self.key(Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        self.assertFalse(self.window.isVisible())
+        loop = GLib.MainLoop()
+        GLib.timeout_add(300, loop.quit)
+        loop.run()
+        self.assertEqual(self.desk.pasted, [])  # not yet: 0.5 s
+        GLib.timeout_add(500, loop.quit)
+        loop.run()
+        self.assertEqual(self.desk.pasted, [("ctrl+v", 0)])
+
+    def test_keys_can_be_changed(self):
+        original = support.CONFIG.read_text()
+        try:
+            self.with_window(key_copy="Alt+Return", key_paste="Shift+Return",
+                             key_template="Ctrl+T")
+            self.assertIn("Shift+Enter pastes", self.window.hint.text())
+            self.assertIn("Ctrl+T template", self.window.hint.text())
+            self.type("upper")
+            self.key(Qt.Key.Key_Return)  # Enter does nothing now
+            self.assertEqual(self.desk.copied, [])
+            self.key(Qt.Key.Key_T, Qt.KeyboardModifier.ControlModifier)
+            self.assertEqual(self.desk.copied[-1][0], "{input|upper}")
+            self.window.popup()
+            self.type("sig")
+            self.key(Qt.Key.Key_Return, Qt.KeyboardModifier.AltModifier)
+            self.assertEqual(self.desk.copied[-1][0], "Best,\nYour Name")
+        finally:
+            support.CONFIG.write_text(original)
+            W.sync_tray(self.window)
+        self.assertIn("Enter copies", self.window.hint.text())
+
+    def test_wrong_keys_fall_back(self):
+        self.assertEqual(W.key_text("Ctrl+Return"), "Ctrl+Return")
+        self.assertEqual(W.key_text("no such key at all"), "")
+        self.assertEqual(W.key_label("Return"), "Enter")
+
+    def test_place_upper_part_or_centre(self):
+        screen = self.window.screen().availableGeometry()
+        self.window.place()
+        self.assertEqual(self.window.y(), screen.top() + screen.height() // 5)
+        self.assertEqual(self.window.x(), screen.left() + (screen.width() - self.window.width()) // 2)
+        self.engine.cfg.window["center"] = True
+        self.window.place()
+        full = self.window.full_height()
+        self.assertEqual(self.window.y(), max(screen.top(),
+                                              screen.top() + (screen.height() - full) // 2))
+        self.assertGreater(full, self.window.line.height() * 3)
+
+    def test_kwin_script_for_wayland(self):
+        js = W.place_js("io.github.nivaca.AbbrApp", True, 500)
+        self.assertIn('"io.github.nivaca.abbrapp"', js)
+        self.assertIn("true ? area.y + (area.height - full) / 2", js)
+        self.assertIn("Math.max(g.height, 500)", js)
 
     def test_escape_and_template(self):
         self.type("upper")

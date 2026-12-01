@@ -40,7 +40,7 @@ ACTIONS = {
     "template": ("Copy the template instead of the expansion", "text-x-generic"),
     "edit": ("Edit this abbreviation", "document-edit"),
 }
-PASTE_DELAY = 0.35  # seconds for the launcher to close and the previous window to get focus
+PASTE_DELAY = 0.35  # seconds for KRunner to close and the previous window to get focus
 WINDOW_CACHE = Path.home() / ".cache" / "py-abbr"
 # el script de KWin devuelve la ventana activa llamando a ReportWindow por D-Bus
 WINDOW_JS = """const w = workspace.activeWindow;
@@ -58,6 +58,34 @@ class Result(NamedTuple):
     category: int
     relevance: float
     props: dict
+
+
+def kwin_script(name: str, source: str) -> bool:
+    """Load and run a KWin script (Plasma); False where there is no KWin.
+
+    The script is written to WINDOW_CACHE/name.js, and a script loaded before with the
+    same name is unloaded first.
+    """
+    try:
+        import dbus
+
+        bus = dbus.SessionBus()
+        if not bus.name_has_owner("org.kde.KWin"):
+            return False
+        path = WINDOW_CACHE / f"{name}.js"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source)
+        scripting = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"),
+                                   "org.kde.kwin.Scripting")
+        scripting.unloadScript(name)
+        # loadScript tiene dos formas: sin la firma, dbus-python elige la de un argumento
+        script_id = scripting.loadScript(str(path), name, signature="ss")
+        dbus.Interface(bus.get_object("org.kde.KWin", f"/Scripting/Script{script_id}"),
+                       "org.kde.kwin.Script").run()
+        return True
+    except Exception as e:
+        print(f"KWin script {name}: {e}", file=sys.stderr)
+        return False
 
 
 def notify_copied(abbr: dict, text: str, verb: str = "Copied") -> None:
@@ -97,6 +125,8 @@ class Engine:
         # expansions shown in the last query, so Run copies exactly what was displayed
         self.shown: dict[str, str] = {}
         self.window_callback = None  # waiting for report_window
+        # la ventana pone aquí su [window] paste_delay; KRunner usa PASTE_DELAY
+        self.paste_delay = PASTE_DELAY
         self._clipboard: str | None = None  # leído una sola vez por consulta
         # un nombre por interfaz, para que el runner y la aplicación no se pisen
         self.window_script_name = f"py-abbr-active-window-{path.strip('/') or 'x'}"
@@ -401,7 +431,7 @@ class Engine:
             return False
 
         # wait for the launcher to close, so the previous window has the focus again
-        GLib.timeout_add(int(PASTE_DELAY * 1000), lambda: self.active_window(with_window))
+        GLib.timeout_add(int(self.paste_delay * 1000), lambda: self.active_window(with_window))
 
     def active_window(self, callback) -> bool:
         """Find the focused window; callback gets its lowercase app ids ([] if unknown).

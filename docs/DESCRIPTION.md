@@ -252,10 +252,24 @@ palette is also given to each widget.  And in High contrast, the
 stylesheet that draws the white borders made the list ignore the black
 text of the selection, which then had to go in the stylesheet too.
 
+In the same version the window got the keys and the place I wanted.
+Enter copies, Ctrl+Enter copies, closes the window and pastes, and these
+keys, with those of the template, of editing and of the settings, can be
+changed in a tab of their own; they go through the key handler of the
+search line, so the line under the results can always show the keys of
+now.  The paste waits a time that can be set, half a second by default,
+for the window where one was to have the focus again.  The window opens
+centred in the upper part of the screen, like KRunner, or in the
+middle.  On X11 it moves itself there; on Wayland a program can not place
+its own windows, so on Plasma a small KWin script places it, the same
+kind of script that already tells which window has the focus.  The only
+option that concerns KRunner alone, its keyword, went to the last tab of
+the settings dialog.
+
 Testing
 -------
 
-The program has 64 tests in `tests/`.  They check the filters, the
+The program has 72 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

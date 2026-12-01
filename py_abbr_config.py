@@ -41,7 +41,17 @@ WINDOW_DEFAULTS = {
     "preview": True,          # the whole result under the list
     "hide_on_blur": True,     # close when another window gets the focus
     "tray_icon": True,        # the icon in the system tray
+    "center": False,          # in the middle of the screen; if not, centred in its upper part
+    "paste_delay": 0.5,       # seconds between closing the window and pasting
+    # las teclas de la ventana, en el formato de QKeySequence ("Ctrl+Return")
+    "key_copy": "Return",
+    "key_paste": "Ctrl+Return",
+    "key_template": "Alt+T",
+    "key_edit": "Alt+E",
+    "key_settings": "Ctrl+,",
 }
+WINDOW_KEYS = ("key_copy", "key_paste", "key_template", "key_edit", "key_settings")
+PASTE_DELAY_RANGE = (0.1, 5.0)
 COLOR_SCHEMES = THEMES  # los temas de color, de py_abbr_themes
 WIDTH_RANGE = (400, 1600)
 ROWS_RANGE = (3, 20)
@@ -73,6 +83,17 @@ def window_settings(table: dict, old: dict | None = None) -> dict:
     out["width"] = min(max(out["width"], WIDTH_RANGE[0]), WIDTH_RANGE[1])
     out["rows"] = min(max(out["rows"], ROWS_RANGE[0]), ROWS_RANGE[1])
     out["font_size"] = 0.0 if out["font_size"] < 4 else min(out["font_size"], 72.0)
+    out["paste_delay"] = round(min(max(out["paste_delay"], PASTE_DELAY_RANGE[0]),
+                                   PASTE_DELAY_RANGE[1]), 2)
+    # una tecla vacía es la de siempre; si dos acciones tienen la misma, la segunda vuelve a
+    # la suya (Qt revisa luego que se entiendan)
+    seen = set()
+    for key in WINDOW_KEYS:
+        text = out[key] or WINDOW_DEFAULTS[key]
+        if text.lower() in seen:
+            text = WINDOW_DEFAULTS[key]
+        seen.add(text.lower())
+        out[key] = text
     return out
 
 

@@ -13,7 +13,8 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from py_abbr_config import as_list, CONFIG_FILE, DEFAULT_PREFIX, Usage, USAGE_FILE
+from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, USAGE_FILE, WINDOW_KEYS, Usage,
+                            as_list)
 from py_abbr_desktop import get_clipboard
 from py_abbr_filters import FILTERS, markdown_to_html, QUOTE_STYLES
 from py_abbr_match import CLIP_MAX, clipboard_matches, LAZY_TIMEOUT, run_chain
@@ -662,6 +663,12 @@ converting the new double quotes again.</p>
         ("hide_on_blur", c(yes(w["hide_on_blur"])), "The window closes when another window "
          "gets the focus."),
         ("tray_icon", c(yes(w["tray_icon"])), "The icon in the system tray."),
+        ("center", c(yes(w["center"])), "true: the window opens in the middle of the screen; "
+         "false: centred in its upper part."),
+        ("paste_delay", c(str(w["paste_delay"])), "Seconds between closing the window and "
+         "pasting (0.1 to 5)."),
+        ("key_copy … key_settings", c(", ".join(w[k] for k in WINDOW_KEYS)), "The keys of "
+         "the window: copy, copy and paste, template, edit, settings."),
     ]
     field_rows = [
         ("text", "The template, with placeholders. The only required field."),

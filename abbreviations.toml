@@ -116,6 +116,14 @@ rows = 8               # results seen without scrolling, 3 to 20
 preview = true         # the whole result under the list
 hide_on_blur = true    # close the window when another window gets the focus
 tray_icon = true       # the icon in the system tray
+center = false         # true: in the middle of the screen; false: centred in its upper part
+paste_delay = 0.5      # seconds between closing the window and pasting (0.1 to 5)
+# the keys of the window ("Return" is Enter); the settings dialog has them in the tab Keys
+key_copy = "Return"        # copy the result
+key_paste = "Ctrl+Return"  # copy, close the window and paste
+key_template = "Alt+T"     # copy the template, not the result
+key_edit = "Alt+E"         # open the abbreviation in the settings dialog
+key_settings = "Ctrl+,"    # open the settings dialog
 
 [abbr]
 # --- dates & times
