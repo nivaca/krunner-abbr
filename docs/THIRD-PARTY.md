@@ -1,0 +1,64 @@
+Open-source software used by py-abbr
+====================================
+
+*(Español: [TERCEROS_es.md](TERCEROS_es.md))*
+
+py-abbr is free software, under the GNU General Public License, version 3 or
+later (GPL-3.0-or-later). It is built on the open-source software listed here:
+the libraries it imports, the programs it runs, and the data it uses.
+Licences are given as SPDX identifiers, as each project declares them.
+
+All of these licences allow their use in a program under the GPL 3. PySide6
+and Qt are used under the GNU LGPL 3, as libraries loaded at run time; the
+LGPL 2.0 of the Breeze colour schemes allows its content to be used under the
+GPL.
+
+
+The libraries py-abbr needs
+---------------------------
+
+| Software | Licence | What py-abbr does with it |
+|---|---|---|
+| [Python](https://www.python.org) 3.14 or later | PSF-2.0 | The whole program |
+| [dbus-python](https://gitlab.freedesktop.org/dbus/dbus-python) | MIT | The KRunner service, the single copy of the window, Klipper, the portal, notifications |
+| [PyGObject](https://pygobject.gnome.org) (GLib) | LGPL-2.1-or-later | The main loop of the KRunner service, timers and threads of the engine |
+
+
+Optional libraries
+------------------
+
+| Software | Licence | What py-abbr does with it |
+|---|---|---|
+| [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) (with Qt 6) | GPL-3.0-only | The window, the settings dialog, the form of the questions (tried first) |
+| [PySide6](https://pyside.org) and Shiboken6 (with Qt 6) | LGPL-3.0-only (or GPL-2.0-only or GPL-3.0-only) | The same, when PyQt6 is not there |
+| [PyYAML](https://pyyaml.org) | MIT | Reading espanso files, for the importer |
+
+
+Programs it runs, when they are there
+-------------------------------------
+
+| Program | Licence | What for |
+|---|---|---|
+| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) | GPL-3.0-or-later | The clipboard on Wayland without Klipper, formatted text, the selection |
+| [xclip](https://github.com/astrand/xclip) | GPL-2.0-or-later | The clipboard on X11 without Klipper |
+| [ydotool](https://github.com/ReimuNotMoe/ydotool) | AGPL-3.0-only | Pasting, when the portal does not work |
+| [wtype](https://github.com/atx/wtype) | MIT | Pasting, on some Wayland compositors |
+| [xdotool](https://github.com/jordansissel/xdotool) | BSD-3-Clause | Pasting on X11 |
+| [xprop](https://gitlab.freedesktop.org/xorg/app/xprop) | MIT | The focused window on X11 |
+| [kdialog](https://invent.kde.org/utilities/kdialog) | GPL-2.0-or-later | The questions, one by one, without Qt for Python |
+| [curl](https://curl.se) | curl | Only some bundled examples (BibTeX for a DOI) |
+
+
+Data and ideas taken from other projects
+----------------------------------------
+
+| Project | Authors | Licence | What was taken |
+|---|---|---|---|
+| [Breeze](https://invent.kde.org/plasma/breeze) (its colour schemes `BreezeLight.colors` and `BreezeDark.colors`) | KDE: Andrew Lake, Marco Martin, Nate Graham, Noah Davis, Neal Gompa, David Redondo, Thomas Duckworth | LGPL-2.0-or-later | Copied: the colours of the themes Breeze and Breeze Dark (window, view, button, selection and tooltip colours, links), in `py_abbr_themes.py`. The shades for borders (Light, Mid, Dark, Shadow) and the colour of disabled text are mine. |
+| [Nord](https://www.nordtheme.com) | Sven Greb (Arctic Ice Studio) and contributors | MIT | The colours of its palette, for the theme Nord, as they are in py-pdftools; the colour of the selection is darker than Nord's, so that its text can be read (4.5 to 1). |
+| [Solarized](https://ethanschoonover.com/solarized/) | Ethan Schoonover | MIT | The colours of its palette, for the themes Solarized Light and Solarized Dark, as they are in py-pdftools; the text of the light one is darker than the original grey, which is faint on its cream. |
+| [espanso](https://espanso.org) | Federico Terzi and contributors | GPL-3.0-only | Only its file format, read by the importer (`py_abbr_import.py`); no code of espanso was copied or read. |
+
+The themes Sepia and High contrast, and the design of the themes (whole
+palettes, the contrast checked by a test), come from py-pdftools, by the same
+author.

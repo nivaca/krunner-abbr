@@ -30,6 +30,7 @@ from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QList
                                        QStyledItemDelegate, QStyleOptionViewItem,
                                        QSystemTrayIcon, QVBoxLayout, QWidget)
 from py_abbr_template import split_cursor
+from py_abbr_themes import apply_theme
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
 HINT = ("Enter copies · Shift+Enter pastes · Alt+T template · Alt+E edit · "
@@ -298,16 +299,21 @@ class Launcher(QWidget):
         self.preview.setFixedHeight(QFontMetrics(mono).height() * 6)
         self.list.setFixedHeight(row_height(height) * window["rows"] + 4)
         self.setFixedWidth(window["width"])
-        palette = scheme_palette(window["color_scheme"])
-        # un borde fino, porque la ventana no tiene marco; con los colores de la paleta
-        # escritos, porque palette(…) en la hoja de estilo lee la de la aplicación.
-        # Primero la hoja: al cambiarla, Qt 6.12 repone la paleta de los widgets de dentro
+        # el tema es de toda la aplicación: también el menú de la bandeja
+        apply_theme(QApplication.instance(), window["color_scheme"])
+        palette = QApplication.palette()
+        # un borde fino, porque la ventana no tiene marco, con los colores del tema escritos
         self.box.setStyleSheet(
             f"QFrame#box {{ border: 1px solid {palette.color(QPalette.ColorRole.Mid).name()}; "
             f"border-radius: 6px; background: {palette.color(QPalette.ColorRole.Window).name()}; }}")
+        # y la paleta a cada widget, después de la hoja: Qt 6.12 no le pasa el cambio de la
+        # aplicación a una ventana que ya mostró resultados (Qt 6.11 sí)
         for widget in (self, *self.findChildren(QWidget)):
             widget.setPalette(palette)
+        row = self.list.currentRow()
         self.list.reset()  # the rows measure themselves again with the new font
+        if row >= 0:  # reset() pierde la fila elegida: Enter no tendría qué copiar
+            self.list.setCurrentRow(row)
         # otra vez colapsada o no, con la vista previa o sin ella
         collapsed, self.collapsed = getattr(self, "collapsed", True), None
         self.collapse(collapsed)
@@ -412,38 +418,6 @@ class Launcher(QWidget):
             self.list.setCurrentRow(max(0, min(len(self.results) - 1, row)))
             return True
         return super().eventFilter(obj, event)
-
-
-# colores propios para "light" y "dark": pedirle el esquema a Qt (setColorScheme) es solo un
-# deseo, que el tema de la plataforma puede no atender
-SCHEMES = {
-    "dark": {"Window": "#26292d", "WindowText": "#ececec", "Base": "#1e2124",
-             "AlternateBase": "#2b2f33", "Text": "#ececec", "Button": "#30343a",
-             "ButtonText": "#ececec", "Highlight": "#3b78c4", "HighlightedText": "#ffffff",
-             "PlaceholderText": "#9aa1a8", "Mid": "#4a4f55", "ToolTipBase": "#30343a",
-             "ToolTipText": "#ececec", "disabled": "#7a8087"},
-    "light": {"Window": "#f2f3f4", "WindowText": "#202326", "Base": "#ffffff",
-              "AlternateBase": "#f6f7f8", "Text": "#202326", "Button": "#f8f9fa",
-              "ButtonText": "#202326", "Highlight": "#3b78c4", "HighlightedText": "#ffffff",
-              "PlaceholderText": "#6b737b", "Mid": "#c4c9ce", "ToolTipBase": "#ffffe0",
-              "ToolTipText": "#202326", "disabled": "#9ea4aa"},
-}
-
-
-def scheme_palette(scheme: str) -> QPalette:
-    """The palette of the window: the application's, or a light or dark one of its own."""
-    palette = QPalette(QApplication.palette())
-    colors = SCHEMES.get(scheme)
-    if colors is None:  # "system"
-        return palette
-    for name, color in colors.items():
-        if name != "disabled":
-            palette.setColor(getattr(QPalette.ColorRole, name), QColor(color))
-    # el texto apagado (la línea de teclas, por ejemplo)
-    for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text,
-                 QPalette.ColorRole.ButtonText):
-        palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(colors["disabled"]))
-    return palette
 
 
 def sync_tray(window: Launcher) -> None:

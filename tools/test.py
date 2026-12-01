@@ -35,7 +35,7 @@ TESTS = ROOT / "tests"
 #  Los archivos que más tardan, que arrancan primero (los demás siguen en
 #  orden alfabético): medidos con -v (2026-12-01: el primero es lo que tarda
 #  la suite entera)
-SLOW = ("test_window.py", "test_settings.py", "test_engine.py", "test_cli.py")
+SLOW = ("test_window.py", "test_settings.py", "test_engine.py", "test_cli.py", "test_themes.py")
 
 
 def files(names: list[str]) -> list[Path]:

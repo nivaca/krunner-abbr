@@ -17,6 +17,7 @@ from py_abbr_config import as_list, CONFIG_FILE, DEFAULT_PREFIX, Usage, USAGE_FI
 from py_abbr_desktop import get_clipboard
 from py_abbr_filters import FILTERS, markdown_to_html, QUOTE_STYLES
 from py_abbr_match import CLIP_MAX, clipboard_matches, LAZY_TIMEOUT, run_chain
+from py_abbr_themes import THEMES
 from py_abbr_template import (
     ABBR_TEXTS, ask_prompts, choices, CURSOR_MARK, expand, is_lazy, needs_input,
     PLACEHOLDER_RE, placeholder_spec, with_includes,
@@ -653,8 +654,8 @@ converting the new double quotes again.</p>
         ("font", c(f'"{w["font"]}"'), 'A font family, like "Noto Serif". Empty: the font '
          "of the system."),
         ("font_size", c(str(w["font_size"])), "Size in points. 0: the size of the system."),
-        ("color_scheme", c(f'"{w["color_scheme"]}"'), '"system", "light" or "dark", only for '
-         "the window."),
+        ("color_scheme", c(f'"{w["color_scheme"]}"'), "The theme of the windows: "
+         + ", ".join(f'"{t}"' for t in THEMES) + "."),
         ("width", c(str(w["width"])), "Width of the window, in pixels (400 to 1600)."),
         ("rows", c(str(w["rows"])), "How many results are seen without scrolling (3 to 20)."),
         ("preview", c(yes(w["preview"])), "The whole result under the list."),

@@ -109,7 +109,8 @@ disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. [
 [window]               # only for the window without KRunner (py_abbr_app.py)
 font = ""              # a font family, e.g. "Noto Serif"; "" = the font of the system
 font_size = 0          # points; 0 = the size of the system
-color_scheme = "system"  # "system", "light" or "dark"
+color_scheme = "system"  # "system", "breeze", "breeze-dark", "nord", "solarized-light",
+                         # "solarized-dark", "sepia" or "contrast"
 width = 680            # pixels, 400 to 1600
 rows = 8               # results seen without scrolling, 3 to 20
 preview = true         # the whole result under the list

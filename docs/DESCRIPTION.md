@@ -18,9 +18,13 @@ Software Foundation License, and it uses dbus-python (MIT licence) and
 PyGObject (LGPL 2.1 or later) to speak with the desktop.  The windows use
 PyQt6 (GPL 3) or PySide6 (LGPL 3), whichever works on the system, and the
 import of espanso files uses PyYAML (MIT licence).  No code was copied
-from other projects.  The importer reads the file format of espanso, the
-text expander of Federico Terzi (GPL 3), but it only converts the files;
-nothing of espanso's code was taken or studied for it.
+from other projects.  The colours of two themes are KDE's own, from its
+Breeze colour schemes (LGPL 2.0 or later), and those of Nord and
+Solarized (MIT) come through py-pdftools.  The importer reads the file
+format of espanso, the text expander of Federico Terzi (GPL 3), but it
+only converts the files; nothing of espanso's code was taken or studied
+for it.  [THIRD-PARTY.md](THIRD-PARTY.md) lists all of them, with their
+authors and licences.
 
 Nicolas Vaughan is Associate Professor of Literature at the School of Arts
 and Humanities of the Universidad de los Andes, Bogotá, Colombia.
@@ -227,14 +231,36 @@ is named by what it does.  In 4.1.0 the program says py-abbr everywhere
 it names itself; the menu entry keeps "Abbreviation expander" as its
 description, so a search for "abbreviation" still finds it.
 
+9. Colour themes
+----------------
+
+I wanted the same colour themes as in py-pdftools.  The light and dark
+palettes the window had were replaced by its themes: whole palettes for
+every role of Qt, so the style of the desktop has nothing to fill in with
+the colours of the opposite theme.  Breeze and Breeze Dark were added
+with the real colours of KDE, read from its colour schemes; Nord,
+Solarized, Sepia and High contrast are those of py-pdftools.  A test
+checks, as there, that the text of each theme reaches a contrast of 4.5
+to 1.  Breeze is the exception for the selection: KDE's blue with white
+text gives 2.4, and I left it as in KDE, so that Breeze is Breeze.
+
+The theme is now of the whole application, not only of the window, so
+the tray menu, the settings dialog and the form of the questions take it
+too.  Qt 6.12 gave two surprises.  A window that had already shown
+results did not take a new palette of the application (6.11 did), so the
+palette is also given to each widget.  And in High contrast, the
+stylesheet that draws the white borders made the list ignore the black
+text of the selection, which then had to go in the stylesheet too.
+
 Testing
 -------
 
-The program has 57 tests in `tests/`.  They check the filters, the
+The program has 64 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
-(checked, and applied at once), the move of the old folders, that the
+(checked, and applied at once), the colour themes (complete, readable,
+applied and undone), the move of the old folders, that the
 answers of the
 KRunner service can be sent by D-Bus, the window and the settings dialog
 and the form (without a screen), the command line and the help pages.

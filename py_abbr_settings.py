@@ -33,7 +33,8 @@ from py_abbr_filters import FILTERS, markdown_to_html, one_line
 from py_abbr_match import LAZY_TIMEOUT
 from py_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
 from py_abbr_app import autostart_enabled, set_autostart
-from py_abbr_form import run_form
+from py_abbr_form import apply_config_theme, run_form
+from py_abbr_themes import THEME_NAMES, apply_theme
 
 KEY_RE = re.compile(r"^\S+$")
 # list items: the index in SettingsDialog.entries (None on a group header), and the group
@@ -386,11 +387,11 @@ class SettingsDialog(QDialog):
 
         self.scheme_combo = QComboBox()
         for scheme in COLOR_SCHEMES:
-            self.scheme_combo.addItem({"system": "As the system", "light": "Light",
-                                       "dark": "Dark"}[scheme], scheme)
+            self.scheme_combo.addItem(THEME_NAMES[scheme], scheme)
         form.addRow("Colors:", self.scheme_combo)
         form.addRow("", self._hint(
-            "Light or dark only changes the window; the rest of the desktop stays as it is."
+            "The theme of the window, of this dialog and of the questions; the rest of the "
+            "desktop stays as it is. Breeze and Breeze Dark are the colors of KDE."
         ))
 
         self.width_spin = QSpinBox(minimum=WIDTH_RANGE[0], maximum=WIDTH_RANGE[1],
@@ -681,6 +682,8 @@ class SettingsDialog(QDialog):
         except OSError as e:
             QMessageBox.warning(self, "Start with the session", str(e))
         self.set_dirty(False)
+        # el diálogo toma también el tema elegido
+        apply_theme(QApplication.instance(), settings["window"]["color_scheme"])
         if settings["prefix"] != self.saved_prefix:
             # KRunner asks the runner which queries it wants (the keyword) only when it
             # starts: restart it, it comes back by itself the next time it's opened
@@ -1006,6 +1009,7 @@ def main():
     migrate_old_folders()  # la configuración de krunner-abbr, con su nombre nuevo
     app = QApplication(sys.argv)
     app.setApplicationName("py-abbr-settings")
+    apply_config_theme(app)
     dlg = SettingsDialog()
     if len(sys.argv) > 1:  # "py_abbr_settings.py KEY" opens on that abbreviation
         dlg.select_key(sys.argv[1])

@@ -63,6 +63,21 @@ def run_form(prompts: list, title: str = "py-abbr", parent=None) -> list[str] | 
     return [get() for get in getters]
 
 
+def apply_config_theme(app) -> None:
+    """The color theme of [window] in the configuration, for this application."""
+    import tomllib
+
+    from py_abbr_config import CONFIG_FILE, window_settings
+    from py_abbr_themes import apply_theme
+
+    try:
+        data = tomllib.loads(CONFIG_FILE.read_text())
+    except (OSError, tomllib.TOMLDecodeError):
+        data = {}
+    window = window_settings(data.get("window", {}), data.get("settings", {}))
+    apply_theme(app, window["color_scheme"])
+
+
 def main() -> None:
     try:
         from py_abbr_qt.QtWidgets import QApplication
@@ -74,6 +89,7 @@ def main() -> None:
         app = QApplication(sys.argv[:1])
         app.setApplicationName("py-abbr-form")
         app.setDesktopFileName("py-abbr-form")
+        apply_config_theme(app)  # los colores de la ventana, también aquí
         answers = run_form(prompts, sys.argv[1] if len(sys.argv) > 1 else "py-abbr")
     except Exception as e:  # exit 1 would read as "cancelled"
         print(e, file=sys.stderr)

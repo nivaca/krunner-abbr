@@ -95,6 +95,7 @@ class Window(unittest.TestCase):
             self.with_window(width=900, rows=4, preview=False, font_size=15,
                              color_scheme="dark", tray_icon=False)
             self.assertEqual(self.window.width(), 900)
+            self.assertEqual(self.window.list.currentRow(), 0)  # still selected
             self.assertTrue(self.window.preview.isHidden())
             self.assertEqual(self.window.font().pointSizeF(), 15)
             self.assertAlmostEqual(self.window.line.font().pointSizeF(), 19.5)

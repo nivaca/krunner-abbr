@@ -4,6 +4,23 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.2.0 — 2026-12-01
+
+- **Color themes**, as in py-pdftools: besides the colors of the system,
+  Breeze and Breeze Dark (the colors of KDE), Nord, Solarized Light,
+  Solarized Dark, Sepia and High contrast. They are chosen in the tab
+  Window of the settings dialog (`color_scheme` in `[window]`), and they
+  color the window and its tray menu, the settings dialog and the form of
+  the questions. The window changes at once. The old values `light` and
+  `dark` are read as Breeze and Breeze Dark.
+- A test checks that the text of every theme can be read (4.5 to 1);
+  Breeze keeps the blue selection of KDE.
+- The chosen result stayed unmarked after the settings of the window
+  changed, and Enter had nothing to copy.
+- `docs/THIRD-PARTY.md` and `docs/TERCEROS_es.md`: the software that
+  py-abbr uses and the colors taken from Breeze, Nord and Solarized, with
+  their authors and licences.
+
 ## 4.1.0 — 2026-12-01
 
 - **The program is called py-abbr also on the screen**, not

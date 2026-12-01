@@ -5,6 +5,23 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y
 [Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
 
+## 4.2.0 — 2026-12-01
+
+- **Temas de color**, como en py-pdftools: además de los colores del
+  sistema, Breeze y Breeze Dark (los colores de KDE), Nord, Solarized
+  Light, Solarized Dark, Sepia y Alto contraste. Se eligen en la pestaña
+  Window del diálogo de configuración (`color_scheme` en `[window]`) y
+  colorean la ventana y el menú de su bandeja, el diálogo de configuración
+  y el formulario de las preguntas. La ventana cambia al instante. Los
+  valores viejos `light` y `dark` se leen como Breeze y Breeze Dark.
+- Una prueba revisa que el texto de cada tema se lea (4,5 a 1); Breeze
+  conserva la selección azul de KDE.
+- El resultado elegido quedaba sin marcar después de cambiar las opciones
+  de la ventana, y Enter no tenía qué copiar.
+- `docs/THIRD-PARTY.md` y `docs/TERCEROS_es.md`: el software que usa
+  py-abbr y los colores tomados de Breeze, Nord y Solarized, con sus
+  autores y licencias.
+
 ## 4.1.0 — 2026-12-01
 
 - **El programa se llama py-abbr también en pantalla**, no

@@ -1,0 +1,62 @@
+Software libre que usa py-abbr
+==============================
+
+*(English: [THIRD-PARTY.md](THIRD-PARTY.md))*
+
+py-abbr es software libre, bajo la Licencia Pública General de GNU, versión 3
+o posterior (GPL-3.0-or-later). Se apoya en el software libre de esta lista:
+las bibliotecas que importa, los programas que ejecuta y los datos que usa. Las
+licencias van como identificadores SPDX, tal como las declara cada proyecto.
+
+Todas permiten usarse en un programa bajo la GPL 3. PySide6 y Qt se usan bajo
+la LGPL 3 de GNU, como bibliotecas que se cargan al ejecutarse; la LGPL 2.0 de
+los esquemas de color de Breeze permite usar su contenido bajo la GPL.
+
+
+Las bibliotecas que py-abbr necesita
+------------------------------------
+
+| Software | Licencia | Para qué la usa py-abbr |
+|---|---|---|
+| [Python](https://www.python.org) 3.14 o posterior | PSF-2.0 | Todo el programa |
+| [dbus-python](https://gitlab.freedesktop.org/dbus/dbus-python) | MIT | El servicio de KRunner, la copia única de la ventana, Klipper, el portal, las notificaciones |
+| [PyGObject](https://pygobject.gnome.org) (GLib) | LGPL-2.1-or-later | El bucle del servicio de KRunner, los temporizadores y los hilos del motor |
+
+
+Bibliotecas opcionales
+----------------------
+
+| Software | Licencia | Para qué la usa py-abbr |
+|---|---|---|
+| [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) (con Qt 6) | GPL-3.0-only | La ventana, el diálogo de configuración, el formulario de las preguntas (se prueba primero) |
+| [PySide6](https://pyside.org) y Shiboken6 (con Qt 6) | LGPL-3.0-only (o GPL-2.0-only o GPL-3.0-only) | Lo mismo, cuando no está PyQt6 |
+| [PyYAML](https://pyyaml.org) | MIT | Leer los archivos de espanso, para el importador |
+
+
+Programas que ejecuta, si están
+-------------------------------
+
+| Programa | Licencia | Para qué |
+|---|---|---|
+| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) | GPL-3.0-or-later | El portapapeles en Wayland sin Klipper, el texto con formato, la selección |
+| [xclip](https://github.com/astrand/xclip) | GPL-2.0-or-later | El portapapeles en X11 sin Klipper |
+| [ydotool](https://github.com/ReimuNotMoe/ydotool) | AGPL-3.0-only | Pegar, cuando el portal no funciona |
+| [wtype](https://github.com/atx/wtype) | MIT | Pegar, en algunos compositores de Wayland |
+| [xdotool](https://github.com/jordansissel/xdotool) | BSD-3-Clause | Pegar en X11 |
+| [xprop](https://gitlab.freedesktop.org/xorg/app/xprop) | MIT | La ventana activa en X11 |
+| [kdialog](https://invent.kde.org/utilities/kdialog) | GPL-2.0-or-later | Las preguntas, una por una, sin Qt para Python |
+| [curl](https://curl.se) | curl | Solo algunos ejemplos incluidos (BibTeX a partir de un DOI) |
+
+
+Datos e ideas tomados de otros proyectos
+----------------------------------------
+
+| Proyecto | Autores | Licencia | Qué se tomó |
+|---|---|---|---|
+| [Breeze](https://invent.kde.org/plasma/breeze) (sus esquemas de color `BreezeLight.colors` y `BreezeDark.colors`) | KDE: Andrew Lake, Marco Martin, Nate Graham, Noah Davis, Neal Gompa, David Redondo, Thomas Duckworth | LGPL-2.0-or-later | Copiados: los colores de los temas Breeze y Breeze Dark (ventana, vista, botón, selección, ayudas emergentes y enlaces), en `py_abbr_themes.py`. Las sombras de los bordes (Light, Mid, Dark, Shadow) y el color del texto desactivado son propios. |
+| [Nord](https://www.nordtheme.com) | Sven Greb (Arctic Ice Studio) y colaboradores | MIT | Los colores de su paleta, para el tema Nord, tal como están en py-pdftools; el color de la selección es más oscuro que el de Nord, para que su texto se lea (4,5 a 1). |
+| [Solarized](https://ethanschoonover.com/solarized/) | Ethan Schoonover | MIT | Los colores de su paleta, para los temas Solarized Light y Solarized Dark, tal como están en py-pdftools; el texto del claro es más oscuro que el gris original, que se ve poco sobre su crema. |
+| [espanso](https://espanso.org) | Federico Terzi y colaboradores | GPL-3.0-only | Solo su formato de archivo, que lee el importador (`py_abbr_import.py`); no se copió ni se leyó código de espanso. |
+
+Los temas Sepia y Alto contraste, y el diseño de los temas (paletas enteras, el
+contraste revisado por una prueba), vienen de py-pdftools, del mismo autor.

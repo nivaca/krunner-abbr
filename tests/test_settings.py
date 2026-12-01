@@ -30,6 +30,9 @@ class Settings(unittest.TestCase):
 
     def tearDown(self):
         support.CONFIG.write_text(self.original)
+        # guardar aplica el tema elegido: que no pase a las otras pruebas
+        from py_abbr_themes import apply_theme
+        apply_theme(APP, "system")
 
     def answer(self, *args):
         self.asked.append(args[1:3])
@@ -79,7 +82,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(saved["font"], dialog.font_combo.currentFont().family())
         self.assertEqual((saved["font_size"], saved["color_scheme"], saved["width"],
                           saved["rows"], saved["preview"], saved["hide_on_blur"]),
-                         (13.0, "dark", 820, 5, False, False))
+                         (13.0, "breeze-dark", 820, 5, False, False))
         again = settings.SettingsDialog()  # what was saved comes back
         self.assertEqual(again._window_settings(), dialog._window_settings())
         again.close()

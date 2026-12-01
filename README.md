@@ -136,7 +136,7 @@ It is possible to make an RPM, for installing it like any other program:
     sudo dnf install rpm-build rpm-sign
     ./build_rpm.py
     sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
-    sudo dnf install build/rpm/py-abbr-4.1.0-1.fc45.noarch.rpm
+    sudo dnf install build/rpm/py-abbr-4.2.0-1.fc45.noarch.rpm
 
 The script takes the version from `__version__` in `py_abbr.py` and the files of the
 git folder (also the ones not committed yet), and leaves the packages in `build/rpm/`.
@@ -338,7 +338,9 @@ the program with `py_abbr_app.py --quit`.
 The settings dialog has a tab **Window** only for this window. There you choose:
 
 - the font and its size (or the ones of the system),
-- the colors: as the system, light or dark (only the window changes),
+- the colors: as the system, or a theme: Breeze, Breeze Dark (the colors of KDE), Nord,
+  Solarized Light, Solarized Dark, Sepia or High contrast. The theme is for the window,
+  the settings dialog and the questions; the rest of the desktop stays as it is,
 - the width, and how many results are seen without scrolling,
 - if the whole result is shown under the list,
 - if the window closes when you click in another window,
@@ -409,7 +411,7 @@ tray_icon = true
 |---|---|---|
 | `font` | `""` | A font family, for example `"Noto Serif"`. Empty is the font of the system. |
 | `font_size` | `0` | The size in points. `0` is the size of the system. The search line is 30% bigger. |
-| `color_scheme` | `"system"` | `"system"`, `"light"` or `"dark"`. It changes only the window. |
+| `color_scheme` | `"system"` | The color theme of the windows: `"system"`, `"breeze"`, `"breeze-dark"`, `"nord"`, `"solarized-light"`, `"solarized-dark"`, `"sepia"` or `"contrast"`. The old values `"light"` and `"dark"` are read as Breeze and Breeze Dark. |
 | `width` | `680` | Width of the window in pixels, from 400 to 1600. |
 | `rows` | `8` | How many results are seen without scrolling, from 3 to 20. |
 | `preview` | `true` | The whole result under the list. |
@@ -831,3 +833,7 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
 even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
 the GNU General Public License for more details. You have a copy in the file
 [`LICENSE`](LICENSE); if not, see <https://www.gnu.org/licenses/>.
+
+The software it uses, and the data taken from other free projects (the colors of
+Breeze, Nord and Solarized), are listed with their authors and licences in
+[docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).

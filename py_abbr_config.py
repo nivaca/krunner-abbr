@@ -10,6 +10,8 @@ import time
 import tomllib
 from pathlib import Path
 
+from py_abbr_themes import THEMES
+from py_abbr_themes import normalize as normalize_theme
 from py_abbr_template import ABBR_TEXTS, CMD_TIMEOUT
 
 
@@ -33,14 +35,14 @@ TERMINAL_PASTE_KEYS = {app: "ctrl+shift+v" for app in (
 WINDOW_DEFAULTS = {
     "font": "",               # family; "" = the font of the system
     "font_size": 0.0,         # points; 0 = the size of the system
-    "color_scheme": "system",  # "system", "light" or "dark"
+    "color_scheme": "system",  # a theme of py_abbr_themes.THEMES
     "width": 680,             # pixels
     "rows": 8,                # results visible without scrolling
     "preview": True,          # the whole result under the list
     "hide_on_blur": True,     # close when another window gets the focus
     "tray_icon": True,        # the icon in the system tray
 }
-COLOR_SCHEMES = ("system", "light", "dark")
+COLOR_SCHEMES = THEMES  # los temas de color, de py_abbr_themes
 WIDTH_RANGE = (400, 1600)
 ROWS_RANGE = (3, 20)
 
@@ -66,8 +68,8 @@ def window_settings(table: dict, old: dict | None = None) -> dict:
                 out[key] = type(default)(value)
         elif isinstance(value, str):
             out[key] = value.strip()
-    if out["color_scheme"] not in COLOR_SCHEMES:
-        out["color_scheme"] = "system"
+    # light y dark (4.0, 4.1) son Breeze y Breeze Dark; un nombre desconocido, "system"
+    out["color_scheme"] = normalize_theme(out["color_scheme"])
     out["width"] = min(max(out["width"], WIDTH_RANGE[0]), WIDTH_RANGE[1])
     out["rows"] = min(max(out["rows"], ROWS_RANGE[0]), ROWS_RANGE[1])
     out["font_size"] = 0.0 if out["font_size"] < 4 else min(out["font_size"], 72.0)
