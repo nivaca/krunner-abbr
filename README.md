@@ -369,11 +369,19 @@ their group, as in KRunner (`group_headers = false` in `[window]` turns the name
 | Alt+E | Opens the abbreviation in the settings dialog. |
 | Ctrl+N | Makes a new abbreviation: the settings dialog opens with it, named as the word you typed and with the text of the clipboard (if the name exists already, it opens that one). |
 | Ctrl+, | Opens the settings dialog (also in the menu of the tray icon). |
+| F1 | Shows all the keys in the line under the results, or again only the few of the chosen result. |
 | Esc | Closes the window. It closes also when you click somewhere else. |
 
 Enter, Ctrl+Enter, Ctrl+C, Alt+T, Alt+E, Ctrl+N and Ctrl+, can be changed in the tab
-**Keys** of the settings dialog; the line under the results always shows the keys of now.
-Esc, Tab, the arrows and Alt+1 … Alt+9 are fixed.
+**Keys** of the settings dialog. The line under the results shows the keys of now, but
+only the ones for the chosen result, and what Enter does with it ("Enter asks, then
+copies", "Enter opens"); F1 shows all of them. Esc, Tab, F1, the arrows and Alt+1 … Alt+9
+are fixed.
+
+The window is as tall as what it shows: the list shrinks to its results (up to `rows`),
+and the preview to its text (up to `preview_lines`); it grows downwards, so the search
+line stays where it was. An abbreviation that asks for something first has "…" after its
+title. When nothing matches, a grey line in the list says what to try.
 
 With the mouse: a click chooses a result, a double click copies it, the middle button
 pastes it, and the right button opens a menu with all these actions. A result can also
@@ -660,7 +668,7 @@ border = true
 | `font_size` | `0` | The size in points. `0` is the size of the system. The search line is 30% bigger. |
 | `color_scheme` | `"system"` | The color theme of the windows: `"system"`, `"breeze"`, `"breeze-dark"`, `"nord"`, `"solarized-light"`, `"solarized-dark"`, `"sepia"`, `"contrast"`, or one of the themes of Doom Emacs (from [doom-themes](https://github.com/doomemacs/themes)): `"doom-one"`, `"doom-one-light"`, `"doom-vibrant"`, `"doom-dracula"`, `"doom-gruvbox"`, `"doom-gruvbox-light"`, `"doom-tokyo-night"`, `"doom-palenight"`, `"doom-material"`, `"doom-zenburn"`, `"doom-nord-light"`, `"doom-tomorrow-day"`, `"doom-nord-aurora"`, `"doom-ayu-dark"`, `"doom-ayu-mirage"`, `"doom-ayu-light"` or `"doom-moonlight"`. The old values `"light"` and `"dark"` are read as Breeze and Breeze Dark. |
 | `width` | `680` | Width of the window in pixels, from 400 to 1600. |
-| `rows` | `8` | How many results are seen without scrolling, from 3 to 20. |
+| `rows` | `8` | How many results are seen without scrolling, from 3 to 20; with fewer results the list is shorter. |
 | `preview` | `true` | The whole result under the list. |
 | `hide_on_blur` | `true` | The window closes when another window gets the focus. |
 | `tray_icon` | `true` | The icon in the system tray. |
@@ -674,7 +682,7 @@ border = true
 | `alternate_rows` | `false` | Every other row shaded. |
 | `group_headers` | `true` | The name of the group above its abbreviations, when the results come from more than one group, and always after `#`. |
 | `key_hints` | `true` | The line of keys at the bottom of the window. |
-| `preview_lines` | `6` | The height of the preview, from 2 to 20 lines. |
+| `preview_lines` | `6` | The greatest height of the preview, from 2 to 20 lines; a shorter text takes less. |
 | `preview_font` | `"mono"` | The font of plain text in the preview: `"mono"` or `"window"` (the font of the window). Formatted text always uses the font of the window. |
 | `opacity` | `100` | The opacity of the window, from 70 to 100 percent (on Wayland, KWin applies it). |
 | `corners` | `"round"` | `"round"` or `"square"` corners. |

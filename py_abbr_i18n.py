@@ -127,6 +127,12 @@ ES = {
     "Edit the abbreviation": "Editar la abreviatura",
     "Copied: {}": "Copiado: {}",
     "No abbreviation matches.": "Ninguna abreviatura coincide.",
+    "No abbreviation matches": "Ninguna abreviatura coincide",
+    "Fewer letters, Tab to complete, # for the groups, or help for everything":
+        "Menos letras, Tab para completar, # para los grupos, o help para verlo todo",
+    "asks, then copies": "pregunta y copia", "opens": "abre", "asks Claude": "le pregunta a Claude",
+    "runs and copies": "ejecuta y copia", "all keys": "todas las teclas",
+    "fewer keys": "menos teclas",
     "Template:": "Plantilla:",
     "py-abbr failed": "py-abbr falló",
     "Open": "Abrir", "Settings…": "Configuración…", "Help": "Ayuda",

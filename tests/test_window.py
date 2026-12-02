@@ -99,7 +99,7 @@ class Window(unittest.TestCase):
             self.assertTrue(self.window.preview.isHidden())
             self.assertEqual(self.window.font().pointSizeF(), 15)
             self.assertAlmostEqual(self.window.line.font().pointSizeF(), 19.5)
-            rows = (self.window.list.height() - 4) // W.row_height(
+            rows = (self.window.list_max - 4) // W.row_height(
                 self.window.list.fontMetrics().height())
             self.assertEqual(rows, 4)
             for widget in (self.window, self.window.list, self.window.line,
@@ -150,6 +150,51 @@ class Window(unittest.TestCase):
             support.CONFIG.write_text(original)
             self.window.engine.cfg.reload_if_changed()
             self.window.apply_settings()
+
+    def test_the_first_key_at_once(self):
+        self.window.popup()
+        self.window.line.setText("s")  # no wait for the first key
+        self.assertTrue(self.window.results)
+        self.window.line.setText("si")  # the next one waits for a pause
+        self.assertTrue(self.window.pending)
+        self.window.timer.stop()
+        self.window.typing_paused()
+        self.assertFalse(self.window.pending)
+
+    def test_the_window_fits_the_results(self):
+        self.type("sig")
+        many = self.window.list.height()
+        self.assertLessEqual(many, self.window.list_max)
+        self.type("isod")
+        rows = self.window.list.count()
+        self.assertLess(self.window.list.height(), many)
+        self.assertEqual(self.window.list.height(),
+                         sum(self.window.list.sizeHintForRow(i) for i in range(rows)) + 4)
+        # the place is computed for the tallest window: it doesn't move as it shrinks
+        self.assertGreater(self.window.full_height(), self.window.height())
+
+    def test_nothing_matches(self):
+        self.assertEqual(self.type("zzqqxx"), [W.EMPTY_ID])
+        self.assertIn("help", self.window.results[0].props["subtext"])
+        self.assertEqual(self.window.list.currentRow(), -1)  # nothing to copy
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual(self.desk.copied, [])
+        self.assertTrue(self.window.preview.isHidden())
+
+    def test_the_keys_of_the_row(self):
+        self.type("isod")
+        self.assertIn("Enter copies", self.window.hint.text())
+        self.assertNotIn("Esc", self.window.hint.text())
+        self.key(Qt.Key.Key_F1)
+        self.assertIn("Esc closes", self.window.hint.text())
+        self.key(Qt.Key.Key_F1)
+        self.assertNotIn("Esc", self.window.hint.text())
+        self.type("askdoi")  # asks first: Enter says so, and the title ends in "…"
+        self.assertIn("Enter asks, then copies", self.window.hint.text())
+        props = self.window.results[0].props
+        self.assertEqual(props["kind"], "prompt")
+        self.assertNotIn("press Enter", W.details(self.window.results[0]))
+        self.assertIn("press Enter", props["subtext"])  # KRunner keeps it
 
     def test_look_settings(self):
         original = support.CONFIG.read_text()
@@ -277,6 +322,7 @@ class Window(unittest.TestCase):
             self.with_window(key_copy="Alt+Return", key_paste="Shift+Return",
                              key_template="Ctrl+T")
             self.assertIn("Shift+Enter pastes", self.window.hint.text())
+            self.key(Qt.Key.Key_F1)  # all the keys
             self.assertIn("Ctrl+T template", self.window.hint.text())
             self.type("upper")
             self.key(Qt.Key.Key_Return)  # Enter does nothing now
@@ -534,6 +580,7 @@ class Window(unittest.TestCase):
         W.open_settings = lambda key="", new_text=None: asked.append((key, new_text))
         try:
             self.window.popup("", "clip ")
+            self.key(Qt.Key.Key_F1)
             self.assertIn("Ctrl+N", self.window.hint.text())
             self.key(Qt.Key.Key_N, Qt.KeyboardModifier.ControlModifier)
         finally:

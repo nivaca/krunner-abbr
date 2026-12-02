@@ -250,7 +250,12 @@ class Engine:
             note = tr("matches the clipboard") + " · " if category == HIGH else ""
             shown_category = {HIGH: HIGHEST, LOW: HIGH}[category] if listing else category
             # the name, and why it matched when the name doesn't show it (alias, typo…)
-            name = " · ".join(filter(None, [abbr["key"], match_reason(self.cfg, abbr, query)]))
+            reason = match_reason(self.cfg, abbr, query)
+            name = " · ".join(filter(None, [abbr["key"], reason]))
+            # para la ventana, las partes por separado (KRunner usa subtext entero); "en la
+            # descripción" ya se ve en negrita, y no se repite en cada fila
+            parts = {"name": abbr["key"], "note": note.removesuffix(" · "),
+                     "reason": "" if reason == tr("found in the description") else reason}
             if is_lazy(abbr):  # computed in run: slow commands, or prompts for input
                 label = abbr.get("description") or one_line(abbr.get("ai") or abbr["text"], 200)
                 hint = tr("press Enter, then fill in the prompt" if needs_input(abbr["text"])
@@ -258,13 +263,17 @@ class Engine:
                           else "press Enter to ask Claude" if abbr.get("ai")
                           else "press Enter to run and copy")
                 if last := self.usage.last_result(abbr["key"]):
-                    hint = tr("last: {}").format(one_line(last, 60)) + f" · {hint}"
+                    parts["about"] = tr("last: {}").format(one_line(last, 60))
+                    hint = parts["about"] + f" · {hint}"
                 results.append((
                     match_id, f"{label}: {arg}" if arg else label,
                     abbr.get("icon", AI_ICON if abbr.get("ai") else "system-run"),
                     shown_category, relevance,
                     {"subtext": f"{note}{name} · {hint}", "category": group,
-                     "actions": buttons},
+                     "actions": buttons, **parts,
+                     # what Enter does with it: the window says it in the line of keys
+                     "kind": ("prompt" if needs_input(abbr["text"]) else "open" if opens
+                              else "ai" if abbr.get("ai") else "run")},
                 ))
                 continue
             try:
@@ -283,7 +292,8 @@ class Engine:
             results.append((
                 match_id, title,
                 abbr.get("icon", "internet-web-browser" if opens else "edit-paste"), shown_category,
-                relevance, {"subtext": subtext, "category": group, "actions": buttons, **extra},
+                relevance, {"subtext": subtext, "category": group, "actions": buttons, **extra,
+                            **parts, "about": about, "kind": "open" if opens else ""},
             ))
         if paste:
             results = [self.pasting(r) for r in results]

@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-one stages.
+by hand.  Here I explain how it was made, in twenty-two stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -648,10 +648,35 @@ out, since the original is a commercial theme.  The menu of colours got
 a line before them, and it now chooses the theme by its name, not by its
 place in the list.
 
+22. A window that fits
+---------------------
+
+Then I wanted the window faster and nicer.  I measured it first: a key
+took between 1 and 12 ms to search, and the shortcut about 50 ms to
+reach the running program, so there was little speed to win.  The one
+real wait was mine: every key waited 30 ms for the typing to stop.  Now
+the first key is searched at once, and only the keys that follow it
+quickly wait.
+
+The rest was the look.  The list kept its full height with one result,
+so most of the window was empty; now the list is as tall as its rows and
+the preview as its text, both up to their settings, and the window grows
+downwards from the search line.  Qt needs its layouts put up to date
+before it measures the window again; without that, the window kept the
+height of the search before.  The rows repeated "found in the
+description" and "press Enter, then fill in the prompt" on almost every
+line.  The engine now gives the window the parts of that text apart, so
+the window leaves those out (KRunner still shows them), and an
+abbreviation that asks first has "…" after its title, as in a menu.  The
+line of keys, which took two pale lines, shows only the keys of the
+chosen result and what Enter does with it; F1 shows all of them.  When
+nothing matches, a grey line in the list says what to try, where before
+the list was blank and the reason was in the preview.
+
 Testing
 -------
 
-The program has 219 tests in `tests/`.  They check the filters, the
+The program has 223 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

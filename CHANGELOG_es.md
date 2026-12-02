@@ -14,6 +14,20 @@ Las versiones publicadas están en
   colores son los de doom-themes, y todos pasan la misma prueba de
   contraste que los demás. Están en el menú Colores de la pestaña
   Apariencia, después de una raya, y en `color_scheme`.
+- **La ventana se ajusta a lo que muestra.** La lista tiene la altura de
+  sus resultados (hasta `rows`), y la vista previa la de su texto (hasta
+  `preview_lines`).
+- **Una línea de teclas más corta.** Muestra las teclas del resultado
+  elegido y lo que hace Enter con él («Intro pregunta y copia», «Intro
+  abre»); F1 las muestra todas.
+- **Filas más limpias.** «found in the description» (ya lo dice la
+  negrita) y «press Enter, then fill in the prompt» ya no se repiten en
+  cada fila; la abreviatura que pregunta algo antes lleva «…» tras el
+  título. La pista de la fila lo tiene todo. KRunner muestra lo mismo que
+  antes.
+- **Cuando nada coincide**, una línea gris en la lista dice qué probar.
+- **La primera tecla se busca enseguida**; las siguientes, como antes,
+  cuando se deja de escribir 30 ms.
 
 ## 4.5.0 — 2026-12-02
 

@@ -65,7 +65,8 @@ PAGE = 8  # rows that Page Up and Page Down move
 TYPING_DELAY = 30  # ms: se busca un poco después de la última tecla, no en cada una
 DEFAULT_GROUP = "py-abbr"
 # ids that are only hints ("copy some text first"): Enter does nothing with them
-HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID, CHAR_ID}
+EMPTY_ID = "\x1eempty"  # the line that says nothing matches
+HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID, CHAR_ID, EMPTY_ID}
 ROW_ROLE = Qt.ItemDataRole.UserRole  # el número del resultado en Launcher.results
 TRAY_RECENT = 10  # entries of the history in the tray menu
 GROUP_MARK = "#"  # "#lat foo": search only the groups whose name starts with "lat"
@@ -100,10 +101,26 @@ def plain_title(result: Result) -> str:
 
 def details(result: Result, headed: bool = False) -> str:
     """The second line: the subtext, and the group when it is not the usual one (and
-    no header above shows it already)."""
-    group = result.props.get("category", "")
-    return " · ".join(filter(None, [result.props.get("subtext", ""),
-                                    "" if headed or group == DEFAULT_GROUP else group]))
+    no header above shows it already). For an abbreviation, only its name, why it
+    matched and its description: what Enter does is said in the line of keys."""
+    props = result.props
+    group = props.get("category", "")
+    if "name" in props:
+        parts = [props.get("note", ""), props["name"], props.get("reason", ""),
+                 props.get("about", "")]
+    else:
+        parts = [props.get("subtext", "")]
+    return " · ".join(filter(None, [*parts, "" if headed or group == DEFAULT_GROUP else group]))
+
+
+def full_details(result: Result) -> str:
+    """Everything said of a result, for the tip of its row."""
+    return "\n".join(filter(None, [plain_title(result), result.props.get("subtext", "")]))
+
+
+# lo que hace Enter según la abreviatura (las que se calculan al pulsarlo, o abren)
+ENTER_WORDS = {"prompt": "asks, then copies", "open": "opens", "ai": "asks Claude",
+               "run": "runs and copies"}
 
 
 def group_of(result: Result) -> str:
@@ -348,7 +365,7 @@ class Delegate(QStyledItemDelegate):
         palette = option.palette
         # el número de Alt+1 … Alt+9, a la izquierda (si se quiere)
         number_width = option.fontMetrics.horizontalAdvance("9") + 8 if look["numbers"] else 0
-        if look["numbers"] and index.row() < NUMBERED:
+        if look["numbers"] and index.row() < NUMBERED and result.id != EMPTY_ID:
             painter.save()
             painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
                                          else QPalette.ColorRole.PlaceholderText))
@@ -364,8 +381,10 @@ class Delegate(QStyledItemDelegate):
                 painter, QRect(rect.left(), rect.top() + 2, size, size))
             text_rect = rect.adjusted(size + 10, 0, 0, 0)
         needle = self.launcher.needle()
+        title = plain_title(result)
+        if result.props.get("kind") in ("prompt", "ai"):  # asks something first: "…"
+            title += "…"
         if compact:  # una línea: el título, y los detalles en gris a su derecha
-            title = plain_title(result)
             room = QFontMetrics(option.font).horizontalAdvance(title + "    ")
             room = min(room, text_rect.width() * 3 // 5)
             top = text_rect.adjusted(0, 0, room - text_rect.width(), 0)
@@ -376,8 +395,9 @@ class Delegate(QStyledItemDelegate):
 
         painter.save()
         painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
-                                     else QPalette.ColorRole.Text))
-        self.draw_marked(painter, top, plain_title(result), needle, QFont(option.font))
+                                     else QPalette.ColorRole.PlaceholderText
+                                     if result.id == EMPTY_ID else QPalette.ColorRole.Text))
+        self.draw_marked(painter, top, title, needle, QFont(option.font))
         small = QFont(option.font)
         small.setPointSizeF(max(6.0, option.font.pointSizeF() * 0.85))
         if not selected:  # gris, salvo sobre la selección
@@ -448,8 +468,9 @@ class Launcher(QWidget):
 
         self.collapse(True)
         self.timer = QTimer(self, singleShot=True, interval=TYPING_DELAY)
-        self.timer.timeout.connect(self.refresh)
-        self.line.textChanged.connect(lambda _: self.timer.start())
+        self.pending = False  # keys typed while the timer ran, not searched yet
+        self.timer.timeout.connect(self.typing_paused)
+        self.line.textChanged.connect(self.typed)
         self.list.currentRowChanged.connect(self.show_preview)
         # el ratón: un clic elige, doble clic copia, el botón del medio pega, el derecho
         # abre el menú del resultado
@@ -486,7 +507,7 @@ class Launcher(QWidget):
         self.preview.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         layout.addWidget(self.preview)
 
-        self.hint = QLabel(wordWrap=True)  # the keys take two lines
+        self.hint = QLabel()  # one line; all the keys (F1) take two
         self.hint.setEnabled(False)  # grey, like a note
         layout.addWidget(self.hint)
 
@@ -496,6 +517,7 @@ class Launcher(QWidget):
         """Show the window with text in the line (empty: the usual), and take the focus."""
         if token:  # Wayland: Qt hands it to the compositor when the window appears
             os.environ["XDG_ACTIVATION_TOKEN"] = token
+        self.all_keys = False  # each time, the short line of keys
         self.line.blockSignals(True)
         self.line.setText(text)
         self.line.blockSignals(False)
@@ -526,11 +548,11 @@ class Launcher(QWidget):
         """The height of the window with results: the place is computed for it, so it
         doesn't move when it grows from the search line."""
         layout = self.box.layout()
-        parts = [self.line.sizeHint().height(), self.list.height()]
+        parts = [self.line.sizeHint().height(), self.list_max]
         if self.engine.cfg.window["key_hints"]:
             parts.append(self.hint.sizeHint().height())
         if self.engine.cfg.window["preview"]:
-            parts.append(self.preview.height())
+            parts.append(self.preview_max)
         margins = layout.contentsMargins()
         return (sum(parts) + layout.spacing() * (len(parts) - 1)
                 + margins.top() + margins.bottom())
@@ -632,8 +654,13 @@ class Launcher(QWidget):
         self.mono = mono  # the preview of plain text; formatted text uses font
         self.prose = QFont(font)
         height = QFontMetrics(font).height()
-        self.preview.setFixedHeight(QFontMetrics(mono).height() * window["preview_lines"] + 8)
-        self.list.setFixedHeight(row_height(height, window["density"]) * window["rows"] + 4)
+        # los máximos: la lista y la vista previa se encogen a lo que muestran (fit)
+        self.preview_line = QFontMetrics(mono).height()
+        self.preview_max = self.preview_line * window["preview_lines"] + 8
+        self.row_px = row_height(height, window["density"])
+        self.list_max = self.row_px * window["rows"] + 4
+        self.preview.setFixedHeight(self.preview_max)
+        self.list.setFixedHeight(self.list_max)
         self.list.setAlternatingRowColors(window["alternate_rows"])
         # la opacidad: en X11 la pone Qt; en Wayland, KWin (place_js)
         if self.placed_by_qt():
@@ -644,7 +671,7 @@ class Launcher(QWidget):
                      for name in WINDOW_KEYS}
         def keys_line(names):
             return (" · ".join(f"{key_label(self.keys[n])} {tr(KEY_WORDS[n])}" for n in names)
-                    + f" · Alt+1…{NUMBERED} · " + tr("Esc closes"))
+                    + f" · Alt+1…{NUMBERED} · " + tr("Esc closes") + " · F1 " + tr("fewer keys"))
         # the keys of the history only while the history is listed
         self.keys_hint = keys_line([n for n in WINDOW_KEYS if n not in HISTORY_KEYS])
         self.history_hint = keys_line(["key_copy", "key_paste", "key_keep", *HISTORY_KEYS,
@@ -677,6 +704,21 @@ class Launcher(QWidget):
         # otra vez colapsada o no, con la vista previa o sin ella
         collapsed, self.collapsed = getattr(self, "collapsed", True), None
         self.collapse(collapsed)
+
+    def typed(self, _text: str = "") -> None:
+        """A key: the first one is searched at once; the ones that follow quickly wait
+        until typing stops for TYPING_DELAY ms, so a fast word is one search."""
+        if self.timer.isActive():
+            self.pending = True
+        else:
+            self.pending = False
+            self.refresh()
+        self.timer.start()
+
+    def typing_paused(self) -> None:
+        if self.pending:
+            self.pending = False
+            self.refresh()
 
     def collapse(self, collapsed: bool) -> None:
         """Only the search line (collapsed), or also the results, preview and keys."""
@@ -732,7 +774,24 @@ class Launcher(QWidget):
         return bool(first) and first[0].lower() == CLIP_WORD
 
     def show_keys(self) -> None:
-        self.hint.setText(self.history_hint if self.in_history() else self.keys_hint)
+        """The few keys that matter for the chosen row; all of them after F1."""
+        history = self.in_history()
+        self.hint.setWordWrap(getattr(self, "all_keys", False))
+        if getattr(self, "all_keys", False):
+            self.hint.setText(self.history_hint if history else self.keys_hint)
+        else:
+            result = self.result_at(self.list.currentRow())
+            props = result.props if result else {}
+            # Enter: lo que hace con esta fila (pregunta, abre, le pregunta a Claude…)
+            enter = tr(ENTER_WORDS.get(props.get("kind", ""), KEY_WORDS["key_copy"]))
+            names = ["key_paste", *HISTORY_KEYS] if history else ["key_paste"]
+            if "edit" in props.get("actions", []):
+                names.append("key_edit")
+            self.hint.setText(" · ".join(
+                [f"{key_label(self.keys['key_copy'])} {enter}",
+                 *(f"{key_label(self.keys[n])} {tr(KEY_WORDS[n])}" for n in names),
+                 "F1 " + tr("all keys")]))
+        self.fit()
 
     def recent_results(self) -> list[Result]:
         """The abbreviations used last (recent_count of them), the most recent first."""
@@ -747,6 +806,11 @@ class Launcher(QWidget):
         return [by_key[k] for k in keys if k in by_key]
 
     def fill(self, results: list[Result], headers: dict[int, str] | None = None) -> None:
+        if not results and self.line.text().strip():
+            # nada: una línea gris dice por qué, y qué probar
+            results = [Result(EMPTY_ID, tr("No abbreviation matches"), "edit-find", 0, 0.0,
+                              {"subtext": tr("Fewer letters, Tab to complete, # for the "
+                                             "groups, or help for everything")})]
         self.results = results
         self.headers = headers or {}
         if not self.flash_timer.isActive():
@@ -756,17 +820,53 @@ class Launcher(QWidget):
         for row, result in enumerate(self.results):
             item = QListWidgetItem()
             item.setData(ROW_ROLE, row)
-            item.setToolTip(plain_title(result))
+            item.setToolTip(full_details(result))
+            if result.id == EMPTY_ID:  # una línea gris que no se elige
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
             self.list.addItem(item)
         self.list.setUpdatesEnabled(True)
-        if self.results:
+        if self.results and self.results[0].id != EMPTY_ID:
             self.list.setCurrentRow(0)
         else:
-            self.preview.setPlainText(tr("No abbreviation matches."))
+            self.preview.clear()
+            self.show_keys()
+        self.fit()
+
+    def fit(self) -> None:
+        """The list as tall as its rows (at most [window] rows), the preview as its text
+        (at most preview_lines); the window grows or shrinks downwards."""
+        if getattr(self, "collapsed", True) or not hasattr(self, "list_max"):
+            return
+        rows = sum(self.list.sizeHintForRow(i) for i in range(self.list.count()))
+        self.list.setFixedHeight(min((rows or self.row_px) + 4, self.list_max))
+        if self.result_at(self.list.currentRow()) and \
+                self.result_at(self.list.currentRow()).props.get("image"):
+            height = self.preview_max  # a picture: all the room
+        else:
+            doc = self.preview.document()
+            doc.setTextWidth(self.preview.viewport().width() or self.width() - 30)
+            height = min(max(int(doc.size().height()), self.preview_line) + 8,
+                         self.preview_max)
+        self.preview.setFixedHeight(height)
+        self.preview.setVisible(self.engine.cfg.window["preview"]
+                                and not self.preview.document().isEmpty())
+        if self.isVisible():
+            # los layouts se ponen al día antes: si no, adjustSize mide lo de antes
+            self.box.layout().activate()
+            self.layout().activate()
+            self.adjustSize()
 
     def show_preview(self, row: int) -> None:
+        """The preview of the chosen row, and the keys that go with it."""
+        self.set_preview(row)
+        if self.flash_timer.isActive():  # what was copied stays said a moment
+            self.fit()
+        else:
+            self.show_keys()
+
+    def set_preview(self, row: int) -> None:
         result = self.result_at(row)
-        if result is None:
+        if result is None or result.id == EMPTY_ID:
             self.preview.clear()
             return
         bare = result.id.removeprefix(PASTE_ID)
@@ -774,7 +874,7 @@ class Launcher(QWidget):
         abbr = self.engine.cfg.abbrs.get(bare.split("\x1f", 1)[0].lower()) \
             if "\x1f" in bare else None
         if result.props.get("image"):  # a picture of the history
-            height = max(20, self.preview.height() - 16)
+            height = max(20, self.preview_max - 16)
             self.preview.setHtml(f'<img src="file://{html.escape(result.props["image"])}" '
                                  f'height="{height}">')
             return
@@ -1121,6 +1221,11 @@ class Launcher(QWidget):
             return True  # Tab never takes the focus out of the line
         if key == K.Key_Escape:
             self.hide()
+            return True
+        if key == K.Key_F1:  # todas las teclas, o solo las de la fila
+            self.all_keys = not getattr(self, "all_keys", False)
+            self.flash_timer.stop()
+            self.show_keys()
             return True
         moves = {K.Key_Down: 1, K.Key_Up: -1, K.Key_PageDown: PAGE, K.Key_PageUp: -PAGE}
         if key in moves and self.results:

@@ -154,6 +154,8 @@ class Dialogs(unittest.TestCase):
             self.assertTrue(window.line.placeholderText().startswith("Abreviatura"))
             self.assertIn("Intro copia", window.hint.text())
             self.assertIn("Ctrl+Intro pega", window.hint.text())
+            window.all_keys = True  # F1
+            window.show_keys()
             self.assertIn("Esc cierra", window.hint.text())
             window.close()
         finally:

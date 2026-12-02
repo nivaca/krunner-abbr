@@ -13,6 +13,18 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   Moonlight. Their colours are those of doom-themes; all of them
   pass the same test of contrast as the others. They are in the menu
   Colors of the tab Look, after a line, and in `color_scheme`.
+- **The window fits what it shows.** The list is as tall as its results
+  (up to `rows`), and the preview as its text (up to `preview_lines`).
+- **A shorter line of keys.** It shows the keys of the chosen result, and
+  what Enter does with it ("Enter asks, then copies", "Enter opens"); F1
+  shows all of them.
+- **Quieter rows.** "found in the description" (the bold already shows
+  it) and "press Enter, then fill in the prompt" are no longer in every
+  row; an abbreviation that asks first has "…" after its title. The tip
+  of a row has everything. KRunner shows the same as before.
+- **When nothing matches**, a grey line in the list says what to try.
+- **The first key is searched at once**; the next ones, as before, when
+  typing stops for 30 ms.
 
 ## 4.5.0 — 2026-12-02
 
