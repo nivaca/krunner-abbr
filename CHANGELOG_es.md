@@ -34,6 +34,12 @@ Las versiones publicadas están en
   formato van como texto con formato.
 - **Corregido:** una abreviatura con un error no tenía grupo en la
   ventana.
+- **Corregido:** con el Portapapeles apagado en la bandeja de Plasma, cada
+  lectura del portapapeles escribía tres líneas `ERROR:dbus.proxies:
+  Introspect error … /klipper`: plasmashell conserva el nombre de Klipper
+  en el bus, pero no su objeto. py-abbr ya no inspecciona el objeto, y da
+  a Klipper por activo solo si contesta (el aviso sobre Klipper miraba
+  solo el nombre).
 
 Las ideas vienen de clipse, espanso, CopyQ y Beeftext
 (docs/TERCEROS_es.md).

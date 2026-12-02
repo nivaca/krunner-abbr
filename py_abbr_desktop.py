@@ -15,13 +15,25 @@ from pathlib import Path
 # ---------------------------------------------------------------- clipboard
 
 
-def _dbus_klipper():
+def _dbus_klipper(bus=None):
     import dbus
 
+    # sin introspección: con Klipper apagado, plasmashell tiene el nombre pero no el
+    # objeto, y dbus-python escribiría un ERROR en cada lectura
     return dbus.Interface(
-        dbus.SessionBus().get_object("org.kde.klipper", "/klipper"),
+        (bus or dbus.SessionBus()).get_object("org.kde.klipper", "/klipper", introspect=False),
         "org.kde.klipper.klipper",
     )
+
+
+def klipper_running(bus=None) -> bool:
+    """Whether Klipper keeps the clipboard: it answers, not only has its name (plasmashell
+    keeps the name when the Clipboard is off in the tray)."""
+    try:
+        _dbus_klipper(bus).getClipboardContents()
+        return True
+    except Exception:
+        return False
 
 
 def get_clipboard() -> str:

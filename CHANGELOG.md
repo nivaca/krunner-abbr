@@ -30,6 +30,11 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   (as a link, for `action = "open"`) or, for a picture of the history, to
   the file manager. Formatted abbreviations go as formatted text.
 - **Fixed:** an abbreviation with an error had no group in the window.
+- **Fixed:** with the Clipboard off in Plasma's tray, every reading of the
+  clipboard wrote three `ERROR:dbus.proxies:Introspect error … /klipper`
+  lines: plasmashell keeps Klipper's name on the bus, but not its object.
+  py-abbr no longer inspects the object, and takes Klipper as running only
+  when it answers (the notice about Klipper looked only at the name).
 
 The ideas come from clipse, espanso, CopyQ and Beeftext
 (docs/THIRD-PARTY.md).

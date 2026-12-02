@@ -159,16 +159,27 @@ class KlipperTest(unittest.TestCase):
 
     def test_hint_only_once_and_only_with_klipper(self):
         class Bus:
-            def __init__(self, names):
-                self.names = names
+            """Klipper on, off (plasmashell keeps the name, not the object), or none."""
 
-            def name_has_owner(self, name):
-                return name in self.names
+            def __init__(self, klipper):
+                self.klipper = klipper
+
+            def get_object(self, service, path, introspect=True):
+                assert not introspect  # it would log an ERROR when Klipper is off
+                return self
+
+            def get_dbus_method(self, name, interface=None):
+                def call(*args):
+                    if self.klipper != "on":
+                        raise RuntimeError("No such object path '/klipper'")
+                    return ""
+                return call
 
         said, marker = [], self.root / "hint"
-        self.assertFalse(k.klipper_hint(Bus([]), lambda *a: said.append(a), marker))
-        self.assertTrue(k.klipper_hint(Bus(["org.kde.klipper"]), lambda *a: said.append(a), marker))
-        self.assertFalse(k.klipper_hint(Bus(["org.kde.klipper"]), lambda *a: said.append(a), marker))
+        self.assertFalse(k.klipper_hint(Bus("none"), lambda *a: said.append(a), marker))
+        self.assertFalse(k.klipper_hint(Bus("off"), lambda *a: said.append(a), marker))
+        self.assertTrue(k.klipper_hint(Bus("on"), lambda *a: said.append(a), marker))
+        self.assertFalse(k.klipper_hint(Bus("on"), lambda *a: said.append(a), marker))
         self.assertEqual(len(said), 1)
         self.assertIn("--replace-klipper", said[0][1])
 
