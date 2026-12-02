@@ -24,7 +24,7 @@ from py_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
 from py_abbr_qt.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox,
     QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QKeySequenceEdit, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
-    QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
+    QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTabWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -328,6 +328,17 @@ def backups(folder: Path | None = None) -> list[Path]:
                   reverse=True) if folder.is_dir() else []
 
 
+def scrolled(page: QWidget) -> QScrollArea:
+    """A tab that scrolls when it is taller than the dialog.
+
+    Without it, Qt shrinks the rows to fit, and the wrapped hints lose their last lines.
+    """
+    area = QScrollArea(widgetResizable=True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setWidget(page)  # widgetResizable: the page takes the width of the tab
+    return area
+
+
 def expanding(label: QLabel) -> QLabel:
     """Let a word-wrapped label take the whole width of a form row.
 
@@ -408,17 +419,19 @@ class SettingsDialog(QDialog):
         self.plasma = None
 
         tabs = QTabWidget()
-        tabs.addTab(self._build_general_tab(), QIcon.fromTheme("configure"), "General")
+        # las pestañas de opciones se desplazan; la de abreviaturas tiene su propia lista
+        tabs.addTab(scrolled(self._build_general_tab()), QIcon.fromTheme("configure"), "General")
         tabs.addTab(self._build_abbr_tab(), QIcon.fromTheme("format-text-code"), "Abbreviations")
-        tabs.addTab(self._build_window_tab(), QIcon.fromTheme("preferences-desktop-theme"),
-                    "Window")
-        tabs.addTab(self._build_look_tab(), QIcon.fromTheme("preferences-desktop-theme"),
-                    "Look")
-        tabs.addTab(self._build_keys_tab(), QIcon.fromTheme("preferences-desktop-keyboard"),
-                    "Keys")
-        tabs.addTab(self._build_clipboard_tab(), QIcon.fromTheme("edit-paste"), "Clipboard")
+        tabs.addTab(scrolled(self._build_window_tab()),
+                    QIcon.fromTheme("preferences-desktop-theme"), "Window")
+        tabs.addTab(scrolled(self._build_look_tab()),
+                    QIcon.fromTheme("preferences-desktop-theme"), "Look")
+        tabs.addTab(scrolled(self._build_keys_tab()),
+                    QIcon.fromTheme("preferences-desktop-keyboard"), "Keys")
+        tabs.addTab(scrolled(self._build_clipboard_tab()), QIcon.fromTheme("edit-paste"),
+                    "Clipboard")
         # al final: lo que solo vale para KRunner
-        tabs.addTab(self._build_krunner_tab(), QIcon.fromTheme("krunner"), "KRunner")
+        tabs.addTab(scrolled(self._build_krunner_tab()), QIcon.fromTheme("krunner"), "KRunner")
 
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Apply | QDialogButtonBox.StandardButton.Cancel

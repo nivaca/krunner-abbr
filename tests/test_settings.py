@@ -60,6 +60,23 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.asked, [])
         dialog.close()
 
+    def test_no_hint_cut(self):
+        """A tab taller than the dialog scrolls; its wrapped hints keep all their lines."""
+        from py_abbr_qt.QtWidgets import QLabel, QTabWidget
+        dialog = settings.SettingsDialog()
+        dialog.resize(700, 480)
+        dialog.show()
+        tabs = dialog.findChild(QTabWidget)
+        for i in range(tabs.count()):
+            tabs.setCurrentIndex(i)
+            for _ in range(5):
+                APP.processEvents()
+            cut = [label.text()[:40] for label in tabs.widget(i).findChildren(QLabel)
+                   if label.wordWrap() and label.isVisible() and label.text()
+                   and label.height() < label.heightForWidth(label.width())]
+            self.assertEqual(cut, [], tabs.tabText(i))
+        dialog.close()
+
     def test_asking_claude(self):
         support.CONFIG.write_text(self.original + '\n[ai]\neffort = "low"\ncommand = "my-claude"\n')
         dialog = settings.SettingsDialog()

@@ -40,6 +40,9 @@ Las versiones publicadas están en
   texto tal cual.
 - Las líneas de cada pegado («paste: …»), que quedaban de la búsqueda de
   un error, se escriben solo con `PY_ABBR_DEBUG=1`.
+- **Corregido:** las explicaciones bajo las opciones del diálogo de
+  configuración perdían sus últimas líneas cuando una pestaña era más
+  alta que el diálogo; ahora las pestañas se desplazan.
 
 ## 4.4.0 — 2026-12-02
 
