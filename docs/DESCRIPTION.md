@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-four stages.
+by hand.  Here I explain how it was made, in twenty-five stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -717,10 +717,41 @@ an argument is still found first with the rest as its argument.  It
 cost nothing to speak of: a key still takes between 2 and 8 ms with a
 hundred abbreviations.
 
+25. What Albert taught
+----------------------
+
+Albert is a launcher for Linux, and its search had answers to things
+py-abbr did badly.  Its licence is its own, and not free (modified
+versions may not be given to others), so I read its source for ideas
+and copied nothing; the code for each of them here is mine.  I took
+five.  When nothing matches, Albert offers "fallback" items made from
+what was typed; now an abbreviation can be marked `fallback = true`,
+and is offered then with all that was typed as its text, as the web
+search `web` in the examples.  Albert accepts typos while a word is
+being typed, about one in four letters; py-abbr only knew typos against
+a whole name, so `sgino` found nothing until the end.  Now the start of
+each name is compared with an edit distance that counts two swapped
+letters as one typo.  Albert also scores a match by how much of the
+name the typed letters cover, so `isod` goes before `isodt`; that score
+now orders the names found alike, after the use.  The window keeps the
+last 100 searches after which a result was chosen, and Ctrl+Up brings
+them back, only those that contain what is in the line: the arrows
+alone already move in the list.
+
+The fifth was the largest.  An abbreviation with `{cmd:…}` ran its
+command on every key, and the window waited for it, up to two seconds.
+Albert computes its slow results in other threads.  Now the window does
+the same: the row says "Running…", the command runs in a pool of two
+threads, and when it ends the search is made again, if the row is
+still on the screen, with what it gave kept for ten seconds.  KRunner
+asks once for each query and waits for the answer, so there the
+command still runs at once.  A test with a command that sleeps 0.4
+seconds checks that typing doesn't wait for it.
+
 Testing
 -------
 
-The program has 227 tests in `tests/`.  They check the filters, the
+The program has 232 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -740,4 +771,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 77 files, around 21,300 lines, 16,100 of them in Python.
+program now has 77 files, around 22,600 lines, 17,200 of them in Python.

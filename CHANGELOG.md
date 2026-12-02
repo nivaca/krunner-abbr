@@ -21,6 +21,22 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   (`recent_count` is 10 by default now, not 5), and has room for 10
   results without scrolling (`rows`, 10 now, not 8). A `recent_count` or
   `rows` written in your file stays as it is.
+- **When nothing matches**, the abbreviations marked `fallback = true`
+  are offered with all that you typed as their text. The examples have
+  one, `web`, a web search; the form has a check for it.
+- **Typos while you type.** From 4 letters, a name whose start has a
+  typo is found before you finish it (`signf` and `sgino` find
+  `signoff`; one typo in four letters, two swapped letters count as
+  one). And among names found alike, the closer one goes first: `isod`
+  before `isodt`.
+- **Earlier searches.** In the window, Ctrl+Up and Ctrl+Down bring back
+  what you typed before choosing a result, only those that contain what
+  is in the line. The last 100 are kept in
+  `~/.local/state/py-abbr/searches.json`.
+- **Commands don't stop the window.** In the window, an abbreviation
+  with `{cmd:…}` is computed in another thread: its row says
+  "Running…" and fills in when the command ends, and you can go on
+  typing. KRunner computes it as before.
 
 ## 4.6.0 — 2026-12-02
 

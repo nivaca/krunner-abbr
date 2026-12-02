@@ -8,6 +8,8 @@ orden se resuelve antes, por D-Bus, sin cargar Qt ni el motor.
 
 import html
 import os
+import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 import sys
 
@@ -423,7 +425,8 @@ class Delegate(QStyledItemDelegate):
         painter.save()
         painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
                                      else QPalette.ColorRole.PlaceholderText
-                                     if result.id == EMPTY_ID else QPalette.ColorRole.Text))
+                                     if result.id == EMPTY_ID or result.props.get("pending")
+                                     else QPalette.ColorRole.Text))
         self.draw_marked(painter, top, title, needle, QFont(option.font))
         small = QFont(option.font)
         small.setPointSizeF(max(6.0, option.font.pointSizeF() * 0.85))
@@ -499,6 +502,12 @@ class Launcher(QWidget):
         self.searches = Searches()  # what was typed before, for Ctrl+Up and Ctrl+Down
         self.browse: tuple[str, list[str], int] | None = None  # (typed, found, position)
         self.from_history = False  # the line is being set from the searches
+        # las órdenes ({cmd:…}) corren aparte: la ventana no espera mientras se escribe
+        self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="py-abbr-cmd")
+        self.running: dict[tuple[str, str], Future] = {}
+        self.cmd_timer = QTimer(self, interval=40)  # mira si terminaron
+        self.cmd_timer.timeout.connect(self.commands_done)
+        engine.defer = self.run_aside
         self.timer.timeout.connect(self.typing_paused)
         self.line.textChanged.connect(self.typed)
         self.list.currentRowChanged.connect(self.show_preview)
@@ -850,6 +859,29 @@ class Launcher(QWidget):
             self.pending = False
             self.refresh()
         self.timer.start()
+
+    def run_aside(self, key: tuple[str, str], compute) -> None:
+        """Run compute (an expansion with commands) in another thread, once per key."""
+        if key in self.running:
+            return
+        self.running[key] = self.pool.submit(compute)
+        self.cmd_timer.start()
+
+    def commands_done(self) -> None:
+        """Keep what the commands gave, and search again to show it (same row)."""
+        done = [k for k, f in self.running.items() if f.done()]
+        for key in done:
+            ok, text = self.running.pop(key).result()
+            self.engine.cmd_cache[key] = (time.monotonic(), ok, text)
+        if not self.running:
+            self.cmd_timer.stop()
+        # solo si la fila sigue a la vista: si se escribió otra cosa, queda para luego
+        shown = {r.id.removeprefix(PASTE_ID) for r in self.results}
+        if any(key[0] in shown for key in done) and self.isVisible():
+            row = self.list.currentRow()
+            self.refresh()
+            if 0 <= row < self.list.count():
+                self.list.setCurrentRow(row)
 
     def recall(self, step: int) -> None:
         """Ctrl+Up (step 1): an older search that contains what is typed; Ctrl+Down

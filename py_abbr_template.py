@@ -354,6 +354,11 @@ def is_lazy(abbr: dict) -> bool:
             or asks_ai(abbr["text"]))
 
 
+def runs_command(template: str) -> bool:
+    """Whether the template (or one it includes) has a {cmd:…}, which may be slow."""
+    return any(m["name"] == "cmd" for m in PLACEHOLDER_RE.finditer(with_includes(template)))
+
+
 def uses_arg(template: str) -> bool:
     return any(m["name"] in ("cmd", "input") or re.fullmatch(r"arg\d*", m["name"])
                for m in PLACEHOLDER_RE.finditer(with_includes(template)))

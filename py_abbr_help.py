@@ -233,7 +233,8 @@ FAQ = [
      "The abbreviation asks something ({ask}, {choose}…) or has lazy = true. It is computed "
      "when you press Enter, and a notification shows the result."),
     ("My command works in the terminal but not here.",
-     "While you write, a command has only cmd_timeout seconds (2 by default). For slow commands "
+     "While you write, a command has only cmd_timeout seconds (2 by default). In the window it "
+     "runs aside (the row says Running… until it ends); KRunner waits for it. For slow commands "
      "put lazy = true: on Enter they have 20 seconds. Also, a placeholder cannot contain { or }; "
      "put such a command in a script."),
     ("How do I write a brace that is not a placeholder?",
@@ -822,7 +823,8 @@ them converted, and with {c("--write")} they are added to your file.</p>
   <li><b>{c("{selection}")} gives the old text of KRunner.</b> KRunner can select the previous
       search when it opens. Select your text again, or tell KRunner to not keep the last search.</li>
   <li><b>An abbreviation is slow.</b> Its commands run on every key, with a limit of
-      {cfg.cmd_timeout} seconds. Put {c("lazy = true")} for slow ones.</li>
+      {cfg.cmd_timeout} seconds; the window runs them aside and doesn't wait, but KRunner
+      does. Put {c("lazy = true")} for slow ones.</li>
   <li><b>A change in the code has no effect.</b> Stop the runner with
       {c("pkill -f py_abbr.py")}; it starts again on the next query.</li>
 </ul>

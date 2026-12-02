@@ -615,7 +615,7 @@ disabled_groups = []
 |---|---|---|
 | `prefix` | `"ex"` | The keyword before the abbreviations. A word needs a space after it, a symbol does not. `""` means no keyword. |
 | `min_prefix_chars` | `2` | After how many letters the abbreviations that *start* with what you wrote are suggested. `0` means only exact names. Search in descriptions, keywords and texts starts at 3 letters (or this number, if it is bigger). |
-| `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
+| `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. In the window a `{cmd:…}` runs aside: the row says "Running…" and fills when it ends, and what it gave is kept 10 seconds while you go on typing; KRunner waits for it. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
 | `restore_clipboard` | `true` | After pasting an abbreviation, what was on the clipboard is put back, and the abbreviation is not kept in the history. See [Copying and pasting](#copying-and-pasting). |
@@ -1288,7 +1288,8 @@ paste or the question it was doing). It can not go with `--hidden`.
   previous search, and then this is the selection. In this case select the text again,
   or in the KRunner settings tell it to not keep the last search.
 - **A command is slow.** Commands run on each key you press, with a limit of
-  `cmd_timeout` seconds. For slow ones (downloads), put `lazy = true`.
+  `cmd_timeout` seconds. The window runs them aside and doesn't wait; KRunner does.
+  For slow ones (downloads), put `lazy = true`.
 - **Changes in the code are not used.** The runner keeps running; stop it with
   `pkill -f py_abbr.py` and it starts again on the next query.
 - **The comments in my file disappeared.** The settings dialog writes the file again;

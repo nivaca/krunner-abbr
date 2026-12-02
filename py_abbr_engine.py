@@ -39,13 +39,14 @@ from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CH
 from py_abbr_i18n import tr
 from py_abbr_ai import AI_ICON, ask
 from py_abbr_template import (asks_ai, collect_answers, expand, is_lazy, needs_input,
-                              split_cursor)
+                              runs_command, split_cursor)
 
 # buttons on each match: id -> (text, icon)
 ACTIONS = {
     "template": ("Copy the template instead of the expansion", "text-x-generic"),
     "edit": ("Edit this abbreviation", "document-edit"),
 }
+CMD_CACHE_S = 10.0  # s that the window keeps what a {cmd:…} gave, while one types
 PASTE_DELAY = 0.35  # seconds for KRunner to close and the previous window to get focus
 RESTORE_AFTER_MS = 500  # after pasting, the program has read the clipboard: put it back
 WINDOW_CACHE = Path.home() / ".cache" / "py-abbr"
@@ -163,6 +164,11 @@ class Engine:
         self.history = History()  # py-abbr's clipboard history ([clipboard] history = "own")
         # expansions shown in the last query, so Run copies exactly what was displayed
         self.shown: dict[str, str] = {}
+        # la ventana pone aquí cómo calcular aparte lo que corre órdenes ({cmd:…}), para
+        # no esperarlas mientras se escribe; KRunner no (cada consulta es una llamada)
+        self.defer = None
+        # what the commands gave: (match id, clipboard) -> (time, ok, text)
+        self.cmd_cache: dict[tuple[str, str], tuple[float, bool, str]] = {}
         # waiting for report_window: all get the same answer (a paste, copies…)
         self.window_callbacks: list = []
         # la ventana pone aquí su [window] paste_delay; KRunner usa PASTE_DELAY
@@ -283,9 +289,28 @@ class Engine:
                               else "ai" if abbr.get("ai") else "run")},
                 ))
                 continue
+            deferred = self.defer is not None and runs_command(abbr["text"])
+            if deferred:
+                key = (match_id, self.clipboard())
+                cached = self.cmd_cache.get(key)
+                if cached is None or time.monotonic() - cached[0] > CMD_CACHE_S:
+                    # aparte: la fila dice que corre, y vuelve cuando la orden termina
+                    self.defer(key, self.computer(abbr, arg, style, key[1]))
+                    results.append((
+                        match_id, tr("Running…"), abbr.get("icon", "system-run"),
+                        shown_category, relevance,
+                        {"subtext": f"{note}{name}", "category": group, "actions": buttons,
+                         **parts, "pending": True},
+                    ))
+                    continue
             try:
-                text = apply_case(expand(abbr["text"], arg, self.cfg.cmd_timeout,
-                                         self.clipboard(), keep_cursor=True), style)
+                if deferred:
+                    ok, text = cached[1], cached[2]
+                    if not ok:
+                        raise RuntimeError(text)
+                else:
+                    text = apply_case(expand(abbr["text"], arg, self.cfg.cmd_timeout,
+                                             self.clipboard(), keep_cursor=True), style)
             except Exception as e:
                 results.append((
                     match_id, f"{abbr['key']}: {e}", "dialog-error", shown_category, 0.1,
@@ -305,6 +330,16 @@ class Engine:
         if paste:
             results = [self.pasting(r) for r in results]
         return [Result(*r) for r in results]
+
+    def computer(self, abbr: dict, arg: str, style: str, clipboard: str):
+        """What the window runs in another thread: the expansion, as (ok, text)."""
+        def compute() -> tuple[bool, str]:
+            try:
+                return True, apply_case(expand(abbr["text"], arg, self.cfg.cmd_timeout,
+                                               clipboard, keep_cursor=True), style)
+            except Exception as e:  # shown as the error of the abbreviation
+                return False, str(e) or type(e).__name__
+        return compute
 
     def char_results(self, text: str) -> list:
         """The characters whose Unicode name has the words of text."""

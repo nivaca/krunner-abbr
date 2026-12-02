@@ -189,6 +189,31 @@ class Window(unittest.TestCase):
         self.assertEqual(self.desk.copied, [])
         self.assertTrue(self.window.preview.isHidden())
 
+    def test_commands_run_aside(self):
+        import time
+        original = support.CONFIG.read_text()
+        support.CONFIG.write_text(original + '\n[abbr.slowcmd]\n'
+                                  'text = "{cmd:sleep 0.4; echo done}"\n')
+        try:
+            self.engine.cfg.reload_if_changed()
+            start = time.monotonic()
+            self.assertEqual(self.type("slowcmd"), ["slowcmd"])
+            self.assertLess(time.monotonic() - start, 0.3)  # the window didn't wait
+            self.assertEqual(self.window.results[0].title, "Running…")
+            end = time.monotonic() + 5
+            while self.window.results[0].title != "done" and time.monotonic() < end:
+                APP.processEvents()
+                time.sleep(0.01)
+            self.assertEqual(self.window.results[0].title, "done")
+            self.key(Qt.Key.Key_Return)
+            self.assertEqual(self.desk.copied[-1][0], "done")
+            # KRunner has no window: there it runs at once, as before
+            self.engine.defer = None
+            self.assertEqual(self.engine.match("ex slowcmd")[0].title, "done")
+        finally:
+            support.CONFIG.write_text(original)
+            self.engine.cfg.reload_if_changed()
+
     def test_earlier_searches(self):
         self.window.searches.path.unlink(missing_ok=True)
         for typed in ("isod", "sig", "|upper hola"):

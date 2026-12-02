@@ -22,6 +22,23 @@ Las versiones publicadas están en
   (`recent_count` vale ahora 10 por omisión, no 5), y tiene sitio para 10
   resultados sin desplazarse (`rows`, ahora 10, no 8). Un `recent_count`
   o un `rows` escritos en el archivo quedan como están.
+- **Cuando nada coincide** se ofrecen las abreviaturas marcadas con
+  `fallback = true`, con todo lo escrito como su texto. Los ejemplos
+  traen una, `web`, una búsqueda en la web; el formulario tiene una
+  casilla para ello.
+- **Erratas mientras se escribe.** Desde 4 letras, un nombre cuyo
+  comienzo tiene una errata se encuentra antes de terminarlo (`signf` y
+  `sgino` encuentran `signoff`; una errata cada cuatro letras, y dos
+  letras cambiadas de sitio cuentan como una). Y entre nombres hallados
+  por igual va primero el más cercano: `isod` antes que `isodt`.
+- **Búsquedas anteriores.** En la ventana, Ctrl+Arriba y Ctrl+Abajo
+  traen lo que se escribió antes de elegir un resultado, solo lo que
+  contiene lo que hay en la línea. Se guardan las 100 últimas en
+  `~/.local/state/py-abbr/searches.json`.
+- **Las órdenes no detienen la ventana.** En la ventana, una abreviatura
+  con `{cmd:…}` se calcula en otro hilo: su fila dice «Ejecutando…» y se
+  llena cuando la orden termina, y se puede seguir escribiendo. KRunner
+  la calcula como antes.
 
 ## 4.6.0 — 2026-12-02
 
