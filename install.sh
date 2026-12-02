@@ -75,6 +75,12 @@ Categories=Utility;TextTools;
 Keywords=abbreviation;snippet;text;expand;clipboard;py-abbr;krunner-abbr;
 EOF
 
+# the shortcut scheme (System Settings, Shortcuts, Import lists it), with the commands
+# of this folder, since `py-abbr` is only on the PATH with the package
+mkdir -p "$DATA/kcmkeys"
+sed -e "s|^Exec=py-abbr app|Exec=/usr/bin/python3 $HERE/py_abbr_app.py|" \
+    "$HERE/packaging/py-abbr.kksrc" > "$DATA/kcmkeys/py-abbr.kksrc"
+
 # never touch an existing configuration: only create it when there is nothing at all
 # at that path (-L also catches a dangling symlink, e.g. into a not-yet-synced folder);
 # cp -n is a second guard against overwriting

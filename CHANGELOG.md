@@ -41,10 +41,10 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   later), `gclone` (`git clone --depth=1` of the address on the
   clipboard) and `c&p` ("commit and push").
 - **The usual shortcuts.** The first-steps dialog proposes
-  Meta+Alt+Space for the window (Done sets it). A Plasma shortcut file,
-  `py-abbr.kksrc` (in `/usr/share/py-abbr/` with the package), gives
-  Meta+Alt+Space to the window and Meta+V to the clipboard history at
-  once, through System Settings → Shortcuts → Import.
+  Meta+Alt+Space for the window (Done sets it). The package and
+  `install.sh` install a Plasma shortcut scheme, "py-abbr (Meta+Alt+Space,
+  Meta+V)", which gives both keys at once: System Settings → Shortcuts →
+  Import, and choose it in the list.
 - **The settings dialog opens on the tab used last**, while the app
   runs (after a new start, on General), and on the abbreviations when
   it is opened on one (Alt+E, Ctrl+N).

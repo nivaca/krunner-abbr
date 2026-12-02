@@ -759,9 +759,11 @@ own abbreviations went into the examples at the same time.
 
 The keys I use, Meta+Alt+Space for the window and Meta+V for the
 history, are now the proposed ones.  The first-steps dialog fills in
-Meta+Alt+Space, and a shortcut file for Plasma, `py-abbr.kksrc`, which
-System Settings can import, gives both keys at once; the package puts it
-in `/usr/share/py-abbr/`.
+Meta+Alt+Space, and a shortcut scheme for Plasma, `py-abbr.kksrc`,
+gives both keys at once.  The package puts it in `/usr/share/kcmkeys/`,
+where System Settings looks for its own schemes (KDE's, Windows'), so
+it appears by name in the list of Shortcuts → Import; `install.sh` puts
+one in `~/.local/share/kcmkeys/`, with the commands of the folder.
 
 Testing
 -------

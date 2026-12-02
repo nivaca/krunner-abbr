@@ -12,7 +12,8 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/py-abbr"
 rm -fv "$DATA/krunner/dbusplugins/krunner-abbr.desktop" \
        "$DATA/dbus-1/services/$SERVICE.service" \
        "$DATA/applications/io.github.nivaca.AbbrApp.desktop" \
-       "$DATA/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg"
+       "$DATA/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg" \
+       "$DATA/kcmkeys/py-abbr.kksrc"
 
 if [[ "${1:-}" == "--purge" ]]; then
     rm -rfv "$CONF"

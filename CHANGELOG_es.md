@@ -43,10 +43,10 @@ Las versiones publicadas están en
   posterior), `gclone` (`git clone --depth=1` de la dirección que está en
   el portapapeles) y `c&p` («commit and push»).
 - **Los atajos de siempre.** Los primeros pasos proponen Meta+Alt+Espacio
-  para la ventana (Done lo pone). Un archivo de atajos de Plasma,
-  `py-abbr.kksrc` (en `/usr/share/py-abbr/` con el paquete), da
-  Meta+Alt+Espacio a la ventana y Meta+V al historial del portapapeles de
-  una vez, con Preferencias del sistema → Atajos → Importar.
+  para la ventana (Done lo pone). El paquete e `install.sh` instalan un
+  esquema de atajos de Plasma, «py-abbr (Meta+Alt+Espacio, Meta+V)», que
+  da las dos teclas de una vez: Preferencias del sistema → Atajos →
+  Importar, y elegirlo en la lista.
 - **El diálogo de configuración abre en la última pestaña usada**
   mientras el programa corre (tras un arranque nuevo, en General), y en
   las abreviaturas cuando se abre sobre una (Alt+E, Ctrl+N).

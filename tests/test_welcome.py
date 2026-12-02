@@ -100,8 +100,13 @@ class Welcome(unittest.TestCase):
         self.assertEqual(execs, ["py-abbr app", "py-abbr app --clip"])
         keys = sorted(conf[s]["_launch"] for s in conf.sections() if "_launch" in conf[s])
         self.assertEqual(keys, ["Meta+Alt+Space", "Meta+V"])
+        # its name in the list of System Settings, and where it goes
+        self.assertTrue(conf["Settings"]["Name"].startswith("py-abbr"))
         spec = (support.ROOT / "packaging" / "py-abbr.spec.in").read_text()
-        self.assertIn("packaging/py-abbr.kksrc", spec)
+        self.assertIn("%{_datadir}/kcmkeys/py-abbr.kksrc", spec)
+        install = (support.ROOT / "install.sh").read_text()
+        self.assertIn('"$DATA/kcmkeys/py-abbr.kksrc"', install)
+        self.assertIn('"$DATA/kcmkeys/py-abbr.kksrc"', (support.ROOT / "uninstall.sh").read_text())
 
     def test_key_kept_and_key_taken(self):
         self.with_plasma(key=k.META_V, klipper=False)

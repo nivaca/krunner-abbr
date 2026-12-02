@@ -341,12 +341,12 @@ command a global shortcut:
 
 The usual keys are **Meta+Alt+Space** for the window and **Meta+V** for the clipboard
 history. The first-steps dialog (below) proposes Meta+Alt+Space already. For both at once,
-in Plasma, import the file `py-abbr.kksrc`: System Settings → Shortcuts → **Import…**, and
-choose `/usr/share/py-abbr/py-abbr.kksrc` (with the Fedora package) or
-`packaging/py-abbr.kksrc` (in the folder of the program). It makes two custom commands,
-"py-abbr window" and "py-abbr clipboard history", which run `py-abbr app` and
-`py-abbr app --clip`; from the folder, `py-abbr` must be in your PATH, or change the
-commands to the full path of `py_abbr_app.py`. Meta+V belongs to Klipper: free it first
+in Plasma, the Fedora package and `install.sh` install a shortcut scheme: System Settings →
+Shortcuts → **Import…**, and choose **py-abbr (Meta+Alt+Space, Meta+V)** in the list. It
+makes two custom commands, "py-abbr window" and "py-abbr clipboard history", which run
+`py-abbr app` and `py-abbr app --clip` (with `install.sh`, the `py_abbr_app.py` of the
+folder). The scheme is the file `/usr/share/kcmkeys/py-abbr.kksrc` (with `install.sh`,
+`~/.local/share/kcmkeys/py-abbr.kksrc`). Meta+V belongs to Klipper: free it first
 (in Shortcuts, Klipper's "Show Clipboard Items at Mouse Position"). Or skip the file for
 it: `py-abbr app --replace-klipper` takes Meta+V from Klipper and gives it to the
 history by itself.

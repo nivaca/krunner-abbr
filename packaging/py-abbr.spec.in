@@ -51,7 +51,8 @@ python3 tools/test.py
 %install
 install -d %{buildroot}%{_datadir}/%{name}
 install -m 644 py_abbr*.py py_abbr_fcitx.lua abbreviations.toml %{buildroot}%{_datadir}/%{name}/
-install -m 644 packaging/py-abbr.kksrc %{buildroot}%{_datadir}/%{name}/
+# the shortcut scheme: System Settings, Shortcuts, Import, lists it by its name
+install -Dm 644 packaging/py-abbr.kksrc %{buildroot}%{_datadir}/kcmkeys/py-abbr.kksrc
 install -Dm 755 packaging/py-abbr %{buildroot}%{_bindir}/%{name}
 install -Dm 644 packaging/krunner-abbr.desktop \
     %{buildroot}%{_datadir}/krunner/dbusplugins/krunner-abbr.desktop
@@ -75,6 +76,8 @@ install -Dm 644 packaging/io.github.nivaca.AbbrApp.svg \
 %{_datadir}/dbus-1/services/io.github.nivaca.AbbrKRunner.service
 %{_datadir}/applications/io.github.nivaca.AbbrApp.desktop
 %{_datadir}/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg
+%dir %{_datadir}/kcmkeys
+%{_datadir}/kcmkeys/py-abbr.kksrc
 
 %changelog
 @CHANGELOG@

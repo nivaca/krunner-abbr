@@ -1,3 +1,7 @@
+[Settings]
+Name=py-abbr (Meta+Alt+Space, Meta+V)
+Name[es]=py-abbr (Meta+Alt+Espacio, Meta+V)
+
 [Custom Commands][net.local.py-abbr-clipboard.desktop]
 Exec=py-abbr app --clip
 Name=py-abbr clipboard history
