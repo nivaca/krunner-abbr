@@ -10,6 +10,8 @@ import time
 import tomllib
 from pathlib import Path
 
+import py_abbr_ai
+from py_abbr_ai import AI_DEFAULTS, ai_settings
 from py_abbr_i18n import set_language
 from py_abbr_themes import THEMES
 from py_abbr_themes import normalize as normalize_theme
@@ -315,6 +317,7 @@ class Config:
         self.language = "auto"  # of the interface: "auto", "en" or "es"
         self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
         self.clipboard = dict(CLIPBOARD_DEFAULTS)  # [clipboard], py-abbr's history
+        self.ai = dict(AI_DEFAULTS)  # [ai], cómo se le pregunta a Claude
         self.disabled_groups: list[str] = []
         self.abbrs: dict[str, dict] = {}  # by lowercase key; without disabled groups
         self.aliases: dict[str, str] = {}  # lowercase alias -> lowercase key
@@ -354,12 +357,16 @@ class Config:
         set_language(self.language)  # the texts of this process follow it
         self.window = window_settings(data.get("window", {}), settings)
         self.clipboard = clipboard_settings(data.get("clipboard", {}))
+        self.ai = ai_settings(data.get("ai", {}))
+        py_abbr_ai.SETTINGS.update(self.ai)  # el filtro ai() los lee de ahí
         self.disabled_groups = [str(g) for g in settings.get("disabled_groups", [])]
         off = {g.lower() for g in self.disabled_groups}
         abbrs, disabled = {}, {}
         for key, val in data.get("abbr", {}).items():
             if isinstance(val, str):
                 val = {"text": val}
+            if isinstance(val, dict) and isinstance(val.get("ai"), str) and "text" not in val:
+                val = {**val, "text": "{input}"}  # lo que va a Claude: lo escrito o el portapapeles
             if isinstance(val, dict) and isinstance(val.get("text"), str):
                 target = disabled if str(val.get("group", "")).lower() in off else abbrs
                 target[key.lower()] = {"key": key, **val}

@@ -599,4 +599,34 @@ ES = {
     "paste the result into the previous window (KRunner only)":
         "pegar el resultado en la ventana anterior (solo KRunner)",
     "pipe through a shell command: sh(sort -u)": "pasar por una orden de la terminal: sh(sort -u)",
+    # preguntarle a Claude (el campo ai y el filtro ai)
+    "ask Claude: ai(Reformulate this in better English)":
+        "preguntarle a Claude: ai(Reescribe esto en mejor español)",
+    "Ask Claude:": "Preguntarle a Claude:",
+    "optional, e.g. Reformulate this better in English":
+        "opcional, p. ej. Reescribe esto en mejor español",
+    "An instruction for Claude. On Enter, the expansion (empty: the text written after the "
+    "abbreviation, or else the clipboard) goes to Claude with it, and Claude's answer is "
+    "pasted or copied. Nothing is sent while you type.":
+        "Una instrucción para Claude. Con Intro, la expansión (si está vacía, el texto "
+        "escrito después de la abreviatura, o si no el portapapeles) va a Claude con ella, y "
+        "la respuesta se pega o se copia. Mientras se escribe no se manda nada.",
+    "Ask Claude with:": "Preguntarle a Claude con:",
+    "The claude command (Claude Code)": "La orden claude (Claude Code)",
+    "The Anthropic API (needs a key)": "La API de Anthropic (necesita una clave)",
+    "Model:": "Modelo:",
+    "default": "el predeterminado",
+    "Wait for Claude:": "Esperar a Claude:",
+    "The claude command uses your Claude Code account, with no key. The API needs "
+    "<code>ANTHROPIC_API_KEY</code> or <code>ant auth login</code>, and each request is "
+    "paid. Text is sent only when you press Enter.":
+        "La orden claude usa su cuenta de Claude Code, sin clave. La API necesita "
+        "<code>ANTHROPIC_API_KEY</code> o <code>ant auth login</code>, y cada petición se "
+        "paga. El texto se manda solo al pulsar Intro.",
+    "Asks Claude when Enter is pressed. Click Run Now to send it and see the answer.":
+        "Le pregunta a Claude al pulsar Intro. Haga clic en Probar ahora para mandarlo y "
+        "ver la respuesta.",
+    "Press Enter to ask Claude": "Intro para preguntarle a Claude",
+    "press Enter to ask Claude": "Intro para preguntarle a Claude",
+    "Asking Claude…": "Preguntándole a Claude…",
 }

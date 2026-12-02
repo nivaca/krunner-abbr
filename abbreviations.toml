@@ -79,6 +79,7 @@
 #                                          or a literal pair such as «» or “”
 #   smartquotes straightquotes             "…" '…' → “…” ‘…’ (with apostrophes) / back
 #   sh(command)                            pipe through a shell command: sh(sort -u)
+#   ai(instruction)                        ask Claude, only on Enter: ai(Make it shorter)
 #   silent                                 discard the value: {ask:N|silent}{cmd:… $ABBR_ASK …}
 # Quote filter arguments that contain spaces or commas: replace(" ", "_").
 # In {cmd:...}, write shell pipes with spaces ("a | sort") so they aren't read as filters.
@@ -93,6 +94,9 @@
 # folder) instead of copying it. when = "regex" lists it first under the bare keyword
 # while the clipboard matches. propagate_case = true: Sig → Capitalized, SIG → UPPERCASE.
 # apps = ["kate", "org.kde.kile"] offers it only in those programs (in Plasma).
+# ai = "Reformulate this better in English." sends the text (written after the name, or
+# else the clipboard; or the expansion of text, if there is one) to Claude on Enter, and
+# pastes or copies the answer; [ai] says how (the claude command, or the API).
 #
 # [paste_keys] maps applications (window class or desktop file name) to the keys that
 # paste in them; terminals already use ctrl+shift+v. Keys: ctrl+v ctrl+shift+v shift+insert
@@ -569,3 +573,8 @@ icon = "accessories-calculator"
 text = "{askdate:Due date|datefmt(%A %-d %B %Y)}"
 description = "Pick a date: Wednesday 28 October 2026"
 icon = "view-calendar-day"
+
+# --- asking Claude (only on Enter; [ai] says how: the claude command or the API)
+[abbr.rtben]
+ai = "Reformulate this better in English. Give only the new text."
+description = "Reformulate in better English (asks Claude)"

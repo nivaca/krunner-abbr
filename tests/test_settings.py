@@ -60,6 +60,30 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.asked, [])
         dialog.close()
 
+    def test_asking_claude(self):
+        support.CONFIG.write_text(self.original + '\n[ai]\neffort = "low"\ncommand = "my-claude"\n')
+        dialog = settings.SettingsDialog()
+        dialog.add_entry()
+        dialog.key_edit.setText("zzbetter")
+        dialog.ai_edit.setText("Reformulate this better in English.")
+        # no text: what is sent is the written text, or the clipboard
+        self.assertNotIn("text", settings.entry_problems(dialog.current(), dialog.key_counts()))
+        dialog.update_preview()
+        self.assertIn("Asks Claude", dialog.preview.toPlainText())  # nothing sent yet
+        dialog.ai_backend_combo.setCurrentIndex(dialog.ai_backend_combo.findData("api"))
+        dialog.ai_model_edit.setText("claude-sonnet-5-5")
+        dialog.ai_timeout_spin.setValue(90)
+        self.assertTrue(dialog.save())
+        data = tomllib.loads(support.CONFIG.read_text())
+        self.assertEqual(data["abbr"]["zzbetter"], {"ai": "Reformulate this better in English."})
+        self.assertEqual(data["ai"], {"backend": "api", "model": "claude-sonnet-5-5",
+                                      "timeout": 90.0, "command": "my-claude",
+                                      "effort": "low"})
+        dialog = settings.SettingsDialog()  # and read back the same
+        dialog.select_key("zzbetter")
+        self.assertEqual(dialog.ai_edit.text(), "Reformulate this better in English.")
+        self.assertEqual(dialog.ai_settings()["backend"], "api")
+
     def test_new_options_of_4_4(self):
         dialog = settings.SettingsDialog()
         self.assertTrue(dialog.restore_check.isChecked())  # the default

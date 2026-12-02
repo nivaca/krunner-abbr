@@ -29,6 +29,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LANGUAGE"] = "en"  # the tests read the English texts (test_i18n sets Spanish)
 os.environ.pop("XDG_ACTIVATION_TOKEN", None)
 os.environ["PY_ABBR_NO_PLASMA"] = "1"  # never the real shortcuts of the session
+os.environ["PY_ABBR_NO_AI"] = "1"  # nunca una petición de verdad a Claude
 
 # los módulos que importan algo de py_abbr_desktop con "from … import"
 USERS = ("py_abbr_desktop", "py_abbr_template", "py_abbr_match",
@@ -105,3 +106,30 @@ def config():
     cfg = Config(CONFIG_FILE)
     cfg.reload_if_changed()
     return cfg
+
+
+def has_module(name: str) -> bool:
+    """Whether a Python module can be imported (anthropic is optional)."""
+    import importlib.util
+
+    return importlib.util.find_spec(name) is not None
+
+
+class env:
+    """Environment variables changed for a with block, then put back."""
+
+    def __init__(self, **values):
+        self.values, self.saved = values, {}
+
+    def __enter__(self):
+        for name, value in self.values.items():
+            self.saved[name] = os.environ.get(name)
+            os.environ[name] = value
+        return self
+
+    def __exit__(self, *exc):
+        for name, value in self.saved.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value

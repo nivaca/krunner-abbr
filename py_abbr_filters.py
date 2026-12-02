@@ -15,6 +15,8 @@ import unicodedata
 import urllib.parse
 from datetime import datetime
 
+from py_abbr_ai import ai_filter
+
 
 # ---------------------------------------------------------------- filters
 
@@ -506,7 +508,11 @@ FILTERS = {
     # changes nothing: in KRunner, it makes Enter paste the result (see split_paste)
     "paste": (lambda s: s, 0, 0, "paste the result into the previous window (KRunner only)"),
     "sh": (shell_filter, 1, 1, "pipe through a shell command: sh(sort -u)"),
+    # sale del equipo: solo al pulsar Enter, como sh
+    "ai": (ai_filter, 1, 1, "ask Claude: ai(Reformulate this in better English)"),
 }
+# los que nunca corren mientras se escribe (órdenes, peticiones por la red)
+SLOW_FILTERS = ("sh", "ai")
 
 FILTER_NAME_RE = re.compile(r"\|([a-z][a-z0-9_]*)")
 

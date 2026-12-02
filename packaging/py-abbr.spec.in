@@ -28,6 +28,8 @@ Recommends:     (kdialog if plasma-workspace)
 Recommends:     python3-pyyaml
 Recommends:     (fcitx5-lua if fcitx5)
 Suggests:       ydotool
+# only for [ai] backend = "api"; the claude command needs nothing
+Suggests:       python3-anthropic
 
 %description
 Type a keyword and an abbreviation in KRunner and get the expansion on the

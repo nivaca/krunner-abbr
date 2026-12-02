@@ -10,14 +10,17 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in nineteen stages.
+by hand.  Here I explain how it was made, in twenty stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
 Software Foundation License, and it uses dbus-python (MIT licence) and
 PyGObject (LGPL 2.1 or later) to speak with the desktop.  The windows use
 PyQt6 (GPL 3) or PySide6 (LGPL 3), whichever works on the system, and the
-import of espanso files uses PyYAML (MIT licence).  No code was copied
+import of espanso files uses PyYAML (MIT licence).  To ask Claude it
+calls the `claude` command of Claude Code, a separate program of
+Anthropic that is not distributed with py-abbr, or Anthropic's Python
+library `anthropic` (MIT licence), which is optional.  No code was copied
 from other projects.  The colours of two themes are KDE's own, from its
 Breeze colour schemes (LGPL 2.0 or later), and those of Nord and
 Solarized (MIT) come through py-pdftools.  The importer reads the file
@@ -575,10 +578,51 @@ before have no date, and I did not invent one.  And the number of
 recent abbreviations that the window shows when it opens, which was
 fixed at five, became a setting.
 
+20. Asking Claude
+-----------------
+
+Many times what I copy needs more than a filter: an English sentence
+that I want better written, a paragraph to make shorter, a line to
+translate.  I wanted to do that in the same way as the rest, with a
+name and Enter, so an abbreviation can now carry an instruction for
+Claude (`ai = "Reformulate this better in English."`).  The text that
+goes with it is the one written after the name, or the clipboard, as for
+the filters; if the abbreviation has a `text`, its expansion is sent
+instead, so `{selection}` works too.  The same is a filter, `ai(…)`, for
+templates and chains.
+
+The main rule was that nothing leaves the computer while one writes.
+py-abbr computes the results at every key, in KRunner, in the window and
+in fcitx5, and a filter that sends the text out at every key would be
+slow, would cost money, and would send half-written text.  So these
+abbreviations are always computed on Enter, like the ones that ask
+something, and the chains with `ai(…)` show only "Press Enter to ask
+Claude", as the ones with `sh(…)` already did.  The help and list pages,
+which compute their examples, say only that the abbreviation asks
+Claude, and so does the command line when it lists them.  The tests run
+with the variable `PY_ABBR_NO_AI`, so that no test can send a real
+request.
+
+There are two ways to reach Claude, and I kept both.  The default is the
+`claude` command, because with it the account that one already uses for
+Claude Code is enough: no key, and nothing to pay apart.  py-abbr runs
+it in print mode without tools, without saving the session and without
+reading any settings or `CLAUDE.md`, from the personal folder, so it
+only answers; it took about two seconds in my tries.  The other way is
+the API with Anthropic's library, which needs a key and is paid by use,
+but does not depend on Claude Code.  Fedora has the library in version
+0.87, and uv brings 2.16; the request was checked against a small local
+server with both, since the tests themselves only use a stand-in.  In
+both ways the instruction comes first and the text after it, between
+tags, so that a text that looks like an order is still taken as the
+text to change; and a short system prompt asks for the answer alone,
+without a preamble.  While Claude answers, a notification says so, and
+any error (no command, no key, no answer in time) comes as another one.
+
 Testing
 -------
 
-The program has 202 tests in `tests/`.  They check the filters, the
+The program has 215 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -598,4 +642,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 75 files, around 20,200 lines, 15,500 of them in Python.
+program now has 77 files, around 21,100 lines, 16,100 of them in Python.

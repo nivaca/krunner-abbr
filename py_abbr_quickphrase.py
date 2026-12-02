@@ -230,7 +230,7 @@ class Live:
             elif abbr is not None and (is_lazy(abbr) or abbr.get("action") == "open"):
                 token = str(len(self.pending) + 1)
                 self.pending[token] = r.id
-                about = abbr.get("description") or one_line(abbr["text"], 50)
+                about = abbr.get("description") or one_line(abbr.get("ai") or abbr["text"], 50)
                 out.append((f"{MARK}py-abbr:{token}{MARK}", f"{about}  ({abbr['key']}) ▸"))
             if len(out) >= LIVE_MAX:
                 break

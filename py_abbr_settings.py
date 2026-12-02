@@ -36,7 +36,8 @@ from py_abbr_config import (
 )
 from py_abbr_filters import FILTERS, deaccent, markdown_to_html, one_line
 from py_abbr_match import LAZY_TIMEOUT
-from py_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
+from py_abbr_ai import AI_DEFAULTS, TIMEOUT_RANGE, ai_settings, ask
+from py_abbr_template import ABBR_TEXTS, ask_prompts, asks_ai, CMD_TIMEOUT, expand, needs_input
 from py_abbr_app import autostart_enabled, set_autostart
 from py_abbr_form import apply_config_look, run_form
 from py_abbr_i18n import LANGUAGE_NAMES, LANGUAGES, tr, translate_widgets
@@ -66,7 +67,7 @@ def entry_problems(e: dict, key_counts: Counter) -> dict[str, str]:
         problems["key"] = tr("“{}” contains spaces; abbreviations must be one word.").format(key)
     elif key_counts[key.lower()] > 1:
         problems["key"] = tr("“{}” is defined twice (names are case-insensitive).").format(key)
-    if not e["text"]:
+    if not e["text"] and not e.get("ai"):
         problems["text"] = tr("“{}” has an empty expansion.").format(key)
     try:
         re.compile(e.get("when") or "")
@@ -119,6 +120,7 @@ def load_config(path) -> tuple[dict, list[dict]]:
     settings["paste_keys"] = data.get("paste_keys", {})
     settings["window"] = window_settings(data.get("window", {}), settings)
     settings["clipboard"] = clipboard_settings(data.get("clipboard", {}))
+    settings["ai"] = ai_settings(data.get("ai", {}))
     settings.pop("tray_icon", None)  # ahora está en [window]
     entries = []
     for key, val in data.get("abbr", {}).items():
@@ -138,6 +140,7 @@ def load_config(path) -> tuple[dict, list[dict]]:
             "when": val.get("when", ""),
             "apps": " ".join(as_list(val.get("apps"))),
             "propagate_case": bool(val.get("propagate_case", False)),
+            "ai": val.get("ai", ""),
         })
     return settings, entries
 
@@ -196,6 +199,11 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
             out.append(f"{key} = [" + ", ".join(toml_str(v) for v in value) + "]")
         else:
             out.append(f"{key} = {value}")
+    ai = settings.get("ai") or AI_DEFAULTS
+    out += ["", "[ai]"]
+    for key, default in AI_DEFAULTS.items():
+        value = ai.get(key, default)
+        out.append(f"{key} = {toml_str(value) if isinstance(default, str) else value}")
     if settings.get("paste_keys"):
         out += ["", "[paste_keys]"]
         out += [f"{toml_key(app)} = {toml_str(keys)}" for app, keys in settings["paste_keys"].items()]
@@ -209,7 +217,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
 
 
 EXTRAS = ("description", "icon", "lazy", "keywords", "format", "aliases", "group", "action",
-          "when", "apps", "propagate_case")
+          "when", "apps", "propagate_case", "ai")
 
 
 def has_extras(e: dict) -> bool:
@@ -221,7 +229,11 @@ def entry_toml(e: dict) -> list[str]:
     """The lines of one abbreviation, under [abbr] (a table, when it has more than text)."""
     if not has_extras(e):
         return [f"{toml_key(e['key'])} = {toml_str(e['text'])}"]
-    out = ["", f"[abbr.{toml_key(e['key'])}]", f"text = {toml_str(e['text'])}"]
+    out = ["", f"[abbr.{toml_key(e['key'])}]"]
+    if e.get("ai"):  # la instrucción para Claude; text es lo que se manda, si no es {input}
+        out.append(f"ai = {toml_str(e['ai'])}")
+    if e["text"] or not e.get("ai"):
+        out.append(f"text = {toml_str(e['text'])}")
     if e.get("description"):
         out.append(f"description = {toml_str(e['description'])}")
     if e.get("icon"):
@@ -463,6 +475,27 @@ class SettingsDialog(QDialog):
             "every keystroke that matches, so keep them fast."
         ))
 
+        # Claude: con qué se le pregunta (el campo «Ask Claude» de cada abreviatura)
+        self.ai_loaded = dict(AI_DEFAULTS)  # command and effort have no editor: kept
+        self.ai_backend_combo = QComboBox()
+        self.ai_backend_combo.addItem("The claude command (Claude Code)", "claude-code")
+        self.ai_backend_combo.addItem("The Anthropic API (needs a key)", "api")
+        self.ai_backend_combo.currentIndexChanged.connect(self._general_changed)
+        form.addRow("Ask Claude with:", self.ai_backend_combo)
+        self.ai_model_edit = QLineEdit(placeholderText="default")
+        self.ai_model_edit.textChanged.connect(self._general_changed)
+        form.addRow("Model:", self.ai_model_edit)
+        self.ai_timeout_spin = QDoubleSpinBox(minimum=TIMEOUT_RANGE[0], maximum=TIMEOUT_RANGE[1],
+                                              singleStep=10, decimals=0)
+        self.ai_timeout_spin.setSuffix(" s")
+        self.ai_timeout_spin.valueChanged.connect(self._general_changed)
+        form.addRow("Wait for Claude:", self.ai_timeout_spin)
+        form.addRow("", self._hint(
+            "The claude command uses your Claude Code account, with no key. The API needs "
+            "<code>ANTHROPIC_API_KEY</code> or <code>ant auth login</code>, and each "
+            "request is paid. Text is sent only when you press Enter."
+        ))
+
         self.notify_check = QCheckBox("Show a notification after copying")
         self.notify_check.toggled.connect(self._general_changed)
         form.addRow("Notifications:", self.notify_check)
@@ -604,6 +637,13 @@ class SettingsDialog(QDialog):
         self.clip_exclude_edit.setText(", ".join(clipboard["exclude"]))
         self.clip_ignore_edit.setPlainText("\n".join(clipboard["ignore"]))
         self.clip_age_spin.setValue(clipboard["max_age_days"])
+
+    def ai_settings(self) -> dict:
+        """[ai] as edited here (command and effort as they were in the file)."""
+        return ai_settings({**self.ai_loaded,
+                            "backend": self.ai_backend_combo.currentData(),
+                            "model": self.ai_model_edit.text().strip(),
+                            "timeout": self.ai_timeout_spin.value()})
 
     def _clipboard_settings(self) -> dict:
         return clipboard_settings({
@@ -1034,6 +1074,11 @@ class SettingsDialog(QDialog):
         self.keywords_edit = QLineEdit(placeholderText="optional words that also find it, e.g. fecha hoy")
         self.aliases_edit = QLineEdit(placeholderText="optional other names, e.g. fh hoy")
         self.group_edit = QLineEdit(placeholderText="optional, e.g. LaTeX; shown as KRunner's category")
+        self.ai_edit = QLineEdit(placeholderText="optional, e.g. Reformulate this better in English")
+        self.ai_edit.setToolTip(tr(
+            "An instruction for Claude. On Enter, the expansion (empty: the text written "
+            "after the abbreviation, or else the clipboard) goes to Claude with it, and "
+            "Claude's answer is pasted or copied. Nothing is sent while you type."))
         self.action_combo = QComboBox()
         self.action_combo.addItem("Copy (or paste) the expansion", "")
         self.action_combo.addItem("Open it (a link, file or folder)", "open")
@@ -1100,6 +1145,7 @@ class SettingsDialog(QDialog):
         form.addRow("", self.lazy_check)
         form.addRow("Format:", self.format_combo)
         form.addRow("Enter:", self.action_combo)
+        form.addRow("Ask Claude:", self.ai_edit)
         form.addRow("Suggest when:", self.when_edit)
         form.addRow("Only in:", self.apps_edit)
         form.addRow("", self.case_check)
@@ -1132,6 +1178,7 @@ class SettingsDialog(QDialog):
         self.case_check.toggled.connect(self._entry_changed)
         self.format_combo.currentIndexChanged.connect(self._entry_changed)
         self.text_edit.textChanged.connect(self._entry_changed)
+        self.ai_edit.textChanged.connect(self._entry_changed)
         self.arg_edit.textChanged.connect(lambda: self.preview_timer.start())
         self.group_edit.editingFinished.connect(self._group_edited)
 
@@ -1164,6 +1211,11 @@ class SettingsDialog(QDialog):
         self.saved_prefix = self.prefix_edit.text()
         self.min_prefix_spin.setValue(int(settings.get("min_prefix_chars", 2)))
         self.timeout_spin.setValue(float(settings.get("cmd_timeout", CMD_TIMEOUT)))
+        self.ai_loaded = settings.get("ai") or ai_settings({})
+        self.ai_backend_combo.setCurrentIndex(max(0, self.ai_backend_combo.findData(
+            self.ai_loaded["backend"])))
+        self.ai_model_edit.setText(self.ai_loaded["model"])
+        self.ai_timeout_spin.setValue(self.ai_loaded["timeout"])
         self.notify_check.setChecked(bool(settings.get("notify", True)))
         self.rank_check.setChecked(bool(settings.get("rank_by_use", True)))
         self.fuzzy_check.setChecked(bool(settings.get("fuzzy", True)))
@@ -1220,6 +1272,7 @@ class SettingsDialog(QDialog):
             "language": self.language_combo.currentData(),
             "window": self._window_settings(),
             "clipboard": self._clipboard_settings(),
+            "ai": self.ai_settings(),
             "disabled_groups": [g.strip() for g in self.disabled_groups_edit.text().split(",")
                                 if g.strip()],
             "paste_keys": self.paste_keys,
@@ -1413,6 +1466,7 @@ class SettingsDialog(QDialog):
         self.case_check.setChecked(bool(e and e.get("propagate_case")))
         self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(e.get("format", "") if e else "")))
         self.text_edit.setPlainText(e["text"] if e else "")
+        self.ai_edit.setText(e.get("ai", "") if e else "")
         self.loading = False
         self._update_icon_preview()
         self.show_problems()
@@ -1434,6 +1488,7 @@ class SettingsDialog(QDialog):
         e["propagate_case"] = self.case_check.isChecked()
         e["format"] = self.format_combo.currentData()
         e["text"] = self.text_edit.toPlainText()
+        e["ai"] = self.ai_edit.text().strip()
         self.refresh_items()  # all of them: a changed name can make or end a duplicate
         self.show_problems()
         self._update_icon_preview()
@@ -1467,7 +1522,7 @@ class SettingsDialog(QDialog):
             n += 1
         self._insert_row({"key": f"new{n}", "text": "", "description": "", "icon": "", "lazy": False,
                           "keywords": "", "format": "", "aliases": "", "group": "", "action": "",
-                          "when": "", "apps": "", "propagate_case": False})
+                          "when": "", "apps": "", "propagate_case": False, "ai": ""})
 
     def new_entry(self, name: str, text: str) -> None:
         """A new abbreviation called name with text; if name exists, show that one."""
@@ -1589,7 +1644,8 @@ class SettingsDialog(QDialog):
         ABBR_TEXTS.clear()  # for {abbr:key}, as edited here
         ABBR_TEXTS.update({x["key"].lower(): x["text"] for x in self.entries})
         asks = bool(e and needs_input(e["text"]))
-        lazy = bool(e and e["lazy"]) or asks
+        claude = bool(e and (e.get("ai") or asks_ai(e["text"])))
+        lazy = bool(e and e["lazy"]) or asks or claude
         self.run_now_btn.setVisible(lazy)
         if e is None:
             self.preview.setPlainText("")
@@ -1598,6 +1654,8 @@ class SettingsDialog(QDialog):
             self.preview.setStyleSheet("")
             self.preview.setPlainText(
                 tr("Asks for input when Enter is pressed. Click Run Now to test it." if asks else
+                   "Asks Claude when Enter is pressed. Click Run Now to send it and see the "
+                   "answer." if claude else
                    "Computed when Enter is pressed. Click Run Now to test it."))
             return
         answers = self.ask(e) if asks else None
@@ -1606,7 +1664,10 @@ class SettingsDialog(QDialog):
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             timeout = LAZY_TIMEOUT if lazy else self.timeout_spin.value()
-            result = expand(e["text"], self.arg_edit.text().strip(), timeout, answers=answers)
+            result = expand(e["text"] or "{input}", self.arg_edit.text().strip(), timeout,
+                            answers=answers)
+            if e.get("ai"):  # sends it now: Run Now was pressed
+                result = ask(e["ai"], result, self.ai_settings())
             if e.get("format") == "markdown":
                 result += "\n\n" + tr("— copied as HTML —") + "\n" + markdown_to_html(result)
             self.preview.setStyleSheet("")

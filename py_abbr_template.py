@@ -343,9 +343,15 @@ def expand(template: str, arg: str = "", timeout: float = CMD_TIMEOUT,
     return text if keep_cursor or _depth else text.replace(CURSOR_MARK, "")
 
 
+def asks_ai(template: str) -> bool:
+    """Whether the template sends text to Claude (the filter ai)."""
+    return bool(re.search(r"\|ai\(", with_includes(template)))
+
+
 def is_lazy(abbr: dict) -> bool:
-    """Computed only when Enter is pressed: marked lazy, or prompts for input."""
-    return bool(abbr.get("lazy")) or needs_input(abbr["text"])
+    """Computed only when Enter is pressed: marked lazy, prompts for input, or asks Claude."""
+    return (bool(abbr.get("lazy")) or bool(abbr.get("ai")) or needs_input(abbr["text"])
+            or asks_ai(abbr["text"]))
 
 
 def uses_arg(template: str) -> bool:

@@ -25,6 +25,8 @@ dependencies = [
 [project.optional-dependencies]
 # only for importing espanso files (py_abbr.py --import-espanso)
 espanso = ["PyYAML>=6.0"]
+# solo para preguntarle a Claude por la API ([ai] backend = "api")
+ai = ["anthropic>=0.87"]
 
 [project.urls]
 Homepage = "https://github.com/nivaca/py-abbr"
@@ -32,7 +34,7 @@ Source = "https://github.com/nivaca/py-abbr"
 Changelog = "https://github.com/nivaca/py-abbr/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-dev = ["pyflakes>=3.2"]
+dev = ["pyflakes>=3.2", "anthropic>=0.87"]
 
 [tool.uv]
 package = false

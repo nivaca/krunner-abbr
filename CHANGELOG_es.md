@@ -7,6 +7,17 @@ Las versiones publicadas están en
 
 ## 4.5.0 — sin publicar todavía
 
+- **Preguntarle a Claude.** Una abreviatura con `ai = "una instrucción"`
+  le manda un texto a Claude al pulsar Intro, y pega o copia la
+  respuesta: `ai = "Reformulate this better in English."`. El texto es
+  lo que se escribe después del nombre, o si no el portapapeles (o la
+  expansión de `text`, si la hay). El filtro `ai(…)` hace lo mismo dentro
+  de las plantillas y las cadenas. Mientras se escribe no se manda nada.
+  A Claude se llega con la orden `claude` de Claude Code (la de entrada,
+  con la cuenta propia y sin clave) o con la API de Anthropic
+  (`python3-anthropic` y una clave): `[ai]` en el archivo, o la pestaña
+  General de la configuración.
+
 - **El orden de la lista** del diálogo de configuración: por grupo, como
   en el archivo, por nombre, las más nuevas primero, las más usadas o las
   usadas por última vez, en un menú junto al filtro. Solo cambia la

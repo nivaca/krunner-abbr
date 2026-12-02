@@ -18,9 +18,10 @@ from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, USAGE_FILE, WINDOW_KEYS
 from py_abbr_desktop import get_clipboard
 from py_abbr_filters import FILTERS, markdown_to_html, QUOTE_STYLES
 from py_abbr_match import CLIP_MAX, clipboard_matches, LAZY_TIMEOUT, run_chain
+from py_abbr_ai import API_MODEL
 from py_abbr_themes import THEMES
 from py_abbr_template import (
-    ABBR_TEXTS, ask_prompts, choices, CURSOR_MARK, expand, is_lazy, needs_input,
+    ABBR_TEXTS, ask_prompts, asks_ai, choices, CURSOR_MARK, expand, is_lazy, needs_input,
     PLACEHOLDER_RE, placeholder_spec, with_includes,
 )
 
@@ -265,6 +266,7 @@ FILTER_GROUPS = {
                              "calc datefmt",
     "Latin": "nomacrons noligatures latinize vtou jtoi",
     "Quotes": "quotes smartquotes straightquotes",
+    "Commands and Claude": "sh ai",
 }
 
 CSS = """
@@ -717,11 +719,27 @@ converting the new double quotes again.</p>
         ("corners, border", c(f'"{w["corners"]}", {yes(w["border"])}'), '"round" or '
          '"square" corners, and a thin border.'),
     ]
+    a = cfg.ai
+    ai_rows = [
+        ("backend", c(f'"{a["backend"]}"'), '"claude-code": the claude command, with your '
+         'Claude Code account and no key. "api": the Anthropic API, with '
+         "ANTHROPIC_API_KEY or ant auth login; each request is paid."),
+        ("model", c(f'"{a["model"]}"'), "Empty: the default of the backend (for the API, "
+         f"{API_MODEL})."),
+        ("timeout", c(str(a["timeout"])), "Seconds to wait for the answer (5 to 600)."),
+        ("command", c(f'"{a["command"]}"'), "The claude command, if it is not in the PATH."),
+        ("effort", c(f'"{a["effort"]}"'), 'Only for the API: "low", "medium", "high", '
+         '"xhigh" or "max". Empty: the default of the model.'),
+    ]
     field_rows = [
         ("text", "The template, with placeholders. The only required field."),
         ("description", "Shown under the result in KRunner, and searched from 3 letters."),
         ("icon", "Name of an icon of the theme, like edit-paste or accessories-dictionary."),
         ("lazy", "true: computed only on Enter, for slow things like downloads."),
+        ("ai", 'An instruction for Claude: ai = "Reformulate this better in English." On '
+         "Enter, the text (what you write after the name, or else the clipboard; or the "
+         "text field, if there is one) goes to Claude, and the answer is pasted or copied. "
+         "Never while you write. See [ai] above."),
         ("keywords", 'Other words that find it: keywords = "fecha hoy", or a list.'),
         ("aliases", 'Other names: aliases = ["today", "hoy"]. A real name always wins.'),
         ("group", "Heading in KRunner and section in the list page; groups can be disabled."),
@@ -758,6 +776,11 @@ Clipboard of {b("settings")}):</p>
 <div class="scroll"><table>
 <tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
 {"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in clipboard_rows)}
+</table></div>
+<p>Under {c("[ai]")}, how the {c("ai")} field and the {c("|ai(…)")} filter ask Claude:</p>
+<div class="scroll"><table>
+<tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
+{"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in ai_rows)}
 </table></div>
 <p>Under {c("[abbr]")}, each abbreviation is a simple line, {c('em = "—"')}, or a table
 ({c("[abbr.name]")}) with these fields. The simple lines must come before the tables.
@@ -814,7 +837,7 @@ CHIPS = [  # (data-kind value, label)
     ("", "All"), ("text", "Take typed text"), ("clip", "Use the clipboard"),
     ("asks", "Ask for input"), ("lazy", "Run on Enter"), ("fmt", "Formatted"),
     ("open", "Open links"), ("when", "Clipboard suggestions"), ("shell", "Run commands"),
-    ("error", "Errors"),
+    ("claude", "Ask Claude"), ("error", "Errors"),
 ]
 
 
@@ -880,6 +903,8 @@ def list_page(cfg) -> str:
             kinds.add("clip")
         if "cmd" in names or "|sh(" in template:
             kinds.add("shell")
+        if abbr.get("ai") or asks_ai(template):
+            kinds.add("claude")
         if abbr.get("format"):
             kinds.add("fmt")
         if is_lazy(abbr):
@@ -892,6 +917,8 @@ def list_page(cfg) -> str:
                                  and default else "") + ")</span>"
                               for name, label, default in ask_prompts(template))
             result = f'<span class="muted">asks for</span> {asked}'
+        elif abbr.get("ai") or asks_ai(template):  # nada sale del equipo para esta página
+            result = '<span class="muted">asks Claude when Enter is pressed</span>'
         elif abbr.get("lazy"):
             result = '<span class="muted">computed when Enter is pressed</span>'
         else:

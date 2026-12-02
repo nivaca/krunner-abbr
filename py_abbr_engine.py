@@ -36,7 +36,9 @@ from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CH
                                 find_matches, keyword_alone, match_reason, open_settings,
                                 run_builtin, run_chain, split_paste, typed_key, word_query)
 from py_abbr_i18n import tr
-from py_abbr_template import collect_answers, expand, is_lazy, needs_input, split_cursor
+from py_abbr_ai import AI_ICON, ask
+from py_abbr_template import (asks_ai, collect_answers, expand, is_lazy, needs_input,
+                              split_cursor)
 
 # buttons on each match: id -> (text, icon)
 ACTIONS = {
@@ -250,14 +252,17 @@ class Engine:
             # the name, and why it matched when the name doesn't show it (alias, typo…)
             name = " · ".join(filter(None, [abbr["key"], match_reason(self.cfg, abbr, query)]))
             if is_lazy(abbr):  # computed in run: slow commands, or prompts for input
-                label = abbr.get("description") or one_line(abbr["text"], 200)
+                label = abbr.get("description") or one_line(abbr.get("ai") or abbr["text"], 200)
                 hint = tr("press Enter, then fill in the prompt" if needs_input(abbr["text"])
-                          else "press Enter to open" if opens else "press Enter to run and copy")
+                          else "press Enter to open" if opens
+                          else "press Enter to ask Claude" if abbr.get("ai")
+                          else "press Enter to run and copy")
                 if last := self.usage.last_result(abbr["key"]):
                     hint = tr("last: {}").format(one_line(last, 60)) + f" · {hint}"
                 results.append((
                     match_id, f"{label}: {arg}" if arg else label,
-                    abbr.get("icon", "system-run"), shown_category, relevance,
+                    abbr.get("icon", AI_ICON if abbr.get("ai") else "system-run"),
+                    shown_category, relevance,
                     {"subtext": f"{note}{name} · {hint}", "category": group,
                      "actions": buttons},
                 ))
@@ -353,6 +358,8 @@ class Engine:
             extra = {}
             if "|sh" in full:  # never run shell commands while typing
                 title, icon = tr("Press Enter to run the shell command"), "system-run"
+            elif "|ai" in full:  # nor send the text out
+                title, icon = tr("Press Enter to ask Claude"), AI_ICON
             else:
                 try:
                     result = run_chain(full, source)
@@ -777,6 +784,8 @@ class Engine:
     def run_chain_lazy(self, chain: str, source: str, paste: bool):
         """Apply chain in a thread, so shell commands don't block the queries."""
         self.busy += 1  # until finish()
+        if "|ai" in chain:
+            notify(tr("Asking Claude…"), chain, AI_ICON)
 
         def work():
             try:
@@ -800,6 +809,8 @@ class Engine:
         """Expand in a thread so slow commands don't block the queries."""
         clipboard = get_clipboard()  # D-Bus calls stay on the main thread
         self.busy += 1  # until finish()
+        if abbr.get("ai") or asks_ai(abbr["text"]):  # it can take a while: say so
+            notify(tr("Asking Claude…"), abbr.get("description") or abbr["key"], AI_ICON)
 
         def work():
             try:
@@ -808,8 +819,11 @@ class Engine:
                 if answers is None:
                     text, error = None, None  # prompt cancelled: copy nothing
                 else:
-                    text, error = apply_case(expand(abbr["text"], arg, LAZY_TIMEOUT, clipboard,
-                                                    answers, keep_cursor=True), style), None
+                    text = expand(abbr["text"], arg, LAZY_TIMEOUT, clipboard, answers,
+                                  keep_cursor=True)
+                    if abbr.get("ai"):  # lo expandido es lo que se le manda a Claude
+                        text = ask(abbr["ai"], text)
+                    text, error = apply_case(text, style), None
             except Exception as e:
                 text, error = None, e
             GLib.idle_add(finish, text, error)

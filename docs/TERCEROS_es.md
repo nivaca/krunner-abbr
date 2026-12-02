@@ -31,6 +31,7 @@ Bibliotecas opcionales
 | [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) (con Qt 6) | GPL-3.0-only | La ventana, el diálogo de configuración, el formulario de las preguntas (se prueba primero) |
 | [PySide6](https://pyside.org) y Shiboken6 (con Qt 6) | LGPL-3.0-only (o GPL-2.0-only o GPL-3.0-only) | Lo mismo, cuando no está PyQt6 |
 | [PyYAML](https://pyyaml.org) | MIT | Leer los archivos de espanso, para el importador |
+| [anthropic](https://github.com/anthropics/anthropic-sdk-python) (la biblioteca de Python de Anthropic) | MIT | Preguntarle a Claude por la API (`[ai] backend = "api"`), en `py_abbr_ai.py` |
 
 
 Programas que ejecuta, si están
@@ -46,6 +47,11 @@ Programas que ejecuta, si están
 | [xprop](https://gitlab.freedesktop.org/xorg/app/xprop) | MIT | La ventana activa en X11 |
 | [kdialog](https://invent.kde.org/utilities/kdialog) | GPL-2.0-or-later | Las preguntas, una por una, sin Qt para Python |
 | [curl](https://curl.se) | curl | Solo algunos ejemplos incluidos (BibTeX a partir de un DOI) |
+
+py-abbr puede correr además la orden `claude` de [Claude Code](https://code.claude.com),
+de Anthropic, para preguntarle a Claude (el campo `ai`, la manera de entrada). No es
+software libre; py-abbr no la incluye, ni ninguna parte de ella, y solo la llama como un
+programa aparte cuando está instalada.
 
 
 Datos e ideas tomados de otros proyectos

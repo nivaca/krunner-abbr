@@ -32,6 +32,7 @@ Optional libraries
 | [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) (with Qt 6) | GPL-3.0-only | The window, the settings dialog, the form of the questions (tried first) |
 | [PySide6](https://pyside.org) and Shiboken6 (with Qt 6) | LGPL-3.0-only (or GPL-2.0-only or GPL-3.0-only) | The same, when PyQt6 is not there |
 | [PyYAML](https://pyyaml.org) | MIT | Reading espanso files, for the importer |
+| [anthropic](https://github.com/anthropics/anthropic-sdk-python) (Anthropic's Python library) | MIT | Asking Claude through the API (`[ai] backend = "api"`), in `py_abbr_ai.py` |
 
 
 Programs it runs, when they are there
@@ -47,6 +48,11 @@ Programs it runs, when they are there
 | [xprop](https://gitlab.freedesktop.org/xorg/app/xprop) | MIT | The focused window on X11 |
 | [kdialog](https://invent.kde.org/utilities/kdialog) | GPL-2.0-or-later | The questions, one by one, without Qt for Python |
 | [curl](https://curl.se) | curl | Only some bundled examples (BibTeX for a DOI) |
+
+py-abbr can also run the `claude` command of [Claude Code](https://code.claude.com),
+by Anthropic, to ask Claude (the `ai` field, the default way). It is not free software;
+py-abbr does not include it nor any part of it, and only calls it as a separate program
+when it is installed.
 
 
 Data and ideas taken from other projects

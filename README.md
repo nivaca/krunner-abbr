@@ -46,6 +46,7 @@ until then).
 - [Placeholders](#placeholders)
 - [Prompts and the form](#prompts-and-the-form)
 - [Filters](#filters)
+- [Asking Claude](#asking-claude)
 - [Quote styles](#quote-styles)
 - [Formatted text](#formatted-text)
 - [Finding and ordering abbreviations](#finding-and-ordering-abbreviations)
@@ -80,6 +81,7 @@ Optional things, only for some functions:
 | `wl-clipboard` | Formatted text (HTML) on the clipboard, and `{selection}`. |
 | PyYAML (`python3-pyyaml`) | Importing espanso files. |
 | `curl` | Only for the bundled examples that download BibTeX. |
+| Claude Code (`claude`), or the Anthropic library (`python3-anthropic`) | [Asking Claude](#asking-claude). |
 
 
 ## Installing, updating and removing
@@ -714,6 +716,28 @@ max_age_days = 0
 | `ignore` | `[]` | Regular expressions (Python syntax): a copied text that matches one of them is not kept, for example `['^\d{6}$']`. Write them between single quotes, so the backslashes stay. |
 | `max_age_days` | `0` | The entries not used for so many days are forgotten (the pinned ones stay). `0`: never. |
 
+### `[ai]`
+
+How py-abbr asks Claude, for the `ai` field and the `ai(…)` filter. The settings dialog
+writes them in its tab General (`command` and `effort` only here).
+
+```toml
+[ai]
+backend = "claude-code"
+model = ""
+timeout = 60.0
+command = "claude"
+effort = ""
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `backend` | `"claude-code"` | `"claude-code"`: the `claude` command of Claude Code, with your account; no key. `"api"`: the Anthropic API, with its Python library; it needs a key, and each request is paid. |
+| `model` | `""` | Empty: the default of the backend (for the API, `claude-opus-5-5`). For the command also the short names, like `sonnet`. |
+| `timeout` | `60.0` | Seconds to wait for the answer, from 5 to 600. |
+| `command` | `"claude"` | The `claude` command, with its full path if it is not in the PATH. |
+| `effort` | `""` | Only for the API: `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"`. Empty: the default of the model. Lower is faster. |
+
 ### `[abbr]`
 
 Each abbreviation is either a simple line:
@@ -755,6 +779,7 @@ All the fields of an abbreviation:
 | `when` | A regular expression. When the clipboard matches it, writing only `ex` shows this abbreviation first. |
 | `apps` | Programs (window class or desktop file name), like `["kate", "org.kde.kile"]`: the abbreviation is offered only when you write in one of them, and comes first there when you write only `ex`. Only in Plasma, where KWin says which program it is; elsewhere it is offered everywhere. |
 | `propagate_case` | `true`: the result follows how you write the name. `ex Sig` gives it Capitalized, `ex SIG` in UPPERCASE. |
+| `ai` | An instruction for Claude. When you press Enter, the text goes to Claude with it and the answer is pasted or copied. Without `text`, the text is what you write after the name, or else the clipboard. See [Asking Claude](#asking-claude). |
 
 ### `[paste_keys]`
 
@@ -936,9 +961,53 @@ The same filters work in KRunner without an abbreviation: `ex |upper|join some t
 | `words`, `chars` | Only the number of words, or of characters. |
 | `silent` | Gives nothing. For an `{ask}` that is used only by a later `{cmd}`. |
 | `sh(command)` | Passes the text through a shell command, for example `sh(sort -u)`. |
+| `ai(instruction)` | Sends the text to Claude with the instruction and gives its answer, for example `ai(Translate into Spanish)`. Only when you press Enter; see [Asking Claude](#asking-claude). |
 
 The help page (`ex help`) has an example for each filter, computed in the moment.
 
+
+## Asking Claude
+
+An abbreviation can send a text to Claude with an instruction and paste the answer. For
+example, to write better English:
+
+```toml
+[abbr.rtben]
+ai = "Reformulate this better in English. Give only the new text."
+description = "Reformulate in better English"
+```
+
+Copy the text, write `ex rtben` and press Enter: a notification says that py-abbr is
+asking Claude, and some seconds later the answer is pasted (or only copied, like other
+abbreviations). With `ex rtben some text`, it sends the written text instead of the
+clipboard. In fcitx5 it works as the abbreviations that ask something: choose it in the
+Quick Phrase list, and py-abbr pastes the answer.
+
+When the abbreviation has also a `text`, its expansion is what goes to Claude. So
+`text = "{selection}"` sends the selected text, without copying it before. And the filter
+`ai(…)` does the same inside any template or chain: `ex |ai(Translate into Spanish)` sends
+the clipboard, and `{input|ai(Make it shorter)|smartquotes}` continues with other filters
+after the answer.
+
+The text leaves your computer only when you press Enter. While you write, KRunner, the
+window and fcitx5 show only the description (and "press Enter to ask Claude"), and the
+help and list pages never send anything. Don't use it with texts that must not leave your computer.
+
+There are two ways to reach Claude (`[ai] backend`, or the tab General of the settings):
+
+- **The `claude` command** (the default). It is [Claude Code](https://code.claude.com),
+  with your account: if `claude` works in a terminal, this works too, with no key. py-abbr
+  runs it without tools, without saving the session and without your settings
+  (`claude -p --tools "" --no-session-persistence --setting-sources ""`), so it only
+  answers. It takes some seconds more to start.
+- **The Anthropic API.** It needs the Python library (`sudo dnf install
+  python3-anthropic`, or `uv sync --extra ai` from the source) and a key, in
+  `ANTHROPIC_API_KEY` or saved with `ant auth login`. Each request is paid, by its
+  length. If a safety check of Claude declines the request, the API tries another model by
+  itself.
+
+Errors (no `claude` command, no key, no answer in `timeout` seconds, no internet) come as
+a notification, and nothing is copied.
 
 ## Quote styles
 

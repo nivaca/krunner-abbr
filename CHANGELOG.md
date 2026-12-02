@@ -6,6 +6,16 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
 ## 4.5.0 — not released yet
 
+- **Asking Claude.** An abbreviation with `ai = "an instruction"` sends
+  a text to Claude when you press Enter, and pastes or copies the
+  answer: `ai = "Reformulate this better in English."`. The text is what
+  you write after the name, or else the clipboard (or the expansion of
+  `text`, if there is one). The filter `ai(…)` does the same inside
+  templates and chains. Nothing is sent while you write. Claude is
+  reached with the `claude` command of Claude Code (the default, with
+  your account and no key) or with the Anthropic API (`python3-anthropic`
+  and a key): `[ai]` in the file, or the tab General of the settings.
+
 - **The order of the list** in the settings dialog: by group, as in the
   file, by name, newest first, most used or last used, in a menu beside
   the filter. It changes only the list; the file keeps its order. For
