@@ -80,6 +80,56 @@ class Settings(unittest.TestCase):
         self.assertEqual(again.clip_age_spin.value(), 30)
         self.assertFalse(again.restore_check.isChecked())
 
+    def test_backups(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        folder = Path(tempfile.mkdtemp(prefix="py-abbr-backups-"))
+        self.addCleanup(shutil.rmtree, folder)
+        source = folder / "abbreviations.toml"
+        source.write_text("one")
+        first = settings.back_up(source, folder, kept=2)
+        self.assertIsNotNone(first)
+        self.assertIsNone(settings.back_up(source, folder, kept=2))  # the same: no copy
+        for text in ("two", "three"):
+            source.write_text(text)
+            settings.back_up(source, folder, kept=2)
+        copies = settings.backups(folder)
+        self.assertEqual([p.read_text() for p in copies], ["three", "two"])  # 2 kept
+
+    def test_restore_a_backup(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        folder = Path(tempfile.mkdtemp(prefix="py-abbr-backups-"))
+        self.addCleanup(shutil.rmtree, folder)
+        original = settings.BACKUPS_DIR
+        settings.BACKUPS_DIR = folder
+        chosen = []
+        get_item = settings.QInputDialog.getItem
+        settings.QInputDialog.getItem = staticmethod(
+            lambda parent, title, label, items, *a: (chosen.append(items) or items[0], True))
+        try:
+            dialog = settings.SettingsDialog()
+            dialog.clip_sync_check.setChecked(True)
+            self.assertTrue(dialog.save())  # the first save keeps the file as it was
+            self.assertEqual(len(settings.backups()), 1)
+            self.assertTrue(tomllib.loads(support.CONFIG.read_text())["clipboard"]
+                            ["sync_selection"])
+            dialog.select_key("sig")
+            dialog.remove_entry()
+            self.assertTrue(dialog.save())
+            count = len(dialog.entries)
+            dialog.restore_backup()  # the newest copy: before sig was removed
+            self.assertIn("abbreviations)", chosen[0][0])
+            self.assertEqual(len(dialog.entries), count + 1)
+            self.assertTrue(dialog.dirty)  # not written until saved
+        finally:
+            settings.BACKUPS_DIR = original
+            settings.QInputDialog.getItem = get_item
+
     def test_window_options(self):
         import py_abbr_app as app
 

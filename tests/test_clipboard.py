@@ -77,6 +77,49 @@ class HistoryTest(TempHistory):
         self.assertEqual(len(self.history.items()), 2)
 
 
+class HistoryMore(TempHistory):
+    def test_old_file_gets_the_new_columns(self):
+        import sqlite3
+        db = sqlite3.connect(self.root / "h.sqlite3")
+        db.execute("""CREATE TABLE items (
+            id INTEGER PRIMARY KEY, kind TEXT NOT NULL, text TEXT, file TEXT, mime TEXT,
+            digest TEXT UNIQUE NOT NULL, size INTEGER, width INTEGER, height INTEGER,
+            source TEXT, created REAL, used REAL, pinned INTEGER DEFAULT 0)""")
+        db.commit()
+        db.close()
+        item = self.history.get(self.history.add_text("x", app="kate"))
+        self.assertEqual((item["app"], item["note"]), ("kate", None))
+
+    def test_notes_filters_and_edits(self):
+        a = self.history.add_text("first text", app="kate")
+        b = self.history.add_text("second text")
+        self.history.add_image(PNG, "image/png")
+        self.history.set_note(a, "invoice for Ana")
+        self.assertEqual([i["id"] for i in self.history.items("invoice")], [a])  # the note
+        self.assertEqual([i["kind"] for i in self.history.items("img")], ["image"])
+        self.history.pin(b, True)
+        self.assertEqual([i["id"] for i in self.history.items("pin")], [b])
+        self.assertEqual(len(self.history.items("today")), 3)
+        self.assertEqual(len(self.history.items("hoy text")), 2)
+        self.assertEqual(clip.split_filter("imágenes gato"), ("image", "gato"))
+        self.assertEqual(clip.split_filter("pinza"), ("", "pinza"))
+        # the text changed to the one of another entry: they become one
+        self.history.set_text(a, "second text")
+        items = [i for i in self.history.items() if i["kind"] == "text"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual((items[0]["id"], items[0]["note"], items[0]["pinned"]),
+                         (a, "invoice for Ana", 1))
+
+    @unittest.skipUnless(QT, "no Qt binding")
+    def test_entry_changes(self):
+        from py_abbr_entry import changes
+        item = {"kind": "text", "text": "a", "note": None}
+        self.assertEqual(changes(item, "a", ""), {})
+        self.assertEqual(changes(item, "b", " tag "), {"text": "b", "note": "tag"})
+        self.assertEqual(changes(item, "  ", ""), {})  # not an empty text
+        self.assertEqual(changes({"kind": "image", "note": "x"}, "", ""), {"note": ""})
+
+
 class Settings(unittest.TestCase):
     def test_checked(self):
         s = clipboard_settings({"history": "nonsense", "max_items": 1, "exclude": ["KeePassXC "],
@@ -136,6 +179,34 @@ class WatcherTest(TempHistory):
         w.handle({"source": "clipboard", "state": "data", "types": ["text/plain"], "text": "x"})
         w.handle({"source": "clipboard", "state": "data", "types": ["t"], "secret": True})
         self.assertEqual([i["text"] for i in self.history.items()], ["x"])
+
+    def test_where_it_was_copied(self):
+        w = self.watcher()
+        w.active_window = lambda callback: callback(["kate", "org.kde.kate"])
+        w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": "x"})
+        self.assertEqual(self.history.items()[0]["app"], "kate")
+        asked = []
+        w.active_window = lambda callback: asked.append(1)
+        w.handle({"source": "primary", "state": "data", "types": ["t"], "text": "sel"})
+        self.assertEqual(asked, [])  # not for each selection
+
+    def test_selection_in_step(self):
+        from gi.repository import GLib
+        sent = []
+        w = self.watcher(sync_selection=True)
+        w.set_text = lambda text, target: sent.append((text, target))
+        for text in ("a", "ab", "abc"):  # a selection that grows: only the last goes
+            w.handle({"source": "primary", "state": "data", "types": ["t"], "text": text})
+        loop = GLib.MainLoop()
+        GLib.timeout_add(clip.SYNC_DELAY_MS + 200, loop.quit)
+        loop.run()
+        self.assertEqual(sent, [("abc", "clipboard")])
+        # it comes back from the clipboard: not sent again
+        w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": "abc"})
+        self.assertIsNone(w.sync_timer)
+        # the selection is not kept unless primary is on
+        self.assertEqual([i["text"] for i in self.history.items()], ["abc"])
+        self.assertEqual(self.history.items()[0]["source"], "clipboard")
 
     def test_ignored_texts(self):
         w = self.watcher(ignore=[r"^\d{6}$", "(?i)iban"])

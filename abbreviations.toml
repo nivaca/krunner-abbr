@@ -125,6 +125,7 @@ paste_delay = 0.5      # seconds between closing the window and pasting (0.1 to 
 # the keys of the window ("Return" is Enter); the settings dialog has them in the tab Keys
 key_copy = "Return"        # copy the result
 key_paste = "Ctrl+Return"  # copy, close the window and paste
+key_plain = "Ctrl+Shift+Return"  # the same, as plain text (formatted abbreviations too)
 key_template = "Alt+T"     # copy the template, not the result
 key_edit = "Alt+E"         # open the abbreviation in the settings dialog
 key_settings = "Ctrl+,"    # open the settings dialog
@@ -152,6 +153,7 @@ max_size_mb = 5.0      # bigger copies are not kept
 images = true          # keep pictures too
 keep_contents = true   # put the last entry back when the clipboard empties
 primary = false        # keep also what is only selected
+sync_selection = false # what is selected is copied, and what is copied is selected
 exclude = []           # programs whose copies are not kept, e.g. ["org.keepassxc.keepassxc"]
 ignore = []            # regular expressions: texts that match are not kept, e.g. ['^\d{6}$']
 max_age_days = 0       # forget entries not used for so many days (pinned stay); 0 = never

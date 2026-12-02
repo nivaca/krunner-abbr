@@ -159,7 +159,8 @@ class Engine:
         self.history = History()  # py-abbr's clipboard history ([clipboard] history = "own")
         # expansions shown in the last query, so Run copies exactly what was displayed
         self.shown: dict[str, str] = {}
-        self.window_callback = None  # waiting for report_window
+        # waiting for report_window: all get the same answer (a paste, copies…)
+        self.window_callbacks: list = []
         # la ventana pone aquí su [window] paste_delay; KRunner usa PASTE_DELAY
         self.paste_delay = PASTE_DELAY
         self._clipboard: str | None = None  # leído una sola vez por consulta
@@ -374,6 +375,22 @@ class Engine:
                              "actions": []}))
         return results
 
+    @staticmethod
+    def when_where(item: dict) -> str:
+        """"copied 5 min ago in kate": when an entry was copied last, and from where."""
+        seconds = max(0.0, time.time() - (item.get("used") or 0))
+        if seconds < 60:
+            when = tr("copied just now")
+        elif seconds < 3600:
+            when = tr("copied {} min ago").format(int(seconds // 60))
+        elif seconds < 86400:
+            when = tr("copied {} h ago").format(int(seconds // 3600))
+        elif seconds < 2 * 86400:
+            when = tr("copied yesterday")
+        else:
+            when = tr("copied {} days ago").format(int(seconds // 86400))
+        return tr("{} in {}").format(when, item["app"]) if item.get("app") else when
+
     def own_clip_results(self, search: str) -> list:
         """py-abbr's own history: the pinned entries first, then the newest."""
         results = []
@@ -396,7 +413,10 @@ class Engine:
                 notes.insert(0, tr("current clipboard"))
             if item.get("source") == "primary":
                 notes.append(tr("selection"))
-            props["subtext"] = " · ".join(notes) or tr("#{} in the history").format(pos)
+            if item.get("note"):  # la nota de quien la escribió, primero
+                notes.insert(0, item["note"])
+            notes.append(self.when_where(item))
+            props["subtext"] = " · ".join(notes)
             results.append((match_id, title, icon, HIGHEST, 1.0 - pos * 0.001, props))
         if not results:
             results.append((CLIP_ID, tr("No clipboard history matches" if search
@@ -488,8 +508,9 @@ class Engine:
             payload["url"] = text.strip()
         return payload
 
-    def run(self, match_id: str, action_id: str = "") -> None:
-        # Enter copies; it also pastes when the query had |paste
+    def run(self, match_id: str, action_id: str = "", plain: bool = False) -> None:
+        """Enter copies; it also pastes when the query had |paste. plain: a formatted
+        abbreviation goes as plain text."""
         paste = match_id.startswith(PASTE_ID)
         match_id = match_id.removeprefix(PASTE_ID)
         if match_id.startswith(BUILTIN_ID):
@@ -554,9 +575,10 @@ class Engine:
             except Exception as e:
                 notify(tr("“{}” failed").format(abbr["key"]), str(e), "dialog-error")
                 return
-        self.deliver(abbr or {"key": key}, text, paste)
+        self.deliver(abbr or {"key": key}, text, paste, plain=plain)
 
-    def deliver(self, abbr: dict, text: str, paste: bool, always_notify: bool = False):
+    def deliver(self, abbr: dict, text: str, paste: bool, always_notify: bool = False,
+                plain: bool = False):
         """Copy text, then paste it into the previous window if asked.
 
         Formatted abbreviations are copied as HTML, except into terminals. Pasting
@@ -570,7 +592,7 @@ class Engine:
         if abbr.get("action") == "open":
             open_url(text)
             return
-        fmt = abbr.get("format", "")
+        fmt = "" if plain else abbr.get("format", "")
         html_text = markdown_to_html(text) if fmt == "markdown" else \
             text if fmt == "html" else None
         if not paste:
@@ -649,12 +671,14 @@ class Engine:
         X11, and on other Wayland desktops nobody tells (Ctrl+V is used).
         """
         def finish(apps: list[str]) -> bool:
-            if self.window_callback is callback:
-                self.window_callback = None
-                callback(apps)
+            if callback in self.window_callbacks:  # no answer came: [] for all
+                self.answer_window(apps)
             return False
 
-        self.window_callback = callback
+        asked = bool(self.window_callbacks)
+        self.window_callbacks.append(callback)
+        if asked:  # KWin was asked already: its answer will do for this one too
+            return False
         try:
             import dbus
 
@@ -680,7 +704,7 @@ class Engine:
 
     def idle(self) -> bool:
         """Nothing pending: no paste, no lazy expansion, no answer awaited from KWin."""
-        return self.busy == 0 and self.window_callback is None
+        return self.busy == 0 and not self.window_callbacks
 
     def watch_focus(self) -> bool:
         """Load the KWin script that tells which program has the focus, when some
@@ -710,9 +734,13 @@ class Engine:
                            "org.kde.kwin.Scripting").unloadScript(self.window_script_name)
         except Exception:
             pass
-        if self.window_callback is not None:
-            callback, self.window_callback = self.window_callback, None
-            callback([i.lower() for i in str(ids).split("|") if i])
+        self.answer_window([i.lower() for i in str(ids).split("|") if i])
+
+    def answer_window(self, apps: list[str]) -> None:
+        """Give apps to everyone who asked for the active window."""
+        callbacks, self.window_callbacks = self.window_callbacks, []
+        for callback in callbacks:
+            callback(apps)
 
     def run_chain_lazy(self, chain: str, source: str, paste: bool):
         """Apply chain in a thread, so shell commands don't block the queries."""

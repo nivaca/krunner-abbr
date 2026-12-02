@@ -47,6 +47,7 @@ WINDOW_DEFAULTS = {
     # las teclas de la ventana, en el formato de QKeySequence ("Ctrl+Return")
     "key_copy": "Return",
     "key_paste": "Ctrl+Return",
+    "key_plain": "Ctrl+Shift+Return",  # paste as plain text, also a formatted abbreviation
     "key_template": "Alt+T",
     "key_edit": "Alt+E",
     "key_settings": "Ctrl+,",
@@ -68,8 +69,8 @@ WINDOW_DEFAULTS = {
     "corners": "round",        # "round" or "square"
     "border": True,            # a thin line around the window
 }
-WINDOW_KEYS = ("key_copy", "key_paste", "key_keep", "key_template", "key_edit", "key_new",
-               "key_settings", "key_pin", "key_delete")
+WINDOW_KEYS = ("key_copy", "key_paste", "key_plain", "key_keep", "key_template", "key_edit",
+               "key_new", "key_settings", "key_pin", "key_delete")
 HISTORY_KEYS = ("key_pin", "key_delete")  # only for the entries of the clipboard history
 RECENT = 5  # how many of the last used the window shows
 PASTE_DELAY_RANGE = (0.1, 5.0)
@@ -140,6 +141,7 @@ CLIPBOARD_DEFAULTS = {
     "images": True,          # also pictures
     "keep_contents": True,   # put the last entry back when the clipboard empties
     "primary": False,        # also the primary selection (what is only selected)
+    "sync_selection": False,  # what is selected goes to the clipboard, and the other way
     "exclude": [],           # programs (window classes) whose copies are not kept
     "ignore": [],            # regular expressions: texts that match are not kept
     "max_age_days": 0,       # entries older than this are forgotten (pinned ones stay); 0: never

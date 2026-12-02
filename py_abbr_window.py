@@ -16,16 +16,17 @@ from dbus.mainloop.glib import DBusGMainLoop, threads_init
 
 from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, autostart_broken, call_running,
                          set_autostart)
-from py_abbr_clipboard import Watcher
+from py_abbr_clipboard import Watcher, describe
 from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, RECENT, WINDOW_DEFAULTS,
                             WINDOW_KEYS, Config, Usage, ensure_config)
 from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
 from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
-from py_abbr_filters import deaccent, markdown_to_html
+from py_abbr_filters import deaccent, markdown_to_html, one_line
 from py_abbr_i18n import install_qt_translations, language, tr
 from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CLIP_ID, CLIP_WORD, FILTER_ID,
                            PASTE_ID, open_settings, run_builtin)
-from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QKeyCombination, QMimeData,
+from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QItemSelectionModel,
+                                    QKeyCombination, QMimeData,
                                     QPointF, QRect, QRectF, QSize, Qt, QTimer, QUrl)
 from py_abbr_qt.QtGui import (QColor, QDrag, QFont, QFontDatabase, QFontMetrics,
                                    QGuiApplication, QIcon, QImage, QKeySequence, QPainter,
@@ -40,13 +41,15 @@ from py_abbr_welcome import first_start, show_welcome
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
 # lo que hace cada tecla configurable, para la línea de teclas bajo la lista
-KEY_WORDS = {"key_copy": "copies", "key_paste": "pastes", "key_keep": "copies and stays",
+KEY_WORDS = {"key_copy": "copies", "key_paste": "pastes", "key_plain": "pastes plain",
+             "key_keep": "copies and stays",
              "key_template": "template", "key_edit": "edit", "key_new": "new",
              "key_settings": "settings", "key_pin": "pin", "key_delete": "delete"}
 # the actions of the menu of a result (right click), with the key that does the same
 MENU_ACTIONS = (("key_copy", "Copy", "edit-copy"),
                 ("key_keep", "Copy and keep the window open", "edit-copy"),
                 ("key_paste", "Copy, close and paste", "edit-paste"),
+                ("key_plain", "Paste as plain text", "edit-paste"),
                 ("key_template", "Copy the template", "text-x-generic"),
                 ("key_edit", "Edit the abbreviation", "document-edit"),
                 ("key_pin", "Pin or unpin", "pin"),
@@ -63,6 +66,7 @@ DEFAULT_GROUP = "py-abbr"
 # ids that are only hints ("copy some text first"): Enter does nothing with them
 HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID}
 ROW_ROLE = Qt.ItemDataRole.UserRole  # el número del resultado en Launcher.results
+TRAY_RECENT = 10  # entries of the history in the tray menu
 GROUP_MARK = "#"  # "#lat foo": search only the groups whose name starts with "lat"
 
 
@@ -408,6 +412,8 @@ class ResultList(QListWidget):
         self.setDragEnabled(True)
         self.setDragDropMode(QListWidget.DragDropMode.DragOnly)
         self.setDefaultDropAction(Qt.DropAction.CopyAction)
+        # Ctrl+clic y Mayús+clic eligen varias (en el historial se pegan juntas)
+        self.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
 
     def startDrag(self, actions) -> None:
         # Qt arrastraría el elemento vacío de la lista: se arrastra el resultado
@@ -790,9 +796,12 @@ class Launcher(QWidget):
             self.preview.setPlainText(result.props.get("subtext", result.title))
 
     def activate(self, row: int | None = None, paste: bool = False, action: str = "",
-                 keep: bool = False) -> None:
+                 keep: bool = False, plain: bool = False) -> None:
         """Run a result (the selected one if row is None), after hiding the window
-        (with keep, the window stays open and the line of keys says what was copied)."""
+        (with keep, the window stays open and the line of keys says what was copied).
+        Several entries of the history chosen go together, one a line."""
+        if row is None and not action and self.together(paste, keep):
+            return
         result = self.result_at(self.list.currentRow() if row is None else row)
         if result is None:
             return
@@ -807,12 +816,48 @@ class Launcher(QWidget):
         if not keep:
             self.hide()  # the previous window gets the focus back before pasting
         try:
-            self.engine.run(match_id, action)
+            self.engine.run(match_id, action, plain=plain)
         except Exception as e:
             notify(tr("py-abbr failed"), str(e), "dialog-error")
             return
         if keep:
             self.flash(tr("Copied: {}").format(plain_title(result)))
+
+    def chosen_rows(self) -> list[int]:
+        """The rows chosen (Shift+arrows, Ctrl+click), in the order of the list."""
+        return sorted(self.list.row(item) for item in self.list.selectedItems())
+
+    def together(self, paste: bool, keep: bool) -> bool:
+        """Copy (or paste) the texts of several chosen entries of the history, one a
+        line; False when there are not several."""
+        rows = self.chosen_rows()
+        if not self.in_history() or len(rows) < 2:
+            return False
+        texts = [t for t in (self.history_text(r) for r in rows) if t is not None]
+        if not texts:
+            return False
+        if not keep:
+            self.hide()
+        self.engine.deliver({"key": "clipboard history", "icon": "edit-paste"},
+                            "\n".join(texts), paste)
+        if keep:
+            self.flash(tr("Copied {} entries").format(len(texts)))
+        return True
+
+    def edit_entry(self, row: int | None = None) -> None:
+        """Alt+E in the history: change the text of an entry, or its note."""
+        from py_abbr_entry import edit_entry
+
+        row = self.list.currentRow() if row is None else row
+        result = self.result_at(row)
+        item = self.engine.history_item(result.id) if result is not None else None
+        if item is None:
+            return
+        typed = self.line.text()
+        self.hide()  # el diálogo, solo; después la ventana vuelve al mismo historial
+        if edit_entry(self.engine.history, item):
+            self.engine.shown.clear()
+        self.popup("", typed)
 
     def drag(self, row: int) -> bool:
         """Drag result row (to a document, a browser, a file manager); whether it was
@@ -931,7 +976,9 @@ class Launcher(QWidget):
             action = menu.addAction(QIcon.fromTheme(icon),
                                     f"{tr(text)}\t{key_label(self.keys[name])}")
             word = name.removeprefix("key_")
-            if word in ("template", "edit"):
+            if word == "edit" and self.engine.history_item(result.id) is not None:
+                action.setText(f"{tr('Edit the entry')}\t{key_label(self.keys[name])}")
+            elif word in ("template", "edit"):
                 action.setEnabled(word in result.props.get("actions", []))
             if name in HISTORY_KEYS:  # only the entries of py-abbr's history
                 action.setEnabled(self.engine.history_item(result.id) is not None)
@@ -950,6 +997,10 @@ class Launcher(QWidget):
             self.activate(row)
         elif name == "key_paste":
             self.activate(row, paste=True)
+        elif name == "key_plain":
+            self.activate(row, paste=True, plain=True)
+        elif name == "key_edit" and self.in_history():
+            self.edit_entry(row)
         elif name == "key_keep":
             self.activate(row, keep=True)
         elif name == "key_settings":
@@ -1063,8 +1114,12 @@ class Launcher(QWidget):
             return True
         moves = {K.Key_Down: 1, K.Key_Up: -1, K.Key_PageDown: PAGE, K.Key_PageUp: -PAGE}
         if key in moves and self.results:
-            row = self.list.currentRow() + moves[key]
-            self.list.setCurrentRow(max(0, min(len(self.results) - 1, row)))
+            row = max(0, min(len(self.results) - 1, self.list.currentRow() + moves[key]))
+            # Shift+flechas en el historial: se eligen varias entradas
+            if event.modifiers() == Qt.KeyboardModifier.ShiftModifier and self.in_history():
+                self.list.setCurrentRow(row, QItemSelectionModel.SelectionFlag.Select)
+            else:
+                self.list.setCurrentRow(row)
             return True
         return super().eventFilter(obj, event)
 
@@ -1088,7 +1143,7 @@ def sync_watcher(window: Launcher) -> None:
     resident one does it); start again when what it watches changes."""
     settings = window.engine.cfg.clipboard
     wanted = settings["history"] == "own" and not window.no_tray
-    key = (wanted, settings["primary"])
+    key = (wanted, settings["primary"], settings["sync_selection"])
     if key == getattr(window, "watching", None):
         return
     window.watching = key
@@ -1178,12 +1233,28 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
         tray.texts.append((action, text))
     menu.insertMenu(tray.resume_action, pause)
     tray.pause_menu = pause
+    # las últimas copias: un clic copia otra vez
+    recent = QMenu(tr("Recent Copies"), menu)
+    recent.setIcon(QIcon.fromTheme("edit-paste"))
+    tray.texts.append((recent.menuAction(), "Recent Copies"))
+    menu.insertMenu(pause.menuAction(), recent)
+    tray.recent_menu = recent
 
     def update_history_entries():  # solo con el historial propio en marcha
         watching = window.clip_watcher is not None
         paused = watching and window.clip_watcher.paused()
         pause.menuAction().setVisible(watching and not paused)
         tray.resume_action.setVisible(paused)
+        recent.clear()
+        items = window.engine.history.items(limit=TRAY_RECENT) if watching else []
+        for item in items:
+            label = one_line(describe(item), 60).replace("&", "&&")  # & would be a key
+            icon = "image-x-generic" if item["kind"] == "image" else (
+                "pin" if item["pinned"] else "edit-paste")
+            action = recent.addAction(QIcon.fromTheme(icon), label)
+            action.triggered.connect(
+                lambda _=False, i=item["id"]: window.engine.run(f"{CLIP_ID}h{i}"))
+        recent.menuAction().setVisible(bool(items))
         window.show_paused()
     menu.aboutToShow.connect(update_history_entries)
     update_history_entries()

@@ -163,7 +163,6 @@ ES = {
     "Press Enter to run the shell command": "Intro para correr la orden de la terminal",
     "(empty)": "(vacío)",
     "current clipboard": "portapapeles actual",
-    "#{} in the history": "n.º {} del historial",
     "{} lines": "{} líneas",
     "Clipboard history": "Historial del portapapeles",
     "pinned": "fijada", "selection": "selección",
@@ -231,6 +230,27 @@ ES = {
     "For 5 Minutes": "Durante 5 minutos", "For an Hour": "Durante una hora",
     "Until I Resume It": "Hasta que lo reanude", "history paused": "historial en pausa",
     "Only a text can be an abbreviation": "Solo un texto puede ser una abreviatura",
+    "#{} in the history": "n.º {} del historial",
+    "copied just now": "copiado hace un momento", "copied {} min ago": "copiado hace {} min",
+    "copied {} h ago": "copiado hace {} h", "copied yesterday": "copiado ayer",
+    "copied {} days ago": "copiado hace {} días", "{} in {}": "{} en {}",
+    "Recent Copies": "Copias recientes",
+    "Selection and clipboard in step: what is selected is copied, and what is copied is "
+    "selected": "Selección y portapapeles a la par: lo seleccionado se copia, y lo copiado "
+    "queda seleccionado",
+    "Restore a Backup…": "Restaurar una copia de seguridad…", "Backups:": "Copias:",
+    "Every save keeps a dated copy of the file (the last 20). Restoring one loads it here; "
+    "it is written only when you save.":
+        "Cada guardado deja una copia del archivo con su fecha (las últimas 20). Restaurar "
+        "una la carga aquí; se escribe solo al guardar.",
+    "Restore a Backup": "Restaurar una copia de seguridad",
+    "There are no backups yet.": "Todavía no hay copias de seguridad.",
+    "{} ({} abbreviations)": "{} ({} abreviaturas)",
+    "Load the file as it was on:": "Cargar el archivo como estaba el:",
+    "pastes plain": "pega sin formato", "Paste as plain text": "Pegar sin formato",
+    "Edit the entry": "Editar la entrada", "Edit the Entry": "Editar la entrada",
+    "Copied {} entries": "Copiadas {} entradas", "Text:": "Texto:", "Note:": "Nota:",
+    "a note, also found by clip": "una nota, que clip también encuentra",
     # first steps
     "Welcome to py-abbr": "Bienvenido a py-abbr", "First Steps…": "Primeros pasos…",
     "<p>py-abbr expands abbreviations. In its window, write the name of one (try "

@@ -537,6 +537,51 @@ class Window(unittest.TestCase):
             W.open_settings = original
         self.assertEqual(asked, [("", "\\emph{{x}}")])  # literal braces
 
+    def test_several_entries_together(self):
+        history = self.own_history()
+        for text in ("one", "two", "three"):
+            history.add_text(text)
+        self.window.popup("", "clip ")
+        self.key(Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+        self.assertEqual(self.window.chosen_rows(), [0, 1])
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual(self.desk.copied[-1][0], "three\ntwo")  # in the order of the list
+        self.type("sig")  # outside the history, Shift+Down is only Down
+        self.key(Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+        self.assertEqual(len(self.window.chosen_rows()), 1)
+
+    def test_edit_an_entry(self):
+        import py_abbr_entry
+        history = self.own_history()
+        entry = history.add_text("old text")
+        original = py_abbr_entry.edit_entry
+        py_abbr_entry.edit_entry = lambda h, item, parent=None: (
+            h.set_note(item["id"], "a note"), True)[1]
+        try:
+            self.window.popup("", "clip ")
+            self.key(Qt.Key.Key_E, Qt.KeyboardModifier.AltModifier)
+        finally:
+            py_abbr_entry.edit_entry = original
+        self.assertEqual(history.get(entry)["note"], "a note")
+        self.assertEqual(self.window.line.text(), "clip ")  # back on the history
+        self.assertTrue(self.window.results[0].props["subtext"].startswith("a note"))
+
+    def test_recent_copies_in_the_tray(self):
+        import py_abbr_clipboard as clip
+        history = self.own_history()
+        history.add_text("a & b")
+        self.window.clip_watcher = clip.Watcher(history, lambda: {}, backend="")
+        tray = W.make_tray(self.window)
+        try:
+            tray.menu.aboutToShow.emit()
+            actions = tray.recent_menu.actions()
+            self.assertEqual([a.text() for a in actions], ["a && b"])
+            actions[0].trigger()
+            self.assertEqual(self.desk.copied[-1][0], "a & b")
+        finally:
+            tray.hide()
+            self.window.clip_watcher = None
+
     def test_pause_the_history(self):
         import py_abbr_clipboard as clip
 

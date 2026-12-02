@@ -13,14 +13,16 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
+from pathlib import Path
 from collections import Counter
 
 from py_abbr_qt.QtCore import Qt, QTimer
 from py_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
 from py_abbr_qt.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox,
-    QFormLayout, QGroupBox, QHBoxLayout, QKeySequenceEdit, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
+    QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QKeySequenceEdit, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
     QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTabWidget, QToolButton, QVBoxLayout, QWidget,
 )
@@ -28,7 +30,7 @@ from py_abbr_qt.QtWidgets import (
 from py_abbr_config import (
     CLIPBOARD_DEFAULTS, COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG,
     DENSITIES, MAX_AGE_DAYS, MAX_ITEMS_RANGE, OPACITY_RANGE, PASTE_DELAY_RANGE, PREVIEW_FONTS,
-    PREVIEW_LINES_RANGE, ROWS_RANGE, clipboard_settings,
+    PREVIEW_LINES_RANGE, ROWS_RANGE, STATE_DIR, clipboard_settings,
     WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
 from py_abbr_filters import FILTERS, markdown_to_html, one_line
@@ -42,6 +44,7 @@ from py_abbr_themes import THEME_NAMES, apply_theme
 KEY_RE = re.compile(r"^\S+$")
 # the actions of the window that have a key, as the tab Keys names them
 KEY_LABELS = {"key_copy": "Copy the result", "key_paste": "Copy, close and paste",
+              "key_plain": "Paste as plain text",
               "key_keep": "Copy and keep the window", "key_template": "Copy the template",
               "key_edit": "Edit the abbreviation", "key_new": "New abbreviation",
               "key_settings": "Open the settings", "key_pin": "Pin (history)",
@@ -228,6 +231,37 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
 # ---------------------------------------------------------------- dialog
 
 
+BACKUPS_DIR = STATE_DIR / "backups"
+BACKUPS_KEPT = 20
+
+
+def back_up(path: Path, folder: Path | None = None, kept: int = BACKUPS_KEPT) -> Path | None:
+    """A dated copy of path in folder (when it differs from the newest one there); only
+    the newest kept stay. The copy, or None if none was needed."""
+    folder = folder or BACKUPS_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    copies = backups(folder)
+    if copies and copies[0].read_bytes() == path.read_bytes():
+        return None
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    target = folder / f"{path.stem}-{stamp}.toml"
+    n = 1
+    while target.exists():  # dos guardados en el mismo segundo
+        target = folder / f"{path.stem}-{stamp}-{n}.toml"
+        n += 1
+    shutil.copy2(path, target)
+    for old in backups(folder)[kept:]:
+        old.unlink(missing_ok=True)
+    return target
+
+
+def backups(folder: Path | None = None) -> list[Path]:
+    """The dated copies, the newest first."""
+    folder = folder or BACKUPS_DIR
+    return sorted(folder.glob("abbreviations-*.toml"), key=lambda p: p.stat().st_mtime_ns,
+                  reverse=True) if folder.is_dir() else []
+
+
 def expanding(label: QLabel) -> QLabel:
     """Let a word-wrapped label take the whole width of a form row.
 
@@ -400,6 +434,13 @@ class SettingsDialog(QDialog):
             "nor in the window; other abbreviations can still include them with "
             "<code>{abbr:name}</code>."
         ))
+        restore = QPushButton(QIcon.fromTheme("document-revert"), "Restore a Backup…")
+        restore.clicked.connect(self.restore_backup)
+        form.addRow("Backups:", restore)
+        form.addRow("", self._hint(
+            "Every save keeps a dated copy of the file (the last 20). Restoring one loads "
+            "it here; it is written only when you save."
+        ))
         return w
 
     def _build_krunner_tab(self) -> QWidget:
@@ -455,6 +496,9 @@ class SettingsDialog(QDialog):
         ))
         self.clip_primary_check = QCheckBox("Keep also what is only selected")
         form.addRow("Selection:", self.clip_primary_check)
+        self.clip_sync_check = QCheckBox("Selection and clipboard in step: what is selected "
+                                         "is copied, and what is copied is selected")
+        form.addRow("", self.clip_sync_check)
         self.clip_exclude_edit = QLineEdit(placeholderText="e.g. org.keepassxc.KeePassXC")
         form.addRow("Not from:", self.clip_exclude_edit)
         form.addRow("", self._hint(
@@ -474,7 +518,8 @@ class SettingsDialog(QDialog):
         clear = QPushButton(QIcon.fromTheme("edit-clear-history"), "Clear History")
         clear.clicked.connect(self.clear_history)
         form.addRow("", clear)
-        for widget in (self.clip_images_check, self.clip_keep_check, self.clip_primary_check):
+        for widget in (self.clip_images_check, self.clip_keep_check, self.clip_primary_check,
+                       self.clip_sync_check):
             widget.toggled.connect(self._general_changed)
         for spin in (self.clip_items_spin, self.clip_size_spin, self.clip_age_spin):
             spin.valueChanged.connect(self._general_changed)
@@ -490,6 +535,7 @@ class SettingsDialog(QDialog):
         self.clip_images_check.setChecked(clipboard["images"])
         self.clip_keep_check.setChecked(clipboard["keep_contents"])
         self.clip_primary_check.setChecked(clipboard["primary"])
+        self.clip_sync_check.setChecked(clipboard["sync_selection"])
         self.clip_exclude_edit.setText(", ".join(clipboard["exclude"]))
         self.clip_ignore_edit.setPlainText("\n".join(clipboard["ignore"]))
         self.clip_age_spin.setValue(clipboard["max_age_days"])
@@ -502,11 +548,33 @@ class SettingsDialog(QDialog):
             "images": self.clip_images_check.isChecked(),
             "keep_contents": self.clip_keep_check.isChecked(),
             "primary": self.clip_primary_check.isChecked(),
+            "sync_selection": self.clip_sync_check.isChecked(),
             "exclude": [p.strip() for p in self.clip_exclude_edit.text().split(",")
                         if p.strip()],
             "ignore": [p for p in self.clip_ignore_edit.toPlainText().splitlines() if p.strip()],
             "max_age_days": self.clip_age_spin.value(),
         })
+
+    def restore_backup(self) -> None:
+        """Choose a dated copy and load it into the dialog (not saved yet)."""
+        copies = backups()
+        if not copies:
+            QMessageBox.information(self, tr("Restore a Backup"), tr("There are no backups yet."))
+            return
+        labels = []
+        for path in copies:
+            try:
+                count = len(load_config(path)[1])
+            except (OSError, tomllib.TOMLDecodeError):
+                count = 0
+            when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(path.stat().st_mtime))
+            labels.append(tr("{} ({} abbreviations)").format(when, count))
+        label, ok = QInputDialog.getItem(self, tr("Restore a Backup"),
+                                         tr("Load the file as it was on:"), labels, 0, False)
+        if not ok:
+            return
+        self.load(copies[labels.index(label)])
+        self.set_dirty(True)  # se escribe solo al guardar
 
     def clear_history(self) -> None:
         """Delete py-abbr's clipboard history, but the pinned entries (asked first)."""
@@ -977,8 +1045,9 @@ class SettingsDialog(QDialog):
 
     # ---- load / save
 
-    def load(self):
-        src = self.path if self.path.exists() else EXAMPLE_CONFIG
+    def load(self, src: Path | None = None):
+        """Read the configuration (or src: a backup) into the dialog."""
+        src = src or (self.path if self.path.exists() else EXAMPLE_CONFIG)
         try:
             settings, self.entries = load_config(src)
         except (OSError, tomllib.TOMLDecodeError) as e:
@@ -1053,6 +1122,7 @@ class SettingsDialog(QDialog):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             shutil.copy2(self.path, self.path.with_suffix(".toml.bak"))
+            back_up(self.path)  # y una copia con fecha, de las últimas BACKUPS_KEPT
         tmp = self.path.with_suffix(".toml.tmp")
         tmp.write_text(text)
         os.replace(tmp, self.path)

@@ -43,6 +43,7 @@ IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
                "image/gif": ".gif", "image/bmp": ".bmp"}
 PRIMARY_MERGE_SECONDS = 5  # a selection that grows within this time replaces its entry
 RESTORE_DELAY_MS = 400  # wait so: Klipper (or the next copy) may fill it first
+SYNC_DELAY_MS = 300  # a selection that is still growing is synced only when it stops
 # lo que py-abbr está pegando ahora: el historial no lo guarda (lo lee cualquier proceso)
 PASTING_FILE = STATE_DIR / "pasting.json"
 PASTING_SECONDS = 5.0
@@ -112,6 +113,11 @@ class History:
             id INTEGER PRIMARY KEY, kind TEXT NOT NULL, text TEXT, file TEXT, mime TEXT,
             digest TEXT UNIQUE NOT NULL, size INTEGER, width INTEGER, height INTEGER,
             source TEXT, created REAL, used REAL, pinned INTEGER DEFAULT 0)""")
+        # columnas de la 4.4.0: el programa de donde se copió, y una nota
+        have = {r["name"] for r in db.execute("PRAGMA table_info(items)")}
+        for column in NEW_COLUMNS:
+            if column not in have:
+                db.execute(f"ALTER TABLE items ADD COLUMN {column} TEXT")
         return db
 
     @staticmethod
@@ -119,7 +125,7 @@ class History:
         return hashlib.sha256(kind.encode() + b"\0" + data).hexdigest()
 
     def add_text(self, text: str, source: str = "clipboard", max_items: int = 200,
-                 max_bytes: int = 5_000_000) -> int | None:
+                 max_bytes: int = 5_000_000, app: str | None = None) -> int | None:
         """Keep text (exactly as it was); the id, or None if it was not kept."""
         data = text.encode("utf-8", "surrogatepass")
         if not text.strip() or len(data) > max_bytes:
@@ -135,10 +141,11 @@ class History:
                         or last["text"].startswith(text) or last["text"].endswith(text)):
                     db.execute("DELETE FROM items WHERE id=?", (last["id"],))
             return self._insert(db, "text", data, now, text=text, source=source,
-                                max_items=max_items)
+                                max_items=max_items, app=app)
 
     def add_image(self, data: bytes, mime: str, source: str = "clipboard",
-                  max_items: int = 200, max_bytes: int = 5_000_000) -> int | None:
+                  max_items: int = 200, max_bytes: int = 5_000_000,
+                  app: str | None = None) -> int | None:
         """Keep a picture as a file; the id, or None if it was not kept."""
         if not data or len(data) > max_bytes or mime not in IMAGE_TYPES:
             return None
@@ -151,19 +158,20 @@ class History:
         with self._db() as db:
             return self._insert(db, "image", data, time.time(), file=name, mime=mime,
                                 source=source, max_items=max_items, width=width,
-                                height=height)
+                                height=height, app=app)
 
     def _insert(self, db, kind, data, now, max_items, text=None, file=None, mime=None,
-                source="clipboard", width=None, height=None) -> int:
+                source="clipboard", width=None, height=None, app=None) -> int:
         digest = self._digest(kind, data)
         row = db.execute("SELECT id FROM items WHERE digest=?", (digest,)).fetchone()
-        if row:  # copied again: it goes back to the top
-            db.execute("UPDATE items SET used=? WHERE id=?", (now, row["id"]))
+        if row:  # copied again: it goes back to the top (and says where from, now)
+            db.execute("UPDATE items SET used=?, app=COALESCE(?, app) WHERE id=?",
+                       (now, app, row["id"]))
             return row["id"]
         cursor = db.execute(
             "INSERT INTO items (kind, text, file, mime, digest, size, width, height, source,"
-            " created, used) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (kind, text, file, mime, digest, len(data), width, height, source, now, now))
+            " created, used, app) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (kind, text, file, mime, digest, len(data), width, height, source, now, now, app))
         self._trim(db, max_items)
         return cursor.lastrowid
 
@@ -193,17 +201,26 @@ class History:
             (self.images / name).unlink(missing_ok=True)
 
     def items(self, search: str = "", limit: int | None = None) -> list[dict]:
-        """The entries (pinned first, then the newest), whose text has search in it
-        (ignoring case and accents); pictures only without search."""
+        """The entries (pinned first, then the newest), whose text or note has search
+        in it (ignoring case and accents). search may start with a filter word ("img",
+        "pin", "today": see FILTER_WORDS)."""
         if not self.path.exists():
             return []
         with self._db() as db:
             rows = [dict(r) for r in db.execute(
                 "SELECT * FROM items ORDER BY pinned DESC, used DESC")]
+        only, search = split_filter(search)
+        if only == "image":
+            rows = [r for r in rows if r["kind"] == "image"]
+        elif only == "pinned":
+            rows = [r for r in rows if r["pinned"]]
+        elif only == "today":  # desde la medianoche de hoy, hora local
+            midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+            rows = [r for r in rows if r["used"] >= midnight]
         want = deaccent(search).lower()
         if want:
-            rows = [r for r in rows if r["kind"] == "text"
-                    and want in deaccent(r["text"]).lower()]
+            rows = [r for r in rows if want in deaccent(
+                f"{r['text'] or ''} {r.get('note') or ''}").lower()]
         return rows[:limit] if limit else rows
 
     def get(self, item_id: int) -> dict | None:
@@ -224,6 +241,27 @@ class History:
     def pin(self, item_id: int, pinned: bool) -> None:
         with self._db() as db:
             db.execute("UPDATE items SET pinned=? WHERE id=?", (int(pinned), item_id))
+
+    def set_note(self, item_id: int, note: str) -> None:
+        with self._db() as db:
+            db.execute("UPDATE items SET note=? WHERE id=?", (note.strip() or None, item_id))
+
+    def set_text(self, item_id: int, text: str) -> int:
+        """Change the text of an entry; if another entry has that text already, it goes
+        (its note and pin come here). The id of the entry."""
+        data = text.encode("utf-8", "surrogatepass")
+        digest = self._digest("text", data)
+        with self._db() as db:
+            other = db.execute("SELECT * FROM items WHERE digest=? AND id<>?",
+                               (digest, item_id)).fetchone()
+            if other is not None:
+                db.execute("DELETE FROM items WHERE id=?", (other["id"],))
+                db.execute("UPDATE items SET pinned=MAX(pinned, ?), "
+                           "note=COALESCE(note, ?) WHERE id=?",
+                           (other["pinned"], other["note"], item_id))
+            db.execute("UPDATE items SET text=?, digest=?, size=? WHERE id=? AND kind='text'",
+                       (text, digest, len(data), item_id))
+        return item_id
 
     def delete(self, item_id: int) -> None:
         with self._db() as db:
@@ -246,6 +284,27 @@ class History:
 
     def image_path(self, item: dict) -> Path | None:
         return self.images / item["file"] if item.get("file") else None
+
+
+NEW_COLUMNS = ("app", "note")
+# "clip img", "clip pin", "clip today" (y en español): solo esas entradas
+FILTER_WORDS = {"img": "image", "image": "image", "images": "image", "imagen": "image",
+                "imagenes": "image", "pin": "pinned", "pinned": "pinned",
+                "fijadas": "pinned", "today": "today", "hoy": "today"}
+
+
+def split_filter(search: str) -> tuple[str, str]:
+    """("image", "cat") for "img cat"; ("", search) when it starts with no filter word."""
+    first, _, rest = search.strip().partition(" ")
+    only = FILTER_WORDS.get(deaccent(first).lower(), "")
+    return (only, rest.strip()) if only else ("", search)
+
+
+def put_text(text: str, target: str) -> None:
+    """The text on the clipboard or in the selection (target "primary")."""
+    from py_abbr_desktop import set_clipboard, set_primary
+
+    (set_primary if target == "primary" else set_clipboard)(text)
 
 
 def describe(item: dict) -> str:
@@ -332,8 +391,12 @@ class Watcher:
     """
 
     def __init__(self, history: History, settings, active_window=None, set_entry=None,
-                 backend: str | None = None):
+                 backend: str | None = None, set_text=None):
         self.history, self.settings = history, settings
+        # set_text(text, "clipboard" | "primary"), for sync_selection
+        self.set_text = set_text or put_text
+        self.last_synced: str | None = None
+        self.sync_timer = None
         self.active_window, self.set_entry = active_window, set_entry
         self.backend = backend  # "wayland", "xcb", or None (find it at start)
         self.processes: list[subprocess.Popen] = []
@@ -360,7 +423,10 @@ class Watcher:
                 self.backend = "xcb"
             else:
                 self.backend = ""
-        sources = ["clipboard"] + (["primary"] if self.settings()["primary"] else [])
+        settings = self.settings()
+        # la selección se mira también para llevarla al portapapeles (sync_selection)
+        watch_primary = settings["primary"] or settings["sync_selection"]
+        sources = ["clipboard"] + (["primary"] if watch_primary else [])
         if self.backend == "wayland":
             for source in sources:
                 flag = ["--primary"] if source == "primary" else []
@@ -427,28 +493,58 @@ class Watcher:
             return False
         if event.get("secret"):
             return False  # a password: never kept
-        if not settings["exclude"] or self.active_window is None:
+        if settings["sync_selection"]:
+            self.sync(event)
+        # what is only selected changes at every move of the mouse: KWin is not asked
+        # where it comes from, unless some program is excluded
+        ask = self.active_window is not None and (
+            settings["exclude"] or event.get("source", "clipboard") == "clipboard")
+        if not ask:
             self.keep(event)
         else:
             def with_window(apps):
                 if not any(app in settings["exclude"] for app in apps):
-                    self.keep(event)
+                    self.keep(event, apps[0] if apps else None)
             self.active_window(with_window)
         return False
 
-    def keep(self, event: dict) -> int | None:
+    def sync(self, event: dict) -> None:
+        """Selection to clipboard, or clipboard to selection, a moment later. The text
+        that comes back from the other side is not sent again."""
+        text = event.get("text")
+        if not text or text == self.last_synced or being_pasted(text):
+            return
+        self.last_synced = text
+        target = "clipboard" if event.get("source") == "primary" else "primary"
+        from gi.repository import GLib
+
+        if self.sync_timer is not None:  # la selección aún crecía: solo la última
+            GLib.source_remove(self.sync_timer)
+        self.sync_timer = GLib.timeout_add(SYNC_DELAY_MS, self._sync_now, text, target)
+
+    def _sync_now(self, text: str, target: str) -> bool:
+        self.sync_timer = None
+        try:
+            self.set_text(text, target)
+        except Exception as e:
+            print(f"selection not synced: {e}", file=sys.stderr)
+        return False
+
+    def keep(self, event: dict, app: str | None = None) -> int | None:
         settings = self.settings()
+        if event.get("source") == "primary" and not settings["primary"]:
+            return None  # mirada solo para sincronizarla, no para guardarla
         max_bytes = int(settings["max_size_mb"] * 1_000_000)
         source = event.get("source", "clipboard")
         if event.get("image") and settings["images"]:
             return self.history.add_image(event["image"], event.get("mime", "image/png"),
-                                          source, settings["max_items"], max_bytes)
+                                          source, settings["max_items"], max_bytes, app)
         if event.get("text") is not None:
             text = event["text"]
             # lo que py-abbr pega y luego quita, y lo que el usuario no quiere guardar
             if being_pasted(text) or ignored(text, settings["ignore"]):
                 return None
-            kept = self.history.add_text(text, source, settings["max_items"], max_bytes)
+            kept = self.history.add_text(text, source, settings["max_items"], max_bytes, app)
             self.history.forget_older(settings["max_age_days"])
             return kept
         return None

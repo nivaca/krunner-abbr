@@ -10,6 +10,8 @@ Pegar debía funcionar en Wayland sin instalar nada aparte y teniendo en cuenta 
 
 Al pegar, el programa guarda lo que había en el portapapeles, deja anotado durante cinco segundos lo que va a pegar (una nota en `~/.local/state/py-abbr` que cualquier proceso de py-abbr lee, porque el servicio de KRunner también pega) para que el historial no lo guarde, y medio segundo después del pegado devuelve lo anterior.
 
+Una tercera tanda hizo del historial algo que se recorre y se edita: cada entrada dice cuándo se copió y de qué programa, admite una nota que `clip` también busca, se puede corregir, y varias se pegan juntas; `clip img`, `clip pin` y `clip today` filtran. Se sumaron la selección y el portapapeles a la par, pegar sin formato y copias con fecha del archivo de configuración. Preguntarle a KWin por la ventana en cada copia sacó a la luz un defecto viejo: el motor guardaba una sola pregunta a la vez y perdía la anterior; ahora la respuesta les llega a todos los que preguntaron.
+
 py-abbr es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior. Hasta la versión 3.0.0 se llamó krunner-abbr, porque al principio era solo un complemento de KRunner; desde la 4.0.0 se llama py-abbr, y en el primer arranque mueve por sí solo la configuración de las carpetas del nombre viejo a las del nuevo. Lo escribió Nicolas Vaughan, profesor asociado de Literatura de la Facultad de Artes y Humanidades de la Universidad de los Andes (Bogotá, Colombia), entre octubre y diciembre de 2026.
 
 ## Diseño
@@ -32,7 +34,7 @@ Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON c
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 13 800 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 14 400 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -68,7 +70,7 @@ Antes de optimizar se midió. La lista completa tardaba 14 ms, casi todos en lee
 
 ## Validación
 
-Hay 168 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 181 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 
@@ -90,4 +92,4 @@ Se desarrolló en Fedora 45, con KDE Plasma 6 y KWin en Wayland, y Python 3.15. 
 
 Para correrlo desde la carpeta sin instalarlo, la carpeta es también un proyecto de uv (`pyproject.toml`, `uv.lock`): `uv sync` hace un entorno propio con todas las bibliotecas y `uv run py_abbr_app.py` abre la ventana. Hay varias maneras de instalarlo. En Fedora, desde Copr: `sudo dnf copr enable nivaca/py-abbr` y `sudo dnf install py-abbr`. Con el RPM de una versión (`sudo dnf install py-abbr-4.2.0-1.fc45.noarch.rpm`), el programa queda en `/usr/share/py-abbr` con la orden `py-abbr`. Desde la carpeta del programa o desde el ZIP basta `./install.sh`, que registra el complemento en KRunner y la ventana en el menú de aplicaciones. No conviene usar a la vez el RPM e `install.sh`. En KRunner se escribe la palabra clave y la abreviatura (`ex isod`); la ventana se abre con `py-abbr app` o con `./py_abbr_app.py`, orden a la que conviene asignarle una combinación de teclas global.
 
-La configuración está en `~/.config/py-abbr/abbreviations.toml`. Se puede editar a mano o con el diálogo (`ex settings`, o `py-abbr settings`). La cuenta de uso y el permiso del portal quedan en `~/.local/state/py-abbr/`, y las páginas de ayuda en `~/.cache/py-abbr/`. Para escribir al autor: nicolasvaughan@proton.me.
+La configuración está en `~/.config/py-abbr/abbreviations.toml`. Se puede editar a mano o con el diálogo (`ex settings`, o `py-abbr settings`), que guarda además copias con fecha en `~/.local/state/py-abbr/backups/`. La cuenta de uso y el permiso del portal quedan en `~/.local/state/py-abbr/`, y las páginas de ayuda en `~/.cache/py-abbr/`. Para escribir al autor: nicolasvaughan@proton.me.

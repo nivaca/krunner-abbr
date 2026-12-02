@@ -99,6 +99,15 @@ def set_clipboard(text: str, html_text: str | None = None) -> None:
     raise RuntimeError("no clipboard backend available (Klipper, wl-copy, xclip)")
 
 
+def set_primary(text: str) -> None:
+    """Put text in the primary selection (what the middle button pastes)."""
+    for cmd in (["wl-copy", "--primary"], ["xclip", "-selection", "primary"]):
+        if shutil.which(cmd[0]):
+            subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True,
+                             start_new_session=True).communicate(text)
+            return
+
+
 def set_clipboard_image(path, mime: str) -> None:
     """Copy the picture in the file path, of type mime (image/png…)."""
     for cmd in (["wl-copy", "--type", mime], ["xclip", "-selection", "clipboard", "-t", mime]):

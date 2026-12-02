@@ -669,6 +669,8 @@ converting the new double quotes again.</p>
         ("keep_contents", c(yes(k["keep_contents"])), "Put the last entry back when the "
          "clipboard empties."),
         ("primary", c(yes(k["primary"])), "Keep also what is only selected."),
+        ("sync_selection", c(yes(k["sync_selection"])), "What is selected goes to the "
+         "clipboard, and what is copied becomes the selection."),
         ("exclude", c(str(k["exclude"]).replace("'", '"')), "Programs whose copies are not "
          "kept. What a password manager marks as secret is never kept."),
         ("ignore", c(str(k["ignore"]).replace("'", '"')), "Regular expressions: a copied "
@@ -693,7 +695,7 @@ converting the new double quotes again.</p>
         ("paste_delay", c(str(w["paste_delay"])), "Seconds between closing the window and "
          "pasting (0.1 to 5)."),
         ("key_copy … key_settings", c(", ".join(w[k] for k in WINDOW_KEYS)), "The keys of "
-         "the window: copy, copy and paste, template, edit, settings."),
+         "the window: copy, copy and paste, paste as plain text, template, edit, settings."),
         ("recent", c(yes(w["recent"])), "Show the last ones used when the window opens."),
         ("density", c(f'"{w["density"]}"'), '"compact": one line per result; "normal": two; '
          '"roomy": two, with more space.'),

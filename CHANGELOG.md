@@ -50,6 +50,20 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   only when some abbreviation has `apps`, tells which program has the
   focus; elsewhere they are offered everywhere. A field "Only in" in the
   settings.
+- **More in the history:** under each entry, when it was copied and from
+  which program; `clip img`, `clip pin` and `clip today` list only the
+  pictures, the pinned or today's entries; Shift+arrows (or Ctrl+click)
+  choose several entries, which Enter copies and Ctrl+Enter pastes
+  together, one a line; Alt+E edits an entry, its text or a note, and
+  `clip` finds the notes too; the tray menu has the last ten copies.
+- **Selection and clipboard in step** (`sync_selection` in `[clipboard]`,
+  off by default): what is selected is copied, and what is copied is
+  selected.
+- **Ctrl+Shift+Enter pastes as plain text** (`key_plain`), also a
+  formatted abbreviation.
+- **Dated backups.** Each save of the settings dialog keeps a dated copy
+  of the file in `~/.local/state/py-abbr/backups/` (the last 20);
+  "Restore a Backup…" in the tab General loads one, to be saved.
 - **Fixed:** an abbreviation with an error had no group in the window.
 - **Fixed:** with the Clipboard off in Plasma's tray, every reading of the
   clipboard wrote three `ERROR:dbus.proxies:Introspect error … /klipper`
@@ -57,8 +71,8 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   py-abbr no longer inspects the object, and takes Klipper as running only
   when it answers (the notice about Klipper looked only at the name).
 
-The ideas come from clipse, espanso, CopyQ and Beeftext
-(docs/THIRD-PARTY.md).
+The ideas come from clipse, espanso, CopyQ, Beeftext, clipcat, diodon and
+GPaste (docs/THIRD-PARTY.md).
 
 ## 4.3.0 — 2026-12-01
 

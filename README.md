@@ -356,6 +356,7 @@ their group, as in KRunner (`group_headers = false` in `[window]` turns the name
 |---|---|
 | Enter | Copies the result (as in KRunner, `\|paste` at the end pastes it too). |
 | Ctrl+Enter | Copies the result, closes the window and pastes it in the window where you were (half a second later). |
+| Ctrl+Shift+Enter | The same as Ctrl+Enter, but pastes plain text, also for an abbreviation with `format = "markdown"` or `"html"`. |
 | Ctrl+C | Copies the result and leaves the window open, to copy more than one thing. If you selected text in the search line, it copies that text, as always. |
 | Alt+1 … Alt+9 | Copy the result with that number (the first nine have their number at the left). |
 | Tab | Completes the name of the chosen abbreviation, filter or command in the search line. |
@@ -444,6 +445,21 @@ entry is never dropped, and comes first), and Shift+Delete deletes it. The right
 has the same actions. Ctrl+N makes a new abbreviation with the text of the entry: the
 settings dialog opens with it, and its braces are doubled, so they stay braces and are
 not taken as placeholders.
+
+- **Several at once.** Shift+Up and Shift+Down (or Ctrl+click, Shift+click) choose more
+  than one entry; Enter copies them together and Ctrl+Enter pastes them, one a line, in
+  the order of the list.
+- **Edit and notes.** Alt+E opens the entry: change its text, or give it a note. The note
+  is shown under the entry and `clip` finds it, so a word in a note works as a tag
+  (`clip invoice` finds the entries with "invoice" in the text or in the note). Of a
+  picture, only the note can be changed.
+- **When and where.** Under each entry: when it was copied last, and from which program
+  ("copied 5 min ago in kate"), where the desktop says it (KWin, X11).
+- **Only some.** `clip img` lists the pictures, `clip pin` the pinned entries, `clip
+  today` what was copied today (also `clip imagen`, `clip fijadas`, `clip hoy`). A
+  word after them searches among them: `clip today invoice`.
+- **From the tray.** The menu of the tray icon has the last ten copies, under **Recent
+  Copies**: a click copies one again.
 
 The history is kept by the window, so the window must be running: start it with the
 session (tab Window of the settings). It is saved in
@@ -549,6 +565,7 @@ center = false
 paste_delay = 0.5
 key_copy = "Return"
 key_paste = "Ctrl+Return"
+key_plain = "Ctrl+Shift+Return"
 key_template = "Alt+T"
 key_edit = "Alt+E"
 key_settings = "Ctrl+,"
@@ -594,7 +611,7 @@ border = true
 | `opacity` | `100` | The opacity of the window, from 70 to 100 percent (on Wayland, KWin applies it). |
 | `corners` | `"round"` | `"round"` or `"square"` corners. |
 | `border` | `true` | A thin line around the window. |
-| `key_copy`, `key_paste`, `key_keep`, `key_template`, `key_edit`, `key_new`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Ctrl+C"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+N"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
+| `key_copy`, `key_paste`, `key_plain`, `key_keep`, `key_template`, `key_edit`, `key_new`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Ctrl+Shift+Return"`, `"Ctrl+C"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+N"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
 
 A wrong value (a word where a number goes, a width of 5000) is not an error: the window
 uses the nearest good value, or the default.
@@ -612,6 +629,7 @@ max_size_mb = 5.0
 images = true
 keep_contents = true
 primary = false
+sync_selection = false
 exclude = []
 ignore = []
 max_age_days = 0
@@ -625,6 +643,7 @@ max_age_days = 0
 | `images` | `true` | Keep pictures too. |
 | `keep_contents` | `true` | Put the last entry back when the clipboard empties. |
 | `primary` | `false` | Keep also what is only selected. A selection that grows while you drag is one entry. |
+| `sync_selection` | `false` | The selection and the clipboard in step: what you select is copied (a moment after you stop selecting), and what you copy is selected, so the middle button pastes it. What is selected goes into the history as a copy. |
 | `exclude` | `[]` | Programs (window class or desktop file name) whose copies are not kept, for example `["org.keepassxc.keepassxc"]`. |
 | `ignore` | `[]` | Regular expressions (Python syntax): a copied text that matches one of them is not kept, for example `['^\d{6}$']`. Write them between single quotes, so the backslashes stay. |
 | `max_age_days` | `0` | The entries not used for so many days are forgotten (the pinned ones stay). `0`: never. |
@@ -955,7 +974,10 @@ are also a good documentation of the syntax. Some of them:
 - **KRunner:** the trigger keyword, the only option that is only for KRunner.
 
 Saving writes the whole file again and keeps the previous version as
-`abbreviations.toml.bak`. Be careful: the comments that you wrote by hand in the file
+`abbreviations.toml.bak`. It keeps also a dated copy in `~/.local/state/py-abbr/backups/`
+(the last 20, and only when the file changed). **Restore a Backup…**, in the tab
+General, loads one of them in the dialog; it is written only when you save, so you can
+look at it first. Be careful: the comments that you wrote by hand in the file
 are lost when the dialog saves it (the comments at the start, with the reference, are
 written again).
 
@@ -1048,6 +1070,7 @@ paste or the question it was doing). It can not go with `--hidden`.
 | `~/.config/py-abbr/abbreviations.toml.bak` | The previous version, after saving with the dialog or importing. |
 | `~/.local/state/py-abbr/clipboard.sqlite3` | The clipboard history (and its pictures in `clipboard-images/`). |
 | `~/.local/state/py-abbr/usage.json` | How many times and when you used each abbreviation. |
+| `~/.local/state/py-abbr/backups/` | The dated copies of your file, the last 20 (settings dialog, Restore a Backup…). |
 | `~/.cache/py-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |
 | `~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service` | The registration in D-Bus. |

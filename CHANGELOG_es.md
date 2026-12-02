@@ -55,6 +55,23 @@ Las versiones publicadas están en
   de KWin, que se carga solo si alguna abreviatura tiene `apps`; en otros
   escritorios se ofrecen en todas partes. Un campo «Solo en» en la
   configuración.
+- **Más en el historial:** debajo de cada entrada, cuándo se copió y de
+  qué programa; `clip img`, `clip pin` y `clip today` (o `imagen`,
+  `fijadas`, `hoy`) listan solo las imágenes, las fijadas o las de hoy;
+  Mayús+flechas (o Ctrl+clic) eligen varias entradas, que Intro copia y
+  Ctrl+Intro pega juntas, una por línea; Alt+E edita una entrada, su
+  texto o una nota, y `clip` busca también en las notas; el menú de la
+  bandeja tiene las últimas diez copias.
+- **Selección y portapapeles a la par** (`sync_selection` en
+  `[clipboard]`, apagado de entrada): lo seleccionado se copia, y lo
+  copiado queda seleccionado.
+- **Ctrl+Mayús+Intro pega sin formato** (`key_plain`), también una
+  abreviatura con formato.
+- **Copias de seguridad con fecha.** Cada guardado del diálogo de
+  configuración deja una copia del archivo en
+  `~/.local/state/py-abbr/backups/` (las últimas 20); «Restaurar una
+  copia de seguridad…», en la pestaña General, carga una, que se escribe
+  al guardar.
 - **Corregido:** una abreviatura con un error no tenía grupo en la
   ventana.
 - **Corregido:** con el Portapapeles apagado en la bandeja de Plasma, cada
@@ -64,8 +81,8 @@ Las versiones publicadas están en
   a Klipper por activo solo si contesta (el aviso sobre Klipper miraba
   solo el nombre).
 
-Las ideas vienen de clipse, espanso, CopyQ y Beeftext
-(docs/TERCEROS_es.md).
+Las ideas vienen de clipse, espanso, CopyQ, Beeftext, clipcat, diodon y
+GPaste (docs/TERCEROS_es.md).
 
 ## 4.3.0 — 2026-12-01
 

@@ -116,6 +116,31 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(self.engine.idle())
         self.assertEqual(self.desk.copied, [("\\emph{}", None)])
 
+    def test_when_and_where(self):
+        import time
+        now = time.time()
+        self.assertEqual(Engine.when_where({"used": now}), "copied just now")
+        self.assertEqual(Engine.when_where({"used": now - 300, "app": "kate"}),
+                         "copied 5 min ago in kate")
+        self.assertEqual(Engine.when_where({"used": now - 90000}), "copied yesterday")
+        self.assertEqual(Engine.when_where({"used": now - 3 * 86400}), "copied 3 days ago")
+
+    def test_one_answer_for_all_who_ask_the_window(self):
+        got = []
+        self.engine.window_callbacks = [got.append]  # someone asked already
+        Engine.active_window(self.engine, got.append)  # it does not ask KWin again
+        self.assertEqual(len(self.engine.window_callbacks), 2)
+        self.engine.report_window("Kate|org.kde.kate")
+        self.assertEqual(got, [["kate", "org.kde.kate"]] * 2)
+        self.assertTrue(self.engine.idle())
+
+    def test_plain_paste_of_formatted(self):
+        self.engine.match("ex mdsig")
+        self.engine.run("mdsig\x1f\x1f")
+        self.assertIsNotNone(self.desk.copied[-1][1])  # copied with its HTML
+        self.engine.run("mdsig\x1f\x1f", plain=True)
+        self.assertIsNone(self.desk.copied[-1][1])
+
     def test_focus_for_apps(self):
         from py_abbr_engine import FOCUS_JS
 

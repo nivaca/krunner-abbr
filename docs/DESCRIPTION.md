@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in sixteen stages.
+by hand.  Here I explain how it was made, in seventeen stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -466,10 +466,41 @@ except KRunner and py-abbr's own.  It is loaded only when some
 abbreviation has `apps`, so nobody else pays for a message on every
 change of window.
 
+17. A history to browse and to edit
+-----------------------------------
+
+The third round from the list was for the history as a place to look
+into, not only to take the last copy from.  Each entry says now when it
+was copied and from which program.  For that the watcher asks KWin for
+the active window at every copy, and this showed a weakness that was
+there before: the engine kept one question at a time, so a second
+question before the first answer threw the first away, and its copy
+was lost.  Now all who ask while KWin has not answered get the same
+answer.  The program is not asked for the selection, which changes at
+every move of the mouse.
+
+Entries can have a note (CopyQ has notes on items), which `clip` finds
+as it finds the text, so a word in a note is a tag.  The text can be
+edited too; when it becomes the text of another entry, the two become
+one, with the note and the pin of both.  `clip img`, `clip pin` and
+`clip today` list only some entries.  Shift and the arrows choose
+several entries, as clipse allows, and they are pasted together, one a
+line.  The tray menu has the last ten copies.
+
+Three smaller things came with them.  The selection and the clipboard
+can be kept in step, as in clipcat, diodon and GPaste: the text that
+comes back from the other side is not sent again, or the two would
+copy each other forever, and a selection that is still growing waits
+until it stops.  Ctrl+Shift+Enter pastes plain text, also from a
+formatted abbreviation, as CopyQ explains how to do.  And the settings
+dialog keeps dated copies of the file, the last twenty, as Beeftext
+does with its list; one of them can be loaded back into the dialog,
+and it is written only when saved.
+
 Testing
 -------
 
-The program has 168 tests in `tests/`.  They check the filters, the
+The program has 181 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -489,4 +520,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 68 files, around 18,100 lines, 13,800 of them in Python.
+program now has 69 files, around 18,800 lines, 14,400 of them in Python.
