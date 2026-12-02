@@ -497,10 +497,20 @@ dialog keeps dated copies of the file, the last twenty, as Beeftext
 does with its list; one of them can be loaded back into the dialog,
 and it is written only when saved.
 
+Last came `char`, which finds a character by its Unicode name: `char
+alpha` gives α.  The names come from Python's own `unicodedata`, so
+there is nothing to download; I learnt that from reading
+ibus-typing-booster's emoji picker, which does the same, and also takes
+a code point.  All the names are read once, the first time (about a
+tenth of a second), and each search goes through them again, which is
+fast enough to do at every key.  Every word typed must be in the name,
+and whole words and short names come first, so `alpha` gives the Greek
+letter before the Latin alpha and the APL symbol.
+
 Testing
 -------
 
-The program has 181 tests in `tests/`.  They check the filters, the
+The program has 183 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -520,4 +530,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 69 files, around 18,800 lines, 14,400 of them in Python.
+program now has 70 files, around 18,900 lines, 14,500 of them in Python.

@@ -65,6 +65,9 @@ Las versiones publicadas están en
 - **Selección y portapapeles a la par** (`sync_selection` en
   `[clipboard]`, apagado de entrada): lo seleccionado se copia, y lo
   copiado queda seleccionado.
+- **`char`: caracteres por su nombre.** `char alpha` da α, `char e
+  acute` da é; también `char U+00E9`, y un carácter pegado muestra su
+  nombre.
 - **Ctrl+Mayús+Intro pega sin formato** (`key_plain`), también una
   abreviatura con formato.
 - **Copias de seguridad con fecha.** Cada guardado del diálogo de

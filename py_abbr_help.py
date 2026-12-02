@@ -531,6 +531,7 @@ answers to the questions are invented). Most of them are in the example file too
 <tr><td class=nowrap>{b("list")}</td><td>Opens the <a href="list.html">page with all your abbreviations</a>, their template and their result now.</td></tr>
 <tr><td class=nowrap>{b("case Some Text")}</td><td>Shows the text in every case style: UPPER, lower, Title, Sentence, snake_case, camelCase, Train-Case and the others. Without text, it uses the clipboard.</td></tr>
 <tr><td class=nowrap>{b("clip")}, {b("clip word")}</td><td>The clipboard history from Klipper (up to {CLIP_MAX} entries), or only the entries with this word, without caring about upper case or accents. Enter copies the old entry again.</td></tr>
+<tr><td class=nowrap>{b("char name")}</td><td>Characters by their Unicode name, in English: {b("char alpha")} gives α, {b("char e acute")} é, {b("char em dash")} —. Every word must be in the name. A code ({b("char U+00E9")}) or a pasted character shows its name. Enter copies it.</td></tr>
 <tr><td class=nowrap>{b("|unhyphen|join text")}</td><td>Applies any chain of <a href="#filters">filters</a> to the text, or to the clipboard when there is no text. If the last name is not complete, all the filters that start like that are shown, each one with its result. A chain with {c("sh(…)")} runs only on Enter, never while you write.</td></tr>
 </table></div>
 

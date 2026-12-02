@@ -241,6 +241,7 @@ These words work always, also if you have an abbreviation with the same name:
 | `ex help` or `ex ?` | Opens the help page in the browser. |
 | `ex list` | Opens the page with all your abbreviations, their template and their result now. |
 | `ex case Some Text` | Shows *Some Text* in every case style: UPPER, lower, Title, Sentence, snake_case, camelCase, Train-Case and others (up to 20; when two styles give the same result, it is shown once). Without text, it uses the clipboard. You choose one and press Enter. |
+| `ex char name` | Finds characters by their Unicode name, in English: `ex char alpha` gives α, `ex char e acute` gives é, `ex char em dash` gives —. Every word you write must be in the name; whole words and short names come first (up to 30). A code (`ex char U+00E9`) gives that character, and a character pasted after `char` shows its name and code. Enter copies it. |
 | `ex clip` | Shows the history of the clipboard (from Klipper), up to 30 entries. `ex clip word` searches in it, without caring about upper case or accents. Enter copies the old entry again. |
 | `ex \|filter\|filter text` | Applies any chain of [filters](#filters) to the text, or to the clipboard when there is no text. For example `ex \|unhyphen\|join` cleans text copied from a PDF, and `ex \|replace(" ", "_") a b c` gives `a_b_c`. |
 

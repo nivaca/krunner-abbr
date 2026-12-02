@@ -23,7 +23,8 @@ from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
 from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
 from py_abbr_filters import deaccent, markdown_to_html, one_line
 from py_abbr_i18n import install_qt_translations, language, tr
-from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CLIP_ID, CLIP_WORD, FILTER_ID,
+from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CHAR_ID, CHAR_WORD, CLIP_ID,
+                           CLIP_WORD, FILTER_ID,
                            PASTE_ID, open_settings, run_builtin)
 from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QItemSelectionModel,
                                     QKeyCombination, QMimeData,
@@ -64,7 +65,7 @@ PAGE = 8  # rows that Page Up and Page Down move
 TYPING_DELAY = 30  # ms: se busca un poco después de la última tecla, no en cada una
 DEFAULT_GROUP = "py-abbr"
 # ids that are only hints ("copy some text first"): Enter does nothing with them
-HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID}
+HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID, CHAR_ID}
 ROW_ROLE = Qt.ItemDataRole.UserRole  # el número del resultado en Launcher.results
 TRAY_RECENT = 10  # entries of the history in the tray menu
 GROUP_MARK = "#"  # "#lat foo": search only the groups whose name starts with "lat"
@@ -890,7 +891,8 @@ class Launcher(QWidget):
         if words and words[0].startswith(GROUP_MARK):  # "#lat foo": se busca foo
             words = words[1:]
         # las órdenes (case, clip) no son lo buscado: sus resultados no las llevan
-        if not words or words[0].startswith("|") or words[0].lower() in (CASE_WORD, CLIP_WORD):
+        if not words or words[0].startswith("|") or words[0].lower() in (CASE_WORD, CLIP_WORD,
+                                                                          CHAR_WORD):
             return ""
         return deaccent(words[0]).lower()
 
@@ -906,7 +908,7 @@ class Launcher(QWidget):
             new = f"{chain} {typed}".rstrip() + " "
         elif bare.startswith(BUILTIN_ID):
             new = bare[1:]
-        elif "\x1f" in bare and not bare.startswith((CASE_ID, CLIP_ID)):
+        elif "\x1f" in bare and not bare.startswith((CASE_ID, CLIP_ID, CHAR_ID)):
             key = bare.split("\x1f", 1)[0]
             rest = text.split(maxsplit=1)[1] if len(text.split(maxsplit=1)) > 1 else ""
             abbr = self.engine.cfg.abbrs.get(key.lower(), {})

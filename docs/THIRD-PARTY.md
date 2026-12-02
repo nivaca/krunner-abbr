@@ -67,6 +67,7 @@ Data and ideas taken from other projects
 | [clipmenu](https://github.com/cdown/clipmenu) | Christopher Down | MIT | Idea only: a plain list of one line per entry, the "compact" density of the window. |
 | [espanso](https://espanso.org) | Federico Terzi and contributors | GPL-3.0-only | Its file format, read by the importer (`py_abbr_import.py`), and two ideas, from its README and the names of its interface modules: a search that forgives missing letters, and a welcome screen for the first start (the first steps of 4.4.0); and its app-specific configurations (README), the idea of `apps`. No code of espanso was copied or read. |
 | [Beeftext](https://github.com/xmichelo/Beeftext) | Xavier Michelon | MIT | Ideas only, from the texts of its interface: the global shortcut chosen in the program's own preferences, a "Getting Started" for new users, and its option "Restore clipboard after combo substitution", the model of `restore_clipboard`. No code was read. Also its automatic backups of the list, the model of the dated copies of the settings dialog. |
+| [ibus-typing-booster](https://github.com/mike-fabian/ibus-typing-booster) | Mike FABIAN | GPL-3.0-or-later | Code read, not copied (`engine/itb_emoji.py`): finding characters by their Unicode name with Python's `unicodedata`, and a typed code point giving its character, with surrogates and private-use characters left out. The model of `char`. |
 
 The themes Sepia and High contrast, and the design of the themes (whole
 palettes, the contrast checked by a test), come from py-pdftools, by the same

@@ -234,7 +234,13 @@ ES = {
     "copied just now": "copiado hace un momento", "copied {} min ago": "copiado hace {} min",
     "copied {} h ago": "copiado hace {} h", "copied yesterday": "copiado ayer",
     "copied {} days ago": "copiado hace {} días", "{} in {}": "{} en {}",
-    "Recent Copies": "Copias recientes",
+    "Recent Copies": "Copias recientes", "Characters": "Caracteres",
+    "Type the name of a character after “char”: alpha, e acute, em dash…":
+        "Escriba el nombre de un carácter después de «char», en inglés: alpha, e acute, "
+        "em dash…",
+    "No character has that name": "Ningún carácter tiene ese nombre",
+    "Unicode names, in English; or a code: U+00E9":
+        "Los nombres de Unicode, en inglés; o un código: U+00E9",
     "Selection and clipboard in step: what is selected is copied, and what is copied is "
     "selected": "Selección y portapapeles a la par: lo seleccionado se copia, y lo copiado "
     "queda seleccionado",

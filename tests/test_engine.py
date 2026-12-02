@@ -116,6 +116,20 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(self.engine.idle())
         self.assertEqual(self.desk.copied, [("\\emph{}", None)])
 
+    def test_characters_by_name(self):
+        results = self.engine.match("ex char e acute")
+        self.assertEqual(results[0].title, "é")
+        self.assertEqual(results[0].props["subtext"], "U+00E9 · LATIN SMALL LETTER E WITH ACUTE")
+        self.assertNotIn("sig", [r.id.split("\x1f")[0] for r in results])  # only characters
+        self.engine.run(results[0].id)
+        self.assertEqual(self.desk.copied[-1][0], "é")
+        self.assertEqual(self.engine.match("ex char U+2014")[0].title, "—")
+        self.assertIn("LATIN SMALL LETTER SHARP S", self.engine.match("ex char ß")[0].props["subtext"])
+        hint = self.engine.match("ex char qqqzzz")
+        self.assertEqual((len(hint), hint[0].id), (1, "\x19"))
+        self.engine.run(hint[0].id)  # the hint copies nothing
+        self.assertNotEqual(self.desk.copied[-1][0], "")
+
     def test_when_and_where(self):
         import time
         now = time.time()

@@ -27,7 +27,8 @@ from py_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_
                                   paste_clipboard, set_clipboard, set_clipboard_image)
 from py_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
                                   parse_filter_chain, preview)
-from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CLIP_ID, CLIP_MAX,
+from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CHAR_WORD,
+                           CLIP_ID, CLIP_MAX,
                                 CLIP_WORD, FILTER_ICON, FILTER_ID, HIGH, HIGHEST, LAZY_TIMEOUT, LOW,
                                 PASTE_ID, PASTE_WORD,
                                 apply_case, builtin_matches, case_icon, case_query, case_style,
@@ -222,9 +223,12 @@ class Engine:
         clip_search = word_query(self.cfg, query, CLIP_WORD)
         if clip_search is not None:
             results.extend(self.clip_results(clip_search))
+        char_search = word_query(self.cfg, query, CHAR_WORD)
+        if char_search is not None:
+            results.extend(self.char_results(char_search))
         # "clip …" is the clipboard history only: abbreviations that mention the
-        # clipboard in their description would only get in the way there
-        matches = [] if clip_search is not None else \
+        # clipboard in their description would only get in the way there (and so "char")
+        matches = [] if clip_search is not None or char_search is not None else \
             find_matches(self.cfg, query, self.clipboard(), self.focus_apps)
         scores = {a["key"]: self.usage.score(a["key"]) if self.cfg.rank_by_use else 0.0
                   for a, _, _ in matches}
@@ -279,6 +283,28 @@ class Engine:
         if paste:
             results = [self.pasting(r) for r in results]
         return [Result(*r) for r in results]
+
+    def char_results(self, text: str) -> list:
+        """The characters whose Unicode name has the words of text."""
+        from py_abbr_chars import describe, search
+
+        category = tr("Characters")
+        found = search(text)
+        if not found:
+            hint = ("Type the name of a character after “char”: alpha, e acute, em dash…"
+                    if not text.strip() else "No character has that name")
+            return [(CHAR_ID, tr(hint), "accessories-character-map", HIGHEST, 1.0,
+                     {"subtext": tr("Unicode names, in English; or a code: U+00E9"),
+                      "category": category, "actions": []})]
+        results = []
+        for i, ch in enumerate(found):
+            match_id = CHAR_ID + ch
+            self.shown[match_id] = ch
+            results.append((match_id, ch, "accessories-character-map", HIGHEST,
+                            1.0 - i * 0.001,
+                            {"subtext": describe(ch), "category": category,
+                             "actions": []}))
+        return results
 
     def case_results(self, text: str) -> list:
         """One match per case style of text, or of the clipboard if text is empty."""
@@ -491,7 +517,7 @@ class Engine:
                 return {"text": "", "image": str(self.history.image_path(item)),
                         "mime": item["mime"]}
             return {"text": item["text"]}
-        if bare.startswith((CASE_ID, CLIP_ID, FILTER_ID)):
+        if bare.startswith((CASE_ID, CLIP_ID, FILTER_ID, CHAR_ID)):
             text = self.shown.get(bare)
             return {"text": text} if text else None
         key = bare.split("\x1f", 1)[0]
@@ -524,6 +550,12 @@ class Engine:
             if text is None:  # stale id: recompute
                 text = FILTERS[name][0](typed or get_clipboard())
             self.deliver({"key": f"{CASE_WORD} {name}", "icon": case_icon(name)}, text, paste)
+            return
+        if match_id.startswith(CHAR_ID):
+            ch = match_id[len(CHAR_ID):]
+            if ch:  # (sin carácter: la nota de "escriba un nombre")
+                self.deliver({"key": CHAR_WORD, "icon": "accessories-character-map"},
+                             ch, paste)
             return
         if match_id.startswith(CLIP_ID + "h"):  # py-abbr's own history
             item = self.history_item(match_id)

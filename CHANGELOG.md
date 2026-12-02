@@ -59,6 +59,8 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 - **Selection and clipboard in step** (`sync_selection` in `[clipboard]`,
   off by default): what is selected is copied, and what is copied is
   selected.
+- **`char`: characters by name.** `char alpha` gives α, `char e acute`
+  é; also `char U+00E9`, and a pasted character shows its name.
 - **Ctrl+Shift+Enter pastes as plain text** (`key_plain`), also a
   formatted abbreviation.
 - **Dated backups.** Each save of the settings dialog keeps a dated copy

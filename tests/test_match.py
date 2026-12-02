@@ -90,5 +90,19 @@ class Matching(unittest.TestCase):
         self.assertEqual([case_style(t) for t in ("SIG", "Sig", "sig")], ["upper", "title", ""])
 
 
+class Characters(unittest.TestCase):
+    def test_search(self):
+        from py_abbr_chars import by_code, search
+        self.assertEqual(search("alpha")[0], "α")  # whole word, shortest name first
+        self.assertEqual(search("greek capital letter omega")[0], "Ω")  # the exact name
+        self.assertEqual(search("em-dash")[0], "—")
+        self.assertEqual(len(search("letter")), 30)
+        self.assertEqual(search("  "), [])
+        self.assertEqual([by_code(t) for t in ("U+00E9", "0xe9", "\\u00e9")], ["é"] * 3)
+        self.assertIsNone(by_code("12"))  # bare digits are a name search
+        self.assertIsNone(by_code("U+0007"))  # a control character
+        self.assertEqual(search("αβ"), ["α", "β"])
+
+
 if __name__ == "__main__":
     unittest.main()
