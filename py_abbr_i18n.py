@@ -433,9 +433,11 @@ ES = {
     "Font:": "Letra:",
     "Colors:": "Colores:",
     "The theme of the window, of this dialog and of the questions; the rest of the desktop "
-    "stays as it is. Breeze and Breeze Dark are the colors of KDE.":
+    "stays as it is. Breeze and Breeze Dark are the colors of KDE; the ones called Doom are "
+    "themes of Doom Emacs.":
         "El tema de la ventana, de este diálogo y de las preguntas; el resto del escritorio "
-        "queda como está. Breeze y Breeze Dark son los colores de KDE.",
+        "queda como está. Breeze y Breeze Dark son los colores de KDE; los que se llaman Doom "
+        "son temas de Doom Emacs.",
     "Width:": "Ancho:", " results": " resultados", "Height of the list:": "Alto de la lista:",
     "Show the whole result under the list": "Mostrar el resultado entero debajo de la lista",
     "Preview:": "Vista previa:",

@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty stages.
+by hand.  Here I explain how it was made, in twenty-one stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -23,7 +23,8 @@ Anthropic that is not distributed with py-abbr, or Anthropic's Python
 library `anthropic` (MIT licence), which is optional.  No code was copied
 from other projects.  The colours of two themes are KDE's own, from its
 Breeze colour schemes (LGPL 2.0 or later), and those of Nord and
-Solarized (MIT) come through py-pdftools.  The importer reads the file
+Solarized (MIT) come through py-pdftools; twelve more are those of
+doom-themes, the themes of Doom Emacs (MIT).  The importer reads the file
 format of espanso, the text expander of Federico Terzi (GPL 3), but it
 only converts the files; nothing of espanso's code was taken or studied
 for it.  [THIRD-PARTY.md](THIRD-PARTY.md) lists all of them, with their
@@ -626,10 +627,28 @@ text to change; and a short system prompt asks for the answer alone,
 without a preamble.  While Claude answers, a notification says so, and
 any error (no command, no key, no answer in time) comes as another one.
 
+21. More colours
+----------------
+
+The eight colour themes were few for someone who chooses colours with
+care, and in Emacs I use the themes of Doom.  So twelve of them came to
+py-abbr: One and One Light, Vibrant, Dracula, the two Gruvbox, Tokyo
+Night, Palenight, Material, Zenburn, Nord Light and Tomorrow Day.  Each
+Doom theme names its colours (`bg`, `fg`, `blue`, `dark-blue`…), and a
+small script read them from the files of doom-themes and put them in
+the roles of Qt: the background of the text is `bg`, the window is
+`bg-alt`, the selection is `dark-blue` in the dark themes and `blue` in
+the light ones; the buttons and the shadows are blends of `bg` and `fg`.
+All of them reached the contrast of 4.5 to 1 with their own colours,
+also in the selection, so nothing had to be changed.  Monokai Pro I left
+out, since the original is a commercial theme.  The menu of colours got
+a line before them, and it now chooses the theme by its name, not by its
+place in the list.
+
 Testing
 -------
 
-The program has 217 tests in `tests/`.  They check the filters, the
+The program has 219 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

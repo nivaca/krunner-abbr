@@ -5,7 +5,8 @@
 Cada tema es una paleta entera de Qt, con todos los papeles: así el estilo del escritorio
 (Breeze, Fusion…) no completa nada con los colores del tema contrario. Breeze y Breeze Dark
 son los esquemas de color de KDE (BreezeLight.colors y BreezeDark.colors, LGPL-2.0-or-later);
-Nord, Solarized, Sepia y el de alto contraste vienen de los temas de py-pdftools. Las
+Nord, Solarized, Sepia y el de alto contraste vienen de los temas de py-pdftools, y los
+«Doom …», de doom-themes, los temas de Doom Emacs (MIT). Las
 fuentes están en docs/THIRD-PARTY.md.
 
 El nombre del tema va en [window] color_scheme. Lo usan la ventana, el diálogo de
@@ -14,13 +15,24 @@ para que la configuración pueda leer THEMES sin Qt.
 """
 
 THEMES = ("system", "breeze", "breeze-dark", "nord", "solarized-light", "solarized-dark",
-          "sepia", "contrast")
+          "sepia", "contrast", "doom-one", "doom-one-light", "doom-vibrant", "doom-dracula",
+          "doom-gruvbox", "doom-gruvbox-light", "doom-tokyo-night", "doom-palenight",
+          "doom-material", "doom-zenburn", "doom-nord-light", "doom-tomorrow-day")
 # los nombres en el diálogo, en este orden
 THEME_NAMES = {"system": "As the system", "breeze": "Breeze", "breeze-dark": "Breeze Dark",
                "nord": "Nord", "solarized-light": "Solarized Light",
                "solarized-dark": "Solarized Dark", "sepia": "Sepia",
-               "contrast": "High contrast"}
-DARK_THEMES = {"breeze-dark", "nord", "solarized-dark", "contrast"}
+               "contrast": "High contrast", "doom-one": "Doom One",
+               "doom-one-light": "Doom One Light", "doom-vibrant": "Doom Vibrant",
+               "doom-dracula": "Doom Dracula", "doom-gruvbox": "Doom Gruvbox",
+               "doom-gruvbox-light": "Doom Gruvbox Light",
+               "doom-tokyo-night": "Doom Tokyo Night", "doom-palenight": "Doom Palenight",
+               "doom-material": "Doom Material", "doom-zenburn": "Doom Zenburn",
+               "doom-nord-light": "Doom Nord Light",
+               "doom-tomorrow-day": "Doom Tomorrow Day"}
+DARK_THEMES = {"breeze-dark", "nord", "solarized-dark", "contrast", "doom-one",
+               "doom-vibrant", "doom-dracula", "doom-gruvbox", "doom-tokyo-night",
+               "doom-palenight", "doom-material", "doom-zenburn"}
 # light y dark eran los valores de la 4.0 y 4.1: hoy son Breeze y Breeze Dark
 OLD_NAMES = {"light": "breeze", "dark": "breeze-dark"}
 
@@ -83,11 +95,103 @@ PALETTES = {
                  "Link": "#00ffff", "LinkVisited": "#ff80ff", "PlaceholderText": "#c8c8c8",
                  "Light": "#ffffff", "Midlight": "#c8c8c8", "Mid": "#ffffff", "Dark": "#ffffff",
                  "Shadow": "#ffffff"},
+    # los de doom-themes (los temas de Doom Emacs, github.com/doomemacs/themes, MIT): sus
+    # colores bg, bg-alt, fg, blue, dark-blue, red y magenta, tal cual; los botones, las
+    # filas alternas y las sombras son mezclas de bg y fg
+    "doom-one": {"Window": "#21242b", "WindowText": "#bbc2cf", "Base": "#282c34",
+        "AlternateBase": "#2e323a", "Text": "#bbc2cf", "Button": "#373b44",
+        "ButtonText": "#bbc2cf", "BrightText": "#ff6c6b", "Highlight": "#2257a0",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#373b44", "ToolTipText": "#bbc2cf",
+        "Link": "#51afef", "LinkVisited": "#c678dd", "PlaceholderText": "#797e89",
+        "Light": "#4d525b", "Midlight": "#41464e", "Mid": "#373b44", "Dark": "#1a1d22",
+        "Shadow": "#000000"},
+    "doom-one-light": {"Window": "#f0f0f0", "WindowText": "#383a42", "Base": "#fafafa",
+        "AlternateBase": "#f2f2f3", "Text": "#383a42", "Button": "#e7e7e8",
+        "ButtonText": "#383a42", "BrightText": "#e45649", "Highlight": "#4078f2",
+        "HighlightedText": "#000000", "ToolTipBase": "#e7e7e8", "ToolTipText": "#383a42",
+        "Link": "#4078f2", "LinkVisited": "#a626a4", "PlaceholderText": "#8f9095",
+        "Light": "#ffffff", "Midlight": "#fcfcfc", "Mid": "#cacacc", "Dark": "#b0b1b4",
+        "Shadow": "#8f9095"},
+    "doom-vibrant": {"Window": "#2a2e38", "WindowText": "#bbc2cf", "Base": "#242730",
+        "AlternateBase": "#2a2d36", "Text": "#bbc2cf", "Button": "#333640",
+        "ButtonText": "#bbc2cf", "BrightText": "#ff665c", "Highlight": "#1f5582",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#333640", "ToolTipText": "#bbc2cf",
+        "Link": "#51afef", "LinkVisited": "#c57bdb", "PlaceholderText": "#777c87",
+        "Light": "#4a4e58", "Midlight": "#3e414b", "Mid": "#333640", "Dark": "#17191f",
+        "Shadow": "#000000"},
+    "doom-dracula": {"Window": "#1e2029", "WindowText": "#f8f8f2", "Base": "#282a36",
+        "AlternateBase": "#30323e", "Text": "#f8f8f2", "Button": "#3d3f49",
+        "ButtonText": "#f8f8f2", "BrightText": "#ff5555", "Highlight": "#0189cc",
+        "HighlightedText": "#000000", "ToolTipBase": "#3d3f49", "ToolTipText": "#f8f8f2",
+        "Link": "#61bfff", "LinkVisited": "#ff79c6", "PlaceholderText": "#9a9b9d",
+        "Light": "#5c5e65", "Midlight": "#4b4d56", "Mid": "#3d3f49", "Dark": "#1a1b23",
+        "Shadow": "#000000"},
+    "doom-gruvbox": {"Window": "#1d2021", "WindowText": "#ebdbb2", "Base": "#282828",
+        "AlternateBase": "#302f2e", "Text": "#ebdbb2", "Button": "#3c3a36",
+        "ButtonText": "#ebdbb2", "BrightText": "#fb4934", "Highlight": "#458588",
+        "HighlightedText": "#000000", "ToolTipBase": "#3c3a36", "ToolTipText": "#ebdbb2",
+        "Link": "#83a598", "LinkVisited": "#b16286", "PlaceholderText": "#938a74",
+        "Light": "#59554a", "Midlight": "#49463f", "Mid": "#3c3a36", "Dark": "#1a1a1a",
+        "Shadow": "#000000"},
+    "doom-gruvbox-light": {"Window": "#f2e5bc", "WindowText": "#282828", "Base": "#fbf1c7",
+        "AlternateBase": "#f3e9c1", "Text": "#282828", "Button": "#e6ddb7",
+        "ButtonText": "#282828", "BrightText": "#9d0006", "Highlight": "#076678",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#e6ddb7", "ToolTipText": "#282828",
+        "Link": "#076678", "LinkVisited": "#b16286", "PlaceholderText": "#878270",
+        "Light": "#ffffff", "Midlight": "#fdf8e3", "Mid": "#c6bf9f", "Dark": "#aba58b",
+        "Shadow": "#878270"},
+    "doom-tokyo-night": {"Window": "#13141c", "WindowText": "#a9b1d6", "Base": "#1a1b26",
+        "AlternateBase": "#20212d", "Text": "#a9b1d6", "Button": "#282a38",
+        "ButtonText": "#a9b1d6", "BrightText": "#f7768e", "Highlight": "#565f89",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#282a38", "ToolTipText": "#a9b1d6",
+        "Link": "#7aa2f7", "LinkVisited": "#bb9af7", "PlaceholderText": "#696e87",
+        "Light": "#3e4052", "Midlight": "#323444", "Mid": "#282a38", "Dark": "#111219",
+        "Shadow": "#000000"},
+    "doom-palenight": {"Window": "#242837", "WindowText": "#eeffff", "Base": "#292d3e",
+        "AlternateBase": "#313546", "Text": "#eeffff", "Button": "#3d4251",
+        "ButtonText": "#eeffff", "BrightText": "#ff5370", "Highlight": "#7986e7",
+        "HighlightedText": "#000000", "ToolTipBase": "#3d4251", "ToolTipText": "#eeffff",
+        "Link": "#82aaff", "LinkVisited": "#c792ea", "PlaceholderText": "#95a0a8",
+        "Light": "#5a626e", "Midlight": "#4a515f", "Mid": "#3d4251", "Dark": "#1b1d28",
+        "Shadow": "#000000"},
+    "doom-material": {"Window": "#1c262b", "WindowText": "#eeffff", "Base": "#263238",
+        "AlternateBase": "#2e3a40", "Text": "#eeffff", "Button": "#3a464c",
+        "ButtonText": "#eeffff", "BrightText": "#ff5370", "Highlight": "#7986e7",
+        "HighlightedText": "#000000", "ToolTipBase": "#3a464c", "ToolTipText": "#eeffff",
+        "Link": "#82aaff", "LinkVisited": "#c792ea", "PlaceholderText": "#94a3a5",
+        "Light": "#58656a", "Midlight": "#48555a", "Mid": "#3a464c", "Dark": "#192024",
+        "Shadow": "#000000"},
+    "doom-zenburn": {"Window": "#383838", "WindowText": "#dcdcdc", "Base": "#3f3f3f",
+        "AlternateBase": "#454545", "Text": "#dcdcdc", "Button": "#4f4f4f",
+        "ButtonText": "#dcdcdc", "BrightText": "#cc9393", "Highlight": "#2257a0",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#4f4f4f", "ToolTipText": "#dcdcdc",
+        "Link": "#8cd0d3", "LinkVisited": "#dc8cc3", "PlaceholderText": "#959595",
+        "Light": "#666666", "Midlight": "#5a5a5a", "Mid": "#4f4f4f", "Dark": "#292929",
+        "Shadow": "#000000"},
+    "doom-nord-light": {"Window": "#d8dee9", "WindowText": "#3b4252", "Base": "#e5e9f0",
+        "AlternateBase": "#dee2ea", "Text": "#3b4252", "Button": "#d4d8e0",
+        "ButtonText": "#3b4252", "BrightText": "#99324b", "Highlight": "#3b6ea8",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#d4d8e0", "ToolTipText": "#3b4252",
+        "Link": "#3b6ea8", "LinkVisited": "#97365b", "PlaceholderText": "#888d99",
+        "Light": "#ffffff", "Midlight": "#f2f4f8", "Mid": "#babfc8", "Dark": "#a4aab4",
+        "Shadow": "#888d99"},
+    "doom-tomorrow-day": {"Window": "#f2f2f2", "WindowText": "#4d4d4c", "Base": "#ffffff",
+        "AlternateBase": "#f8f8f8", "Text": "#4d4d4c", "Button": "#ededed",
+        "ButtonText": "#4d4d4c", "BrightText": "#c82829", "Highlight": "#4271ae",
+        "HighlightedText": "#ffffff", "ToolTipBase": "#ededed", "ToolTipText": "#4d4d4c",
+        "Link": "#4271ae", "LinkVisited": "#c678dd", "PlaceholderText": "#9d9d9d",
+        "Light": "#ffffff", "Midlight": "#ffffff", "Mid": "#d2d2d2", "Dark": "#bbbbbb",
+        "Shadow": "#9d9d9d"},
 }
 # the text of what can't be used
 DISABLED = {"breeze": "#a0a6ab", "breeze-dark": "#6e7378", "nord": "#6c7790",
             "solarized-light": "#a8a89c", "solarized-dark": "#4f6a72", "sepia": "#ab9c80",
-            "contrast": "#9a9a9a"}
+            "contrast": "#9a9a9a", "doom-one": "#6a707a", "doom-one-light": "#a3a4a7",
+            "doom-vibrant": "#686d78", "doom-dracula": "#86878b", "doom-gruvbox": "#807966",
+            "doom-gruvbox-light": "#9c977f", "doom-tokyo-night": "#5a5e75",
+            "doom-palenight": "#828c95", "doom-material": "#808e92",
+            "doom-zenburn": "#868686", "doom-nord-light": "#989ea9",
+            "doom-tomorrow-day": "#afafae"}
 # con alto contraste, cada campo lleva un borde blanco, y el que tiene el foco uno amarillo
 CONTRAST_STYLE = (
     "QLineEdit, QComboBox, QAbstractSpinBox, QAbstractItemView, QPlainTextEdit "

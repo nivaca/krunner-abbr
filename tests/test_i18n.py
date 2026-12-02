@@ -56,7 +56,7 @@ def shown_texts(root) -> set[str]:
 
 # texts that are the same in both languages: names, keys, examples, data
 # (Apply, Cancel and Press shortcut are Qt's own, translated by Qt's translations)
-SAME = re.compile(r"^(KRunner|Breeze( Dark)?|Nord|English|Español|General|fcitx5:|Sepia|Alias:|"
+SAME = re.compile(r"^(KRunner|Breeze( Dark)?|Nord|Doom .+|English|Español|General|fcitx5:|Sepia|Alias:|"
                   r"Apply|Cancel|OK|Press shortcut|edit-paste|"
                   r"Error.*|(Ctrl|Alt|Shift)\+.*|Return|.*\(\d+\)|In KRunner, type:.*|"
                   r"\* .*|<b>.*|\|.*|\{.*|Markdown.*|HTML.*|Icon:)$")

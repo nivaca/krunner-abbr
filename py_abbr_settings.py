@@ -768,11 +768,15 @@ class SettingsDialog(QDialog):
 
         self.scheme_combo = QComboBox()
         for scheme in COLOR_SCHEMES:
+            if scheme == "doom-one":  # una raya antes de los de Doom Emacs
+                self.scheme_combo.insertSeparator(self.scheme_combo.count())
             self.scheme_combo.addItem(THEME_NAMES[scheme], scheme)
+        self.scheme_combo.setMaxVisibleItems(len(COLOR_SCHEMES) + 1)  # all, without scrolling
         form.addRow("Colors:", self.scheme_combo)
         self._tip(form,
             "The theme of the window, of this dialog and of the questions; the rest of the "
-            "desktop stays as it is. Breeze and Breeze Dark are the colors of KDE.")
+            "desktop stays as it is. Breeze and Breeze Dark are the colors of KDE; the ones "
+            "called Doom are themes of Doom Emacs.")
 
         self.density_combo = QComboBox()
         for value, text in (("compact", "Compact: one line per result"),
@@ -962,7 +966,7 @@ class SettingsDialog(QDialog):
         if window["font"]:
             self.font_combo.setCurrentFont(QFont(window["font"]))
         self.font_size_spin.setValue(window["font_size"])
-        self.scheme_combo.setCurrentIndex(COLOR_SCHEMES.index(window["color_scheme"]))
+        self.scheme_combo.setCurrentIndex(self.scheme_combo.findData(window["color_scheme"]))
         self.width_spin.setValue(window["width"])
         self.rows_spin.setValue(window["rows"])
         self.preview_check.setChecked(window["preview"])

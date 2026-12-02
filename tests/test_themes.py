@@ -79,6 +79,24 @@ class Apply(unittest.TestCase):
         finally:
             themes.apply_theme(APP, "system")
 
+    def test_doom_themes_keep_their_colors(self):
+        # bg, fg, bg-alt y dark-blue de doom-one-theme.el; blue de doom-one-light
+        one = themes.PALETTES["doom-one"]
+        self.assertEqual((one["Base"], one["Text"], one["Window"], one["Highlight"]),
+                         ("#282c34", "#bbc2cf", "#21242b", "#2257a0"))
+        self.assertEqual(themes.PALETTES["doom-one-light"]["Highlight"], "#4078f2")
+        self.assertIn("doom-one", themes.DARK_THEMES)
+        self.assertNotIn("doom-one-light", themes.DARK_THEMES)
+
+    def test_the_menu_of_the_settings(self):
+        import py_abbr_settings as settings
+        dialog = settings.SettingsDialog()
+        combo = dialog.scheme_combo
+        names = [combo.itemData(i) for i in range(combo.count()) if combo.itemData(i)]
+        self.assertEqual(names, [t for t in themes.THEMES])  # with a separator, not counted
+        dialog._load_window(window_settings({"color_scheme": "doom-tokyo-night"}))
+        self.assertEqual(combo.currentData(), "doom-tokyo-night")
+
 
 if __name__ == "__main__":
     unittest.main()

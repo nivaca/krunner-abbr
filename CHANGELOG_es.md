@@ -5,6 +5,15 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.6.0 — sin publicar todavía
+
+- **Doce temas de color más**, de los temas de Doom Emacs (doom-themes):
+  Doom One y One Light, Vibrant, Dracula, Gruvbox y Gruvbox Light, Tokyo
+  Night, Palenight, Material, Zenburn, Nord Light y Tomorrow Day. Sus
+  colores son los de doom-themes, y todos pasan la misma prueba de
+  contraste que los demás. Están en el menú Colores de la pestaña
+  Apariencia, después de una raya, y en `color_scheme`.
+
 ## 4.5.0 — 2026-12-02
 
 - **Preguntarle a Claude.** Una abreviatura con `ai = "una instrucción"`

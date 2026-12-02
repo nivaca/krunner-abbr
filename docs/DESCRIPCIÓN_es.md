@@ -1,4 +1,4 @@
-# py-abbr 4.5.0: descripción
+# py-abbr 4.6.0: descripción
 
 ## Análisis
 
@@ -40,7 +40,7 @@ Está escrito en Python 3.14 o posterior, unas 16 100 líneas en total. Usa dbus
 
 ### Pegar en Wayland
 
-En Wayland un programa no puede mandar teclas a otras ventanas. Se usa el portal de control remoto del escritorio, que KWin implementa: Plasma pide permiso una vez y el programa guarda una ficha que renueva cada vez. Para saber si la ventana activa es una terminal (que pega con Ctrl+Mayús+V), el programa carga un pequeño script de KWin que le devuelve la clase de la ventana por D-Bus. En X11 se usa `xprop`; en GNOME con Wayland no hay manera de saberlo y se pega con Ctrl+V. `ydotool`, `wtype` y `xdotool` quedan como respaldo.
+En Wayland un programa no puede mandar teclas a otras ventanas. Se usa el portal de control remoto del escritorio, que KWin implementa: Plasma pide permiso una vez y el programa guarda una ficha que renueva cada vez. Para saber si la ventana activa es una terminal (que pega con Ctrl+Mayús+V), el programa carga un pequeño script de KWin que le devuelve la clase de la ventana por D-Bus. En X11 se usa `xprop`; en GNOME con Wayland no hay cómo saberlo y se pega con Ctrl+V. `ydotool`, `wtype` y `xdotool` quedan como respaldo.
 
 ### Qt y GLib
 
@@ -48,7 +48,7 @@ El motor usa GLib para sus temporizadores e hilos, y la ventana, Qt, cuyo bucle 
 
 ### Temas de color
 
-Los temas son paletas de Qt: el del sistema, Breeze y Breeze Dark (de los esquemas de color de KDE), Nord, Solarized claro y oscuro, Sepia y Alto contraste, de py-pdftools. Valen para toda la aplicación, y una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1.
+Los temas son paletas de Qt: el del sistema, Breeze y Breeze Dark (de KDE), Nord, Solarized claro y oscuro, Sepia y Alto contraste, de py-pdftools, y doce de doom-themes, los de Doom Emacs. Valen para toda la aplicación, y una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1.
 
 ### La interfaz en español
 
@@ -72,7 +72,7 @@ Antes de optimizar se midió: la lista completa tardaba 14 ms, casi todos en lee
 
 ## Validación
 
-Hay 217 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión, y la variable `PY_ABBR_NO_AI` impide que una prueba le mande algo de verdad a Claude. La petición a la API se revisó aparte contra un servidor local, con la biblioteca de Fedora (0.87) y con la de uv (2.16). `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 219 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión, y la variable `PY_ABBR_NO_AI` impide que una prueba le mande algo de verdad a Claude. La petición a la API se revisó aparte contra un servidor local, con la biblioteca de Fedora (0.87) y con la de uv (2.16). `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 

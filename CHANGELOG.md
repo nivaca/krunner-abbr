@@ -4,6 +4,15 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.6.0 — not released yet
+
+- **Twelve more colour themes**, from the themes of Doom Emacs
+  (doom-themes): Doom One and One Light, Vibrant, Dracula, Gruvbox and
+  Gruvbox Light, Tokyo Night, Palenight, Material, Zenburn, Nord Light
+  and Tomorrow Day. Their colours are those of doom-themes; all of them
+  pass the same test of contrast as the others. They are in the menu
+  Colors of the tab Look, after a line, and in `color_scheme`.
+
 ## 4.5.0 — 2026-12-02
 
 - **Asking Claude.** An abbreviation with `ai = "an instruction"` sends
