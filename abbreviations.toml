@@ -115,6 +115,8 @@ quick_phrase = false   # true: the abbreviations also in fcitx5's Quick Phrase (
 fuzzy = true           # also names with the typed letters in order: "mcrns" finds macrons
 language = "auto"      # of the interface: "auto" (as the system), "en" or "es"
 disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]
+emoji_languages = []   # "ex emoji star" also in these languages, e.g. ["es"] (English and
+                       # the language of the interface always)
 
 [window]               # only for the window without KRunner (py_abbr_app.py)
 font = ""              # a font family, e.g. "Noto Serif"; "" = the font of the system

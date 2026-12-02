@@ -30,6 +30,7 @@ from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
 from py_abbr_filters import deaccent, markdown_to_html, one_line
 from py_abbr_i18n import install_qt_translations, language, tr
 from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CHAR_ID, CHAR_WORD, CLIP_ID,
+                           EMOJI_WORD,
                            CLIP_WORD, FILTER_ID,
                            PASTE_ID, open_settings, run_builtin)
 from py_abbr_qt.QtCore import (QEasingCurve, QEvent, QFileSystemWatcher, QItemSelectionModel,
@@ -124,10 +125,59 @@ def query_for(typed: str) -> str:
 
 def plain_title(result: Result) -> str:
     """The title as plain text: for KRunner, long ones are a bit of HTML with <br>."""
+    glyph = result.props.get("glyph")
+    if glyph and result.title.startswith(glyph):  # el emoji ya es el icono: solo el nombre
+        return result.title[len(glyph):].strip()
     if not result.props.get("multiline"):
         return result.title
     # las líneas van seguidas, separadas por ⏎
     return html.unescape(result.title.replace("<br>", " ⏎ "))
+
+
+GLYPH_PX = 64  # the side of the picture of an emoji, scaled down to the row
+
+
+def draw_glyph(text: str, family: str = "") -> QPixmap | None:
+    """text drawn as large as fits in a square; None if nothing was drawn (a Qt that
+    cannot draw the colour emoji font, like the one of PyQt6 from pip)."""
+    image = QImage(GLYPH_PX, GLYPH_PX, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    font = QFont(family) if family else QFont()
+    font.setPixelSize(int(GLYPH_PX * 0.8))
+    # más pequeño si no cabe a lo ancho (las dos letras de una bandera)
+    width = QFontMetrics(font).horizontalAdvance(text)
+    if width > GLYPH_PX:
+        font.setPixelSize(max(8, int(font.pixelSize() * GLYPH_PX / width)))
+    painter.setFont(font)
+    painter.setPen(QGuiApplication.palette().color(QPalette.ColorRole.Text))
+    painter.drawText(image.rect(), Qt.AlignmentFlag.AlignCenter, text)
+    painter.end()
+    # ¿algo dibujado? basta con mirar una cuadrícula de puntos
+    step = 4
+    for y in range(0, GLYPH_PX, step):
+        for x in range(0, GLYPH_PX, step):
+            if image.pixelColor(x, y).alpha():
+                return QPixmap.fromImage(image)
+    return None
+
+
+def glyph_icon(text: str) -> QIcon:
+    """An icon with an emoji drawn in it: in colour, or else in its text form (black
+    and white, from a font such as Noto Emoji); an empty icon if neither can be drawn."""
+    plain = "".join(ch for ch in text if ch != "\ufe0f")
+    base = plain[:1]  # de una secuencia (👍🏽, 🏄‍♂️), el primero
+    # una bandera son dos letras regionales: sin color, sus letras (🇨🇴 → CO)
+    letters = "".join(chr(ord(ch) - 0x1F1E6 + ord("A")) for ch in plain
+                      if 0x1F1E6 <= ord(ch) <= 0x1F1FF)
+    candidates = [(text, ""), (plain + "\ufe0e", ""), (base + "\ufe0e", "")]
+    if len(letters) == 2:  # antes que la forma de texto, que da una sola letra
+        candidates.insert(1, (letters, ""))
+    for candidate, family in candidates:
+        pixmap = draw_glyph(candidate, family)
+        if pixmap is not None:
+            return QIcon(pixmap)
+    return QIcon()
 
 
 def details(result: Result, headed: bool = False) -> str:
@@ -313,11 +363,14 @@ class Delegate(QStyledItemDelegate):
         self.launcher = launcher
         self.icons: dict[str, QIcon] = {}  # QIcon.fromTheme busca en disco: una vez por nombre
 
-    def icon(self, name: str, image: str = "") -> QIcon:
-        """The icon of a result: a theme icon, or the picture itself (the history)."""
-        key = image or name
+    def icon(self, name: str, image: str = "", glyph: str = "") -> QIcon:
+        """The icon of a result: a theme icon, the picture itself (the history), or a
+        character drawn (an emoji)."""
+        key = glyph or image or name
         if key not in self.icons:
-            self.icons[key] = QIcon(QPixmap(image)) if image else \
+            icon = glyph_icon(glyph) if glyph else QIcon()
+            self.icons[key] = icon if not icon.isNull() else \
+                QIcon(QPixmap(image)) if image else \
                 QIcon.fromTheme(name, QIcon.fromTheme("edit-paste"))
         return self.icons[key]
 
@@ -409,7 +462,8 @@ class Delegate(QStyledItemDelegate):
         text_rect = rect
         if look["icons"]:
             size = rect.height() - 4
-            self.icon(result.icon, result.props.get("image", "")).paint(
+            self.icon(result.icon, result.props.get("image", ""),
+                      result.props.get("glyph", "")).paint(
                 painter, QRect(rect.left(), rect.top() + 2, size, size))
             text_rect = rect.adjusted(size + 10, 0, 0, 0)
         needle = self.launcher.needle()
@@ -1173,7 +1227,8 @@ class Launcher(QWidget):
             return False
         drag = QDrag(self.list)
         drag.setMimeData(mime_of(payload))
-        icon = self.list.itemDelegate().icon(result.icon, payload.get("image", ""))
+        icon = self.list.itemDelegate().icon(result.icon, payload.get("image", ""),
+                                             result.props.get("glyph", ""))
         drag.setPixmap(icon.pixmap(32, 32))
         dropped = drag.exec(Qt.DropAction.CopyAction) == Qt.DropAction.CopyAction
         if dropped and payload.get("key"):
@@ -1193,7 +1248,7 @@ class Launcher(QWidget):
             words = words[1:]
         # las órdenes (case, clip) no son lo buscado: sus resultados no las llevan
         if not words or words[0].startswith("|") or words[0].lower() in (CASE_WORD, CLIP_WORD,
-                                                                          CHAR_WORD):
+                                                                          CHAR_WORD, EMOJI_WORD):
             return ""
         return deaccent(words[0]).lower()
 

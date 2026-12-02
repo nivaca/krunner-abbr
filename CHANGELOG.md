@@ -4,6 +4,21 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.7.0 — not released yet
+
+- **Emoji by name.** `emoji star` lists ⭐, 🌟, 🌠 and the other emoji
+  whose name or keywords have the words typed; Enter copies one. The
+  names are Unicode's (CLDR, from Fedora's `cldr-emoji-annotation`,
+  now recommended by the package), in English, in the language of the
+  interface, and in those of the new setting `emoji_languages`
+  (`["es"]`: `emoji estrella`); accents don't matter. Skin tones appear
+  only when a word asks for them (`emoji thumbs up medium`), and flags
+  by their country (`emoji flag colombia`). Ordinary symbols are left
+  to `char`. In KRunner too. In the window each row shows its emoji
+  large, as its icon; where Qt cannot draw the colour emoji font (the
+  PyQt6 installed with pip), it is drawn in black and white, and a flag
+  as its country code.
+
 ## 4.6.1 — 2026-12-02
 
 - **A wider search.** The words of the text of an abbreviation are

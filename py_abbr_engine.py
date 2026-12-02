@@ -28,6 +28,7 @@ from py_abbr_desktop import (debug, get_clipboard, get_clipboard_history, notify
 from py_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
                                   parse_filter_chain, preview)
 from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CHAR_WORD,
+                           EMOJI_WORD,
                            CLIP_ID, CLIP_MAX,
                                 CLIP_WORD, FILTER_ICON, FILTER_ID, HIGH, HIGHEST, LAZY_TIMEOUT, LOW,
                                 PASTE_ID, PASTE_WORD,
@@ -36,7 +37,7 @@ from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CH
                                 closeness, fallback_matches, find_matches, keyword_alone,
                                 match_reason, open_settings,
                                 run_builtin, run_chain, split_paste, typed_key, word_query)
-from py_abbr_i18n import tr
+from py_abbr_i18n import language, tr
 from py_abbr_ai import AI_ICON, ask
 from py_abbr_template import (asks_ai, collect_answers, expand, is_lazy, needs_input,
                               runs_command, split_cursor)
@@ -46,6 +47,7 @@ ACTIONS = {
     "template": ("Copy the template instead of the expansion", "text-x-generic"),
     "edit": ("Edit this abbreviation", "document-edit"),
 }
+EMOJI_ICON = "preferences-desktop-emoticons"
 CMD_CACHE_S = 10.0  # s that the window keeps what a {cmd:…} gave, while one types
 PASTE_DELAY = 0.35  # seconds for KRunner to close and the previous window to get focus
 RESTORE_AFTER_MS = 500  # after pasting, the program has read the clipboard: put it back
@@ -235,6 +237,10 @@ class Engine:
         char_search = word_query(self.cfg, query, CHAR_WORD)
         if char_search is not None:
             results.extend(self.char_results(char_search))
+        emoji_search = word_query(self.cfg, query, EMOJI_WORD)
+        if emoji_search is not None:
+            results.extend(self.emoji_results(emoji_search))
+            char_search = emoji_search  # lo mismo: solo emojis, sin abreviaturas
         # "clip …" is the clipboard history only: abbreviations that mention the
         # clipboard in their description would only get in the way there (and so "char")
         matches = [] if clip_search is not None or char_search is not None else \
@@ -361,6 +367,33 @@ class Engine:
                             1.0 - i * 0.001,
                             {"subtext": describe(ch), "category": category,
                              "actions": []}))
+        return results
+
+    def emoji_results(self, text: str) -> list:
+        """The emoji whose names or keywords (CLDR, in English, the language of the
+        interface and those of emoji_languages) have the words of text."""
+        from py_abbr_emoji import label, languages_for, search, shown
+
+        category = tr("Emoji")
+        ui = language()
+        found = search(text, languages_for(ui, self.cfg.emoji_languages))
+        if not found:
+            hint = ("Type a word after “emoji”: star, heart, smile, flag…"
+                    if not text.strip() else "No emoji has that name")
+            return [(CHAR_ID, tr(hint), EMOJI_ICON, HIGHEST, 1.0,
+                     {"subtext": tr("names and keywords of Unicode (CLDR)"),
+                      "category": category, "actions": []})]
+        results = []
+        for i, entry in enumerate(found):
+            emoji = shown(entry.emoji)
+            match_id = CHAR_ID + emoji  # Enter lo copia, como un carácter
+            self.shown[match_id] = emoji
+            name, keywords = label(entry, ui)
+            results.append((match_id, f"{emoji}  {name}", EMOJI_ICON, HIGHEST,
+                            1.0 - i * 0.001,
+                            # la ventana dibuja el emoji mismo como icono
+                            {"subtext": keywords or name, "category": category,
+                             "actions": [], "glyph": emoji}))
         return results
 
     def case_results(self, text: str) -> list:

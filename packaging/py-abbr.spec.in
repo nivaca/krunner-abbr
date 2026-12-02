@@ -26,6 +26,8 @@ Recommends:     (python3-pyqt6 or python3-pyside6)
 Recommends:     wl-clipboard
 Recommends:     (kdialog if plasma-workspace)
 Recommends:     python3-pyyaml
+# los nombres y palabras clave de los emojis («emoji star»), de CLDR
+Recommends:     cldr-emoji-annotation
 Recommends:     (fcitx5-lua if fcitx5)
 Suggests:       ydotool
 # only for [ai] backend = "api"; the claude command needs nothing

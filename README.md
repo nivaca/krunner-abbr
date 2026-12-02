@@ -247,6 +247,7 @@ These words work always, also if you have an abbreviation with the same name:
 | `ex help` or `ex ?` | Opens the help page in the browser. |
 | `ex list` | Opens the page with all your abbreviations, their template and their result now. |
 | `ex case Some Text` | Shows *Some Text* in every case style: UPPER, lower, Title, Sentence, snake_case, camelCase, Train-Case and others (up to 20; when two styles give the same result, it is shown once). Without text, it uses the clipboard. You choose one and press Enter. |
+| `ex emoji word` | Finds emoji by their names and keywords: `ex emoji star` gives ⭐ and 🌟, `ex emoji heart` ❤️ and the other hearts, `ex emoji flag colombia` 🇨🇴. Every word you write must start a word of the name or of the keywords; names first, then keywords (up to 30). It searches in English, in the language of the interface, and in the languages of `emoji_languages` (`["es"]`: `ex emoji estrella`). The variants with a skin tone come only when a word asks for them (`ex emoji thumbs up medium`). Enter copies it. The names are those of Unicode's CLDR, from Fedora's `cldr-emoji-annotation` (recommended by the package); without it, the English Unicode names of the emoji. |
 | `ex char name` | Finds characters by their Unicode name, in English: `ex char alpha` gives α, `ex char e acute` gives é, `ex char em dash` gives —. Every word you write must be in the name; whole words and short names come first (up to 30). A code (`ex char U+00E9`) gives that character, and a character pasted after `char` shows its name and code. Enter copies it. |
 | `ex clip` | Shows the history of the clipboard (from Klipper), up to 30 entries. `ex clip word` searches in it, without caring about upper case or accents. Enter copies the old entry again. |
 | `ex \|filter\|filter text` | Applies any chain of [filters](#filters) to the text, or to the clipboard when there is no text. For example `ex \|unhyphen\|join` cleans text copied from a PDF, and `ex \|replace(" ", "_") a b c` gives `a_b_c`. |
@@ -634,6 +635,7 @@ disabled_groups = []
 | `quick_phrase` | `false` | The abbreviations without placeholders also in fcitx5's Quick Phrase. See [Writing abbreviations with fcitx5](#writing-abbreviations-with-fcitx5). |
 | `fuzzy` | `true` | Also the names that have the letters you wrote, in the same order, with others between them: `mcrns` finds `macrons`. From 3 letters, after all the other matches. |
 | `language` | `"auto"` | The language of the interface: `"auto"` (Spanish if your system is in Spanish, if not English), `"en"` or `"es"`. It changes the window, the settings dialog, the results in KRunner and the notifications; the help and list pages and this README are only in English. |
+| `emoji_languages` | `[]` | Languages in which `emoji` also searches, as codes: `["es"]`, `["es", "fr"]`. English and the language of the interface are always searched. |
 | `disabled_groups` | `[]` | Groups that are not offered in KRunner nor in the window, for example `["LaTeX"]`. |
 
 ### `[window]`
@@ -1142,7 +1144,7 @@ last, as long as the app runs (after a new start, on General); opened on an
 abbreviation (Alt+E, Ctrl+N), on the tab of the abbreviations.
 
 - **General:** the language (English or Spanish), suggestions, command timeout, how to
-  ask Claude, notifications, ranking by use, fuzzy search, disabled groups.
+  ask Claude, notifications, ranking by use, fuzzy search, disabled groups, the languages of the emoji.
 - **Abbreviations:** the list on the left (with a filter, and a menu for its order: by
   group, as in the file, by name, newest first, most used, last used; it changes only
   the list, the file keeps its order), and on the right all the

@@ -42,6 +42,7 @@ CLIP_ID = "\x1b"  # clipboard-history match ids are "\x1b" + position
 CLIP_MAX = 30  # history entries listed
 CHAR_WORD = "char"  # "<keyword> char name" finds characters by their Unicode name
 CHAR_ID = "\x19"  # character match ids are "\x19" + the character
+EMOJI_WORD = "emoji"  # "<keyword> emoji star" finds emoji by their names and keywords
 PASTE_ID = "\x1a"  # prefix of the match ids whose result Enter pastes
 PASTE_WORD = "paste"  # "|paste" at the end of a query, or in a filter chain
 FILTER_ID = "\x1c"  # filter-chain match ids are "\x1c" + chain + "\x1f" + typed text

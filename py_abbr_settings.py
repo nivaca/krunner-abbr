@@ -178,6 +178,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         f"restore_clipboard = {'true' if settings.get('restore_clipboard', True) else 'false'}",
         f"quick_phrase = {'true' if settings.get('quick_phrase', False) else 'false'}",
         f"language = {toml_str(settings.get('language', 'auto'))}",
+        "emoji_languages = [" + ", ".join(toml_str(x) for x in settings.get("emoji_languages", [])) + "]",
         "disabled_groups = [" + ", ".join(toml_str(g) for g in settings.get("disabled_groups", [])) + "]",
     ]
     window = settings.get("window") or WINDOW_DEFAULTS
@@ -573,6 +574,14 @@ class SettingsDialog(QDialog):
             "Abbreviations in these groups (comma-separated) are not offered in KRunner "
             "nor in the window; other abbreviations can still include them with "
             "<code>{abbr:name}</code>.")
+        # los idiomas en que también se buscan los emojis (además del inglés y la interfaz)
+        self.emoji_languages_edit = QLineEdit(placeholderText="e.g. es, fr")
+        self.emoji_languages_edit.textChanged.connect(self._general_changed)
+        form.addRow("Emoji languages:", self.emoji_languages_edit)
+        self._tip(form,
+            "<code>emoji star</code> searches the names and keywords of the emoji in English "
+            "and in the language of the interface; these languages (comma-separated codes, "
+            "like es or fr) too. The names come from Unicode (CLDR).")
         # en una fila: las copias automáticas, y guardar o cargar un archivo propio
         row = QHBoxLayout()
         restore = QPushButton(QIcon.fromTheme("document-revert"), "Restore…")
@@ -1375,6 +1384,7 @@ class SettingsDialog(QDialog):
         self._load_clipboard(settings.get("clipboard") or clipboard_settings({}))
         self._load_shortcuts()
         self.disabled_groups_edit.setText(", ".join(as_list(settings.get("disabled_groups", []))))
+        self.emoji_languages_edit.setText(", ".join(as_list(settings.get("emoji_languages", []))))
         self.loading = False
         self.removed.clear()
         self._update_undo()
@@ -1420,6 +1430,8 @@ class SettingsDialog(QDialog):
             "ai": self.ai_settings(),
             "disabled_groups": [g.strip() for g in self.disabled_groups_edit.text().split(",")
                                 if g.strip()],
+            "emoji_languages": [x.strip() for x in self.emoji_languages_edit.text().split(",")
+                                if x.strip()],
             "paste_keys": self.paste_keys,
         }
 

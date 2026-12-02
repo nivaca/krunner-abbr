@@ -302,6 +302,19 @@ ES = {
         "Escriba el nombre de un carácter después de «char», en inglés: alpha, e acute, "
         "em dash…",
     "No character has that name": "Ningún carácter tiene ese nombre",
+    "Emoji": "Emojis",
+    "Type a word after “emoji”: star, heart, smile, flag…":
+        "Escriba una palabra después de «emoji»: estrella, corazón, sonrisa, bandera…",
+    "No emoji has that name": "Ningún emoji tiene ese nombre",
+    "names and keywords of Unicode (CLDR)": "nombres y palabras clave de Unicode (CLDR)",
+    "Emoji languages:": "Idiomas de los emojis:",
+    "<code>emoji star</code> searches the names and keywords of the emoji in English and in "
+    "the language of the interface; these languages (comma-separated codes, like es or fr) "
+    "too. The names come from Unicode (CLDR).":
+        "<code>emoji star</code> busca en los nombres y las palabras clave de los emojis en "
+        "inglés y en el idioma de la interfaz; también en estos idiomas (códigos separados "
+        "por comas, como es o fr). Los nombres vienen de Unicode (CLDR).",
+    "e.g. es, fr": "p. ej. es, fr",
     "Unicode names, in English; or a code: U+00E9":
         "Los nombres de Unicode, en inglés; o un código: U+00E9",
     "Selection and clipboard in step: what is selected is copied, and what is copied is "

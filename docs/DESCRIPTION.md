@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-five stages.
+by hand.  Here I explain how it was made, in twenty-six stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -765,10 +765,43 @@ where System Settings looks for its own schemes (KDE's, Windows'), so
 it appears by name in the list of Shortcuts → Import; `install.sh` puts
 one in `~/.local/share/kcmkeys/`, with the commands of the folder.
 
+26. Emoji
+---------
+
+`char` finds a character by its Unicode name, but those names are poor
+for emoji: nobody looks for "WHITE MEDIUM STAR".  Unicode keeps better
+ones in CLDR, a short name and a few keywords for every emoji, in many
+languages, and Fedora installs them in `cldr-emoji-annotation`.  So
+`emoji star` reads those files the first time (about 50 ms) and then
+searches them in one or two milliseconds: each word typed must start a
+word of the name or of the keywords, without regard to accents, and the
+names come before the keywords.  It searches English, the language of
+the interface, and the languages of a new setting, `emoji_languages`,
+where Spanish can go beside an English interface.  The derived
+annotations bring the flags and the skin tones, but five tones of every
+hand filled the list, so they come only when a word asks for them.
+CLDR also names ordinary symbols, like ⋆ or →, which belong to `char`:
+a list of the emoji code points of Unicode leaves them out.  And CLDR
+writes the emoji without U+FE0F, so some of them (❤, 🏳) were copied
+as plain text symbols; the same lists say where it is needed.  A word
+like "smile" did not find "smiling", so a final "e" is dropped from
+words of four letters or more.  Without CLDR, the English Unicode
+names of the emoji blocks, which come with Python, are used instead.
+
+In the window every row had the same icon, a smiley of the theme, so
+now the emoji itself is drawn as the icon.  That showed a bigger
+problem: on my computer the emoji were not drawn at all, neither there
+nor in the titles.  The PyQt6 installed with pip brings its own Qt,
+which cannot draw Fedora's colour emoji font (Noto Color Emoji, now in
+the COLRv1 format), while it draws the same emoji in their text form
+from Noto Emoji.  So the icon is tried in colour first and, when
+nothing comes out, in black and white; a sequence that has no text
+form gives its first emoji (👍 for 👍🏽), and a flag its two letters.
+
 Testing
 -------
 
-The program has 240 tests in `tests/`.  They check the filters, the
+The program has 246 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -788,4 +821,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 80 files, around 23,100 lines, 17,600 of them in Python.
+program now has 82 files, around 23,500 lines, 17,900 of them in Python.

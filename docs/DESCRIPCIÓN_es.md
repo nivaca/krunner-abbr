@@ -1,4 +1,4 @@
-# py-abbr 4.6.1: descripción
+# py-abbr 4.7.0: descripción
 
 ## Análisis
 
@@ -36,7 +36,7 @@ Nada sale del equipo sin que el usuario lo mande: para proponer una abreviatura 
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 17 600 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas; PyYAML para importar de espanso, y `anthropic` para la API de Claude, ambas opcionales. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 17 900 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas; PyYAML para importar de espanso, y `anthropic` para la API de Claude, ambas opcionales. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -72,7 +72,7 @@ La lista entera tardaba 14 ms, casi todo en leer el portapapeles 41 veces; leíd
 
 ## Validación
 
-Hay 240 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión, y la variable `PY_ABBR_NO_AI` impide que una prueba le mande algo de verdad a Claude. La petición a la API se revisó aparte contra un servidor local, con la biblioteca de Fedora (0.87) y con la de uv (2.16). `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 246 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión, y la variable `PY_ABBR_NO_AI` impide que una prueba le mande algo de verdad a Claude. La petición a la API se revisó aparte contra un servidor local, con la biblioteca de Fedora (0.87) y con la de uv (2.16). `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 
@@ -82,7 +82,7 @@ Los paquetes de una versión se firman y cada firma se comprueba como lo haría 
 
 Funciona en Linux. Como complemento necesita KDE Plasma 6 con KRunner, en Wayland o en X11; la ventana independiente sirve también en otros escritorios, como GNOME. Pide Python 3.14 o posterior, dbus-python y PyGObject, y para las ventanas PyQt6 o PySide6. El portapapeles se maneja con Klipper si está; si no, con `wl-clipboard` o con `xclip`. El icono de la bandeja aparece donde el escritorio la tiene, y en GNOME eso requiere la extensión AppIndicator. La sombra y el fundido de la ventana los pinta el propio programa sobre un fondo transparente, así que piden un compositor (KWin lo es); el fundido sigue la velocidad de las animaciones de Plasma y desaparece cuando estas están apagadas.
 
-El RPM no exige Plasma: sin KRunner, los dos archivos del complemento simplemente no se usan, y la ventana funciona igual. Recomienda PyQt6 o PySide6, y `kdialog` solo si Plasma está instalado.
+El RPM no exige Plasma: sin KRunner, los dos archivos del complemento simplemente no se usan, y la ventana funciona igual. Recomienda PyQt6 o PySide6, `kdialog` solo si Plasma está instalado, y `cldr-emoji-annotation`, los nombres y las palabras clave de los emojis en muchos idiomas que lee `emoji`; sin él, la búsqueda usa los nombres Unicode en inglés que trae Python.
 
 Con fcitx5 como método de entrada, la Frase rápida recibe las abreviaturas (`quick_phrase`): las fijas siempre, las demás si están fcitx5-lua y la ventana en marcha; sin fcitx5, la opción no hace nada.
 

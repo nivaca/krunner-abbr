@@ -360,6 +360,7 @@ class Config:
         self.restore_clipboard = True  # after pasting, the clipboard as it was
         self.quick_phrase = False  # the fixed abbreviations also in fcitx5's Quick Phrase
         self.language = "auto"  # of the interface: "auto", "en" or "es"
+        self.emoji_languages: list[str] = []  # más idiomas para buscar emojis, como "es"
         self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
         self.clipboard = dict(CLIPBOARD_DEFAULTS)  # [clipboard], py-abbr's history
         self.ai = dict(AI_DEFAULTS)  # [ai], cómo se le pregunta a Claude
@@ -400,6 +401,8 @@ class Config:
         self.quick_phrase = bool(settings.get("quick_phrase", False))
         self.language = str(settings.get("language", "auto"))
         set_language(self.language)  # the texts of this process follow it
+        self.emoji_languages = [str(x).strip() for x in as_list(settings.get("emoji_languages"))
+                                if str(x).strip()]
         self.window = window_settings(data.get("window", {}), settings)
         self.clipboard = clipboard_settings(data.get("clipboard", {}))
         self.ai = ai_settings(data.get("ai", {}))

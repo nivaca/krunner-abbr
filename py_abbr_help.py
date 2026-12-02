@@ -534,6 +534,7 @@ answers to the questions are invented). Most of them are in the example file too
 <tr><td class=nowrap>{b("list")}</td><td>Opens the <a href="list.html">page with all your abbreviations</a>, their template and their result now.</td></tr>
 <tr><td class=nowrap>{b("case Some Text")}</td><td>Shows the text in every case style: UPPER, lower, Title, Sentence, snake_case, camelCase, Train-Case and the others. Without text, it uses the clipboard.</td></tr>
 <tr><td class=nowrap>{b("clip")}, {b("clip word")}</td><td>The clipboard history from Klipper (up to {CLIP_MAX} entries), or only the entries with this word, without caring about upper case or accents. Enter copies the old entry again.</td></tr>
+<tr><td class=nowrap>{b("emoji word")}</td><td>Emoji by their names and keywords: {b("emoji star")} gives ⭐ and 🌟, {b("emoji flag colombia")} 🇨🇴. In English, in the language of the interface and in those of emoji_languages. Skin tones only when a word asks for them ({b("emoji thumbs up medium")}). Enter copies it.</td></tr>
 <tr><td class=nowrap>{b("char name")}</td><td>Characters by their Unicode name, in English: {b("char alpha")} gives α, {b("char e acute")} é, {b("char em dash")} —. Every word must be in the name. A code ({b("char U+00E9")}) or a pasted character shows its name. Enter copies it.</td></tr>
 <tr><td class=nowrap>{b("|unhyphen|join text")}</td><td>Applies any chain of <a href="#filters">filters</a> to the text, or to the clipboard when there is no text. If the last name is not complete, all the filters that start like that are shown, each one with its result. A chain with {c("sh(…)")} runs only on Enter, never while you write.</td></tr>
 </table></div>
@@ -653,6 +654,8 @@ converting the new double quotes again.</p>
         ("notify", c(yes(cfg.notify)), "A notification after every copy."),
         ("language", c(f'"{cfg.language}"'), 'The language of the interface: "auto", "en" or '
          '"es". This page is only in English.'),
+        ("emoji_languages", c(str(cfg.emoji_languages)), 'Languages in which "emoji" also '
+         'searches, like ["es"]; English and the language of the interface always.'),
         ("restore_clipboard", c(yes(cfg.restore_clipboard)), "After pasting an abbreviation, "
          "what was on the clipboard is put back (as text, or the picture of the history)."),
         ("quick_phrase", c(yes(cfg.quick_phrase)), "The abbreviations also in fcitx5's "

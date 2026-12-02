@@ -5,6 +5,22 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.7.0 — sin publicar todavía
+
+- **Emojis por su nombre.** `emoji star` muestra ⭐, 🌟, 🌠 y los demás
+  emojis cuyo nombre o palabras clave tienen lo escrito; Intro copia
+  uno. Los nombres son los de Unicode (CLDR, del paquete
+  `cldr-emoji-annotation` de Fedora, que el paquete ahora recomienda),
+  en inglés, en el idioma de la interfaz y en los de la nueva opción
+  `emoji_languages` (`["es"]`: `emoji estrella`); las tildes no
+  importan. Los tonos de piel salen solo si una palabra los pide
+  (`emoji thumbs up medium`), y las banderas por su país
+  (`emoji flag colombia`). Los símbolos corrientes quedan para `char`.
+  También en KRunner. En la ventana cada fila muestra su emoji en
+  grande, como icono; donde Qt no puede dibujar la fuente de emojis en
+  color (el PyQt6 instalado con pip), se dibuja en blanco y negro, y una
+  bandera con el código de su país.
+
 ## 4.6.1 — 2026-12-02
 
 - **Una búsqueda más amplia.** También se buscan las palabras del texto
