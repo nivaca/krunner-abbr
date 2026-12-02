@@ -86,6 +86,16 @@ class Settings(unittest.TestCase):
         again = settings.SettingsDialog()  # what was saved comes back
         self.assertEqual(again._window_settings(), dialog._window_settings())
         again.close()
+        # the tab Look
+        dialog.density_combo.setCurrentIndex(0)
+        dialog.numbers_check.setChecked(False)
+        dialog.round_check.setChecked(False)
+        dialog.opacity_spin.setValue(90)
+        dialog.preview_font_combo.setCurrentIndex(1)
+        self.assertTrue(dialog.save())
+        saved = tomllib.loads(support.CONFIG.read_text())["window"]
+        self.assertEqual((saved["density"], saved["numbers"], saved["corners"], saved["opacity"],
+                          saved["preview_font"]), ("compact", False, "square", 90, "window"))
         entry = app.AUTOSTART.read_text()
         self.assertIn("py_abbr_app.py --hidden", entry)
         dialog.autostart_check.setChecked(False)
@@ -100,9 +110,10 @@ class Settings(unittest.TestCase):
         dialog = settings.SettingsDialog()
         tabs = dialog.findChild(QTabWidget)
         self.assertEqual([tabs.tabText(i) for i in range(tabs.count())],
-                         ["General", "Abbreviations", "Window", "Keys", "Clipboard", "KRunner"])
+                         ["General", "Abbreviations", "Window", "Look", "Keys", "Clipboard",
+                      "KRunner"])
         # the keyword lives in the last tab
-        self.assertIs(tabs.widget(5).isAncestorOf(dialog.prefix_edit), True)
+        self.assertIs(tabs.widget(6).isAncestorOf(dialog.prefix_edit), True)
         self.assertFalse(dialog.center_check.isChecked())
         self.assertEqual(dialog.paste_delay_spin.value(), 0.5)
         self.assertEqual(dialog.key_edits["key_paste"].keySequence().toString(), "Ctrl+Return")

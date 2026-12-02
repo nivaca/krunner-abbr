@@ -97,8 +97,11 @@ def details(result: Result) -> str:
                                     "" if group == DEFAULT_GROUP else group]))
 
 
-def row_height(font_height: int) -> int:
-    return font_height * 2 + 14
+def row_height(font_height: int, density: str = "normal") -> int:
+    """The height of a row: one line (compact) or two, with more room (roomy)."""
+    if density == "compact":
+        return font_height + 10
+    return font_height * 2 + (24 if density == "roomy" else 14)
 
 
 def key_text(text: str) -> str:
@@ -133,13 +136,15 @@ def key_label(text: str) -> str:
     return label.replace("Enter", "Intro") if language() == "es" else label
 
 
-def place_js(app_id: str, center: bool, full_height: int, watch: bool = False) -> str:
+def place_js(app_id: str, center: bool, full_height: int, watch: bool = False,
+             opacity: int = 100) -> str:
     """A KWin script that centres the window horizontally on its screen, and vertically
     in the middle (center) or in the upper fifth; full_height is its height with results.
 
     With watch, the script stays loaded and places the window as soon as KWin takes it
     (windowAdded), before it is drawn: so it doesn't appear somewhere else first and
-    jump. (On Wayland each show is a new window for KWin.)"""
+    jump. (On Wayland each show is a new window for KWin.) opacity is in percent: Qt
+    can't set it on Wayland, KWin can."""
     return f"""const app = "{app_id.lower()}";
 function ours(w) {{
     return [w.resourceClass, w.desktopFileName]
@@ -153,6 +158,7 @@ function place(w) {{
                                               : area.y + area.height / 5;
     w.frameGeometry = {{x: Math.round(area.x + (area.width - g.width) / 2),
                         y: Math.round(Math.max(area.y, y)), width: g.width, height: g.height}};
+    w.opacity = {opacity / 100};
 }}
 for (const w of workspace.windowList()) {{
     if (ours(w)) place(w);
@@ -215,7 +221,8 @@ class Delegate(QStyledItemDelegate):
         return self.icons[key]
 
     def sizeHint(self, option, index):
-        return QSize(self.launcher.width() - 40, row_height(option.fontMetrics.height()))
+        return QSize(self.launcher.width() - 40,
+                     row_height(option.fontMetrics.height(), self.launcher.window_cfg["density"]))
 
     @staticmethod
     def draw_marked(painter, rect, text: str, needle: str, font: QFont) -> None:
@@ -250,12 +257,15 @@ class Delegate(QStyledItemDelegate):
         opt.text, opt.icon = "", QIcon()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)
 
-        rect = option.rect.adjusted(8, 4, -8, -4)
+        look = self.launcher.window_cfg
+        compact = look["density"] == "compact"
+        pad = 8 if look["density"] == "roomy" else 4
+        rect = option.rect.adjusted(8, pad, -8, -pad)
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         palette = option.palette
-        # el número de Alt+1 … Alt+9, a la izquierda
-        number_width = option.fontMetrics.horizontalAdvance("9") + 8
-        if index.row() < NUMBERED:
+        # el número de Alt+1 … Alt+9, a la izquierda (si se quiere)
+        number_width = option.fontMetrics.horizontalAdvance("9") + 8 if look["numbers"] else 0
+        if look["numbers"] and index.row() < NUMBERED:
             painter.save()
             painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
                                          else QPalette.ColorRole.PlaceholderText))
@@ -264,13 +274,22 @@ class Delegate(QStyledItemDelegate):
                              str(index.row() + 1))
             painter.restore()
         rect = rect.adjusted(number_width, 0, 0, 0)
-        size = rect.height() - 4
-        self.icon(result.icon, result.props.get("image", "")).paint(
-            painter, QRect(rect.left(), rect.top() + 2, size, size))
-        text_rect = rect.adjusted(size + 10, 0, 0, 0)
-        top = text_rect.adjusted(0, 0, 0, -text_rect.height() // 2)
-        bottom = text_rect.adjusted(0, text_rect.height() // 2, 0, 0)
+        text_rect = rect
+        if look["icons"]:
+            size = rect.height() - 4
+            self.icon(result.icon, result.props.get("image", "")).paint(
+                painter, QRect(rect.left(), rect.top() + 2, size, size))
+            text_rect = rect.adjusted(size + 10, 0, 0, 0)
         needle = self.launcher.needle()
+        if compact:  # una línea: el título, y los detalles en gris a su derecha
+            title = plain_title(result)
+            room = QFontMetrics(option.font).horizontalAdvance(title + "    ")
+            room = min(room, text_rect.width() * 3 // 5)
+            top = text_rect.adjusted(0, 0, room - text_rect.width(), 0)
+            bottom = text_rect.adjusted(room, 0, 0, 0)
+        else:
+            top = text_rect.adjusted(0, 0, 0, -text_rect.height() // 2)
+            bottom = text_rect.adjusted(0, text_rect.height() // 2, 0, 0)
 
         painter.save()
         painter.setPen(palette.color(QPalette.ColorRole.HighlightedText if selected
@@ -295,6 +314,8 @@ class Launcher(QWidget):
         self.was_active = False  # para esconderla al perder el foco, no antes
         self.setWindowTitle("py-abbr")
         self.setWindowIcon(app_icon())
+        # el fondo lo pinta el marco (box): así las esquinas redondas son de verdad
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.tray: QSystemTrayIcon | None = None
         self.applied: dict | None = None  # the [window] settings in use
         # --no-tray: sin icono, y el programa termina al cerrarse la ventana (cuando acaba
@@ -377,12 +398,18 @@ class Launcher(QWidget):
             # sin el guion que espera, se la mueve una vez abierta (se ve el salto)
             QTimer.singleShot(60, self.place_with_kwin)
 
+    @property
+    def window_cfg(self) -> dict:
+        """The [window] settings in use (the delegate reads the look from here)."""
+        return self.engine.cfg.window
+
     def full_height(self) -> int:
         """The height of the window with results: the place is computed for it, so it
         doesn't move when it grows from the search line."""
         layout = self.box.layout()
-        parts = [self.line.sizeHint().height(), self.list.height(),
-                 self.hint.sizeHint().height()]
+        parts = [self.line.sizeHint().height(), self.list.height()]
+        if self.engine.cfg.window["key_hints"]:
+            parts.append(self.hint.sizeHint().height())
         if self.engine.cfg.window["preview"]:
             parts.append(self.preview.height())
         margins = layout.contentsMargins()
@@ -406,15 +433,17 @@ class Launcher(QWidget):
     def watch_placement(self) -> bool:
         """Load the KWin script that places the window when it appears, if it isn't
         loaded with the same place already; whether it is there."""
-        key = (self.engine.cfg.window["center"], self.full_height())
+        window = self.engine.cfg.window
+        key = (window["center"], self.full_height(), window["opacity"])
         if key != getattr(self, "watched", None):
-            self.watched = key if kwin_script(PLACE_WATCH, place_js(APP_ID, *key, watch=True)) \
-                else None
+            js = place_js(APP_ID, key[0], key[1], watch=True, opacity=key[2])
+            self.watched = key if kwin_script(PLACE_WATCH, js) else None
         return self.watched is not None
 
     def place_with_kwin(self) -> bool:
-        return kwin_script(PLACE_SCRIPT, place_js(APP_ID, self.engine.cfg.window["center"],
-                                                  self.full_height()))
+        window = self.engine.cfg.window
+        return kwin_script(PLACE_SCRIPT, place_js(APP_ID, window["center"], self.full_height(),
+                                                  opacity=window["opacity"]))
 
     def hideEvent(self, event):
         if self.no_tray:
@@ -478,12 +507,18 @@ class Launcher(QWidget):
         self.line.setFont(big)
         mono = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
         mono.setPointSizeF(font.pointSizeF())
+        if window["preview_font"] == "window":
+            mono = QFont(font)
         self.preview.setFont(mono)
         self.mono = mono  # the preview of plain text; formatted text uses font
         self.prose = QFont(font)
         height = QFontMetrics(font).height()
-        self.preview.setFixedHeight(QFontMetrics(mono).height() * 6)
-        self.list.setFixedHeight(row_height(height) * window["rows"] + 4)
+        self.preview.setFixedHeight(QFontMetrics(mono).height() * window["preview_lines"] + 8)
+        self.list.setFixedHeight(row_height(height, window["density"]) * window["rows"] + 4)
+        self.list.setAlternatingRowColors(window["alternate_rows"])
+        # la opacidad: en X11 la pone Qt; en Wayland, KWin (place_js)
+        if self.placed_by_qt():
+            self.setWindowOpacity(window["opacity"] / 100)
         self.setFixedWidth(window["width"])
         # las teclas: las que Qt no entienda vuelven a las de siempre
         self.keys = {name: key_text(window[name]) or key_text(WINDOW_DEFAULTS[name])
@@ -505,9 +540,12 @@ class Launcher(QWidget):
         apply_theme(QApplication.instance(), window["color_scheme"])
         palette = QApplication.palette()
         # un borde fino, porque la ventana no tiene marco, con los colores del tema escritos
+        border = (f"1px solid {palette.color(QPalette.ColorRole.Mid).name()}"
+                  if window["border"] else "none")
+        radius = 8 if window["corners"] == "round" else 0
         self.box.setStyleSheet(
-            f"QFrame#box {{ border: 1px solid {palette.color(QPalette.ColorRole.Mid).name()}; "
-            f"border-radius: 6px; background: {palette.color(QPalette.ColorRole.Window).name()}; }}")
+            f"QFrame#box {{ border: {border}; border-radius: {radius}px; "
+            f"background: {palette.color(QPalette.ColorRole.Window).name()}; }}")
         # y la paleta a cada widget, después de la hoja: Qt 6.12 no le pasa el cambio de la
         # aplicación a una ventana que ya mostró resultados (Qt 6.11 sí)
         for widget in (self, *self.findChildren(QWidget)):
@@ -526,7 +564,7 @@ class Launcher(QWidget):
             return
         self.collapsed = collapsed
         self.list.setVisible(not collapsed)
-        self.hint.setVisible(not collapsed)
+        self.hint.setVisible(not collapsed and self.engine.cfg.window["key_hints"])
         self.preview.setVisible(not collapsed and self.engine.cfg.window["preview"])
         # la ventana se encoge o crece hacia abajo; la línea queda donde estaba
         self.adjustSize()

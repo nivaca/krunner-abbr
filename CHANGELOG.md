@@ -14,6 +14,15 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   asks whether to do it (`--replace-klipper` and `--keep-klipper` answer
   before); with the RPM, the window says it once, in a notification, when
   Klipper is also keeping the clipboard.
+- **A tab Look** in the settings, with the font and the colors (from the
+  tab Window) and new options for the list and the window: the density
+  (compact, one line per result; normal; roomy), the numbers of Alt+1…9,
+  the icons, alternating rows, the line of keys, the height and the font
+  of the preview, the opacity, round or square corners and the border.
+  They are `density`, `numbers`, `icons`, `alternate_rows`, `key_hints`,
+  `preview_lines`, `preview_font`, `opacity`, `corners` and `border` in
+  `[window]`. The ideas come from CopyQ and clipmenu
+  (docs/THIRD-PARTY.md).
 - **Fixed:** on Wayland, a centred window (or one in the upper part)
   appeared first where KWin put it, on the left, and then jumped to its
   place. Now a KWin script waits for it and places it as soon as KWin

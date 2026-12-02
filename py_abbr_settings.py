@@ -27,7 +27,8 @@ from py_abbr_qt.QtWidgets import (
 
 from py_abbr_config import (
     CLIPBOARD_DEFAULTS, COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG,
-    MAX_ITEMS_RANGE, PASTE_DELAY_RANGE, ROWS_RANGE, clipboard_settings,
+    DENSITIES, MAX_ITEMS_RANGE, OPACITY_RANGE, PASTE_DELAY_RANGE, PREVIEW_FONTS,
+    PREVIEW_LINES_RANGE, ROWS_RANGE, clipboard_settings,
     WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
 from py_abbr_filters import FILTERS, markdown_to_html, one_line
@@ -302,6 +303,8 @@ class SettingsDialog(QDialog):
         tabs.addTab(self._build_abbr_tab(), QIcon.fromTheme("format-text-code"), "Abbreviations")
         tabs.addTab(self._build_window_tab(), QIcon.fromTheme("preferences-desktop-theme"),
                     "Window")
+        tabs.addTab(self._build_look_tab(), QIcon.fromTheme("preferences-desktop-theme"),
+                    "Look")
         tabs.addTab(self._build_keys_tab(), QIcon.fromTheme("preferences-desktop-keyboard"),
                     "Keys")
         tabs.addTab(self._build_clipboard_tab(), QIcon.fromTheme("edit-paste"), "Clipboard")
@@ -522,18 +525,10 @@ class SettingsDialog(QDialog):
             seen[text.lower()] = name
         return ""
 
-    def _build_window_tab(self) -> QWidget:
-        """The options of the window without KRunner ([window] in the file)."""
+    def _build_look_tab(self) -> QWidget:
+        """How the window looks: font, colors, the list and the frame ([window] too)."""
         w = QWidget()
         form = QFormLayout(w)
-        form.addRow(self._hint(
-            "These options are only for the window without KRunner. It opens with the "
-            "command <code>py-abbr app</code> (or <code>py_abbr_app.py</code> in "
-            "the folder of the program): give it a global shortcut in the keyboard "
-            "settings of your desktop. The same command hides it again. The window takes "
-            "the changes at once, when you save."
-        ))
-
         self.system_font_check = QCheckBox("The font of the system")
         self.font_combo = QFontComboBox()
         self.font_size_spin = QDoubleSpinBox(minimum=0, maximum=72, singleStep=1, decimals=1)
@@ -554,6 +549,69 @@ class SettingsDialog(QDialog):
         form.addRow("", self._hint(
             "The theme of the window, of this dialog and of the questions; the rest of the "
             "desktop stays as it is. Breeze and Breeze Dark are the colors of KDE."
+        ))
+
+        self.density_combo = QComboBox()
+        for value, text in (("compact", "Compact: one line per result"),
+                            ("normal", "Normal: two lines"),
+                            ("roomy", "Roomy: two lines, more space")):
+            self.density_combo.addItem(text, value)
+        form.addRow("List:", self.density_combo)
+        self.numbers_check = QCheckBox("The numbers of Alt+1…9")
+        self.icons_check = QCheckBox("The icons")
+        self.alternate_check = QCheckBox("Every other row shaded")
+        row = QHBoxLayout()
+        for check in (self.numbers_check, self.icons_check, self.alternate_check):
+            row.addWidget(check)
+        row.addStretch(1)
+        form.addRow("Show:", row)
+        self.hints_check = QCheckBox("The line of keys at the bottom")
+        form.addRow("", self.hints_check)
+
+        self.preview_lines_spin = QSpinBox(minimum=PREVIEW_LINES_RANGE[0],
+                                           maximum=PREVIEW_LINES_RANGE[1], suffix=" lines")
+        self.preview_font_combo = QComboBox()
+        self.preview_font_combo.addItem("Monospace", "mono")
+        self.preview_font_combo.addItem("The font of the window", "window")
+        row = QHBoxLayout()
+        row.addWidget(self.preview_lines_spin)
+        row.addWidget(self.preview_font_combo, 1)
+        form.addRow("Preview:", row)
+        form.addRow("", self._hint("The font is for plain text; formatted text (Markdown, "
+                                   "HTML) uses the font of the window."))
+
+        self.opacity_spin = QSpinBox(minimum=OPACITY_RANGE[0], maximum=OPACITY_RANGE[1],
+                                     singleStep=5, suffix=" %")
+        form.addRow("Opacity:", self.opacity_spin)
+        self.round_check = QCheckBox("Round corners")
+        self.border_check = QCheckBox("A thin border")
+        row = QHBoxLayout()
+        row.addWidget(self.round_check)
+        row.addWidget(self.border_check)
+        row.addStretch(1)
+        form.addRow("Frame:", row)
+
+        for check in (self.system_font_check, self.numbers_check, self.icons_check,
+                      self.alternate_check, self.hints_check, self.round_check,
+                      self.border_check):
+            check.toggled.connect(self._general_changed)
+        for spin in (self.font_size_spin, self.preview_lines_spin, self.opacity_spin):
+            spin.valueChanged.connect(self._general_changed)
+        for combo in (self.scheme_combo, self.density_combo, self.preview_font_combo):
+            combo.currentIndexChanged.connect(self._general_changed)
+        self.font_combo.currentFontChanged.connect(self._general_changed)
+        return w
+
+    def _build_window_tab(self) -> QWidget:
+        """The options of the window without KRunner ([window] in the file)."""
+        w = QWidget()
+        form = QFormLayout(w)
+        form.addRow(self._hint(
+            "These options are only for the window without KRunner. It opens with the "
+            "command <code>py-abbr app</code> (or <code>py_abbr_app.py</code> in "
+            "the folder of the program): give it a global shortcut in the keyboard "
+            "settings of your desktop. The same command hides it again. The window takes "
+            "the changes at once, when you save."
         ))
 
         self.width_spin = QSpinBox(minimum=WIDTH_RANGE[0], maximum=WIDTH_RANGE[1],
@@ -591,15 +649,13 @@ class SettingsDialog(QDialog):
         ))
 
         # cualquier cambio marca el diálogo como modificado
-        for check in (self.system_font_check, self.preview_check, self.blur_check,
+        for check in (self.preview_check, self.blur_check,
                       self.tray_check, self.autostart_check, self.center_check,
                       self.recent_check):
             check.toggled.connect(self._general_changed)
-        for spin in (self.font_size_spin, self.width_spin, self.rows_spin,
+        for spin in (self.width_spin, self.rows_spin,
                      self.paste_delay_spin):
             spin.valueChanged.connect(self._general_changed)
-        self.font_combo.currentFontChanged.connect(self._general_changed)
-        self.scheme_combo.currentIndexChanged.connect(self._general_changed)
         return w
 
     def _load_window(self, window: dict) -> None:
@@ -618,6 +674,16 @@ class SettingsDialog(QDialog):
         self.center_check.setChecked(window["center"])
         self.recent_check.setChecked(window["recent"])
         self.paste_delay_spin.setValue(window["paste_delay"])
+        self.density_combo.setCurrentIndex(DENSITIES.index(window["density"]))
+        self.numbers_check.setChecked(window["numbers"])
+        self.icons_check.setChecked(window["icons"])
+        self.alternate_check.setChecked(window["alternate_rows"])
+        self.hints_check.setChecked(window["key_hints"])
+        self.preview_lines_spin.setValue(window["preview_lines"])
+        self.preview_font_combo.setCurrentIndex(PREVIEW_FONTS.index(window["preview_font"]))
+        self.opacity_spin.setValue(window["opacity"])
+        self.round_check.setChecked(window["corners"] == "round")
+        self.border_check.setChecked(window["border"])
         for name, edit in self.key_edits.items():
             edit.setKeySequence(QKeySequence(window[name]))
 
@@ -635,6 +701,16 @@ class SettingsDialog(QDialog):
             "center": self.center_check.isChecked(),
             "recent": self.recent_check.isChecked(),
             "paste_delay": round(self.paste_delay_spin.value(), 1),
+            "density": self.density_combo.currentData(),
+            "numbers": self.numbers_check.isChecked(),
+            "icons": self.icons_check.isChecked(),
+            "alternate_rows": self.alternate_check.isChecked(),
+            "key_hints": self.hints_check.isChecked(),
+            "preview_lines": self.preview_lines_spin.value(),
+            "preview_font": self.preview_font_combo.currentData(),
+            "opacity": self.opacity_spin.value(),
+            "corners": "round" if self.round_check.isChecked() else "square",
+            "border": self.border_check.isChecked(),
             # an empty field is the usual key
             **{name: edit.keySequence().toString(QKeySequence.SequenceFormat.PortableText)
                or WINDOW_DEFAULTS[name] for name, edit in self.key_edits.items()},

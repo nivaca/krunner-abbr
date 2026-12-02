@@ -684,6 +684,18 @@ converting the new double quotes again.</p>
          "pasting (0.1 to 5)."),
         ("key_copy … key_settings", c(", ".join(w[k] for k in WINDOW_KEYS)), "The keys of "
          "the window: copy, copy and paste, template, edit, settings."),
+        ("recent", c(yes(w["recent"])), "Show the last ones used when the window opens."),
+        ("density", c(f'"{w["density"]}"'), '"compact": one line per result; "normal": two; '
+         '"roomy": two, with more space.'),
+        ("numbers, icons", c(f'{yes(w["numbers"])}, {yes(w["icons"])}'), "The numbers of "
+         "Alt+1…9, and the icons."),
+        ("alternate_rows", c(yes(w["alternate_rows"])), "Every other row shaded."),
+        ("key_hints", c(yes(w["key_hints"])), "The line of keys at the bottom."),
+        ("preview_lines, preview_font", c(f'{w["preview_lines"]}, "{w["preview_font"]}"'),
+         'The height of the preview, and the font of its plain text ("mono" or "window").'),
+        ("opacity", c(str(w["opacity"])), "Percent, 70 to 100."),
+        ("corners, border", c(f'"{w["corners"]}", {yes(w["border"])}'), '"round" or '
+         '"square" corners, and a thin border.'),
     ]
     field_rows = [
         ("text", "The template, with placeholders. The only required field."),
@@ -712,8 +724,8 @@ by hand are lost.</p>
 <tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
 {"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in settings_rows)}
 </table></div>
-<p>Under {c("[window]")}, the options of the window without KRunner (also in the tab
-Window of {b("settings")}); the window takes a change at once:</p>
+<p>Under {c("[window]")}, the options of the window without KRunner (also in the tabs
+Window, Look and Keys of {b("settings")}); the window takes a change at once:</p>
 <div class="scroll"><table>
 <tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
 {"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in window_rows)}

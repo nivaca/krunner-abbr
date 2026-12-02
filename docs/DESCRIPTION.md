@@ -360,10 +360,36 @@ entries that py-abbr writes say `py-abbr app` when it is the package,
 and never name a Python inside a cache or a temporary folder; and the
 window, when it starts, writes again an entry that no longer works.
 
+14. A window that appears in its place, and a tab Look
+----------------------------------------------------
+
+The option to centre the window had a flaw on Wayland that I only saw
+in use: the window appeared first where KWin put it, on the left, and a
+moment later jumped to the middle, because the script that moved it ran
+60 ms after the window was shown.  Now a KWin script stays loaded and
+waits for the window: on Wayland each show is a new window for KWin,
+and the script places it in the signal that announces it, before it is
+drawn.  It is loaded again only when the place changes.  Testing this,
+I also found that the tests of the window opened real windows on my
+desktop: the test support set Qt's platform to offscreen only when the
+variable was empty, and my session sets it to wayland.  Now it always
+sets it.
+
+Then I wanted the list to be more compact, and the window to look as I
+like it.  CopyQ has the most options of this kind among the clipboard
+managers I had read, and clipmenu shows that a list of one line per
+entry is enough.  From them came a new tab, Look, with the font and the
+colors and ten more options: the density of the list, the numbers, the
+icons, alternating rows, the line of keys, the height and the font of
+the preview, the opacity, the corners and the border.  Qt can't set the
+opacity of a window on Wayland, so there KWin does it, in the same
+script that places it; and the round corners are real now, because the
+window is transparent and only its frame is painted.
+
 Testing
 -------
 
-The program has 143 tests in `tests/`.  They check the filters, the
+The program has 145 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -383,4 +409,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 66 files, around 15,000 lines, 12,000 of them in Python.
+program now has 66 files, around 15,400 lines, 12,300 of them in Python.

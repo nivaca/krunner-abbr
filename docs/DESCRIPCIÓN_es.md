@@ -26,7 +26,7 @@ Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON c
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 12 000 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 12 300 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -34,11 +34,11 @@ En Wayland un programa no puede mandar teclas a otras ventanas. Se usa el portal
 
 ### Qt y GLib
 
-El motor usa GLib para sus temporizadores e hilos, y la ventana, Qt. En Linux el bucle de eventos de Qt corre también el de GLib, de modo que los dos conviven sin código adicional. PySide6 se cae al arrancar cuando su `shiboken6` es de otra versión, como pasó en el equipo de desarrollo con una copia de pip en la carpeta personal, encima de la de Fedora. Por eso un módulo pequeño, `py_abbr_qt`, importa primero PyQt6 y solo si falta prueba PySide6, en un proceso aparte. Todo el código usa los nombres completos de las enumeraciones, los únicos que acepta PyQt6.
+El motor usa GLib para sus temporizadores e hilos, y la ventana, Qt, cuyo bucle de eventos corre también el de GLib. PySide6 se cae al arrancar si su `shiboken6` es de otra versión (pasó con una copia de pip en la carpeta personal); por eso `py_abbr_qt` importa primero PyQt6 y solo si falta prueba PySide6, en un proceso aparte.
 
 ### Temas de color
 
-Los temas son paletas enteras de Qt, una por tema: el del sistema, Breeze y Breeze Dark (los colores de KDE, tomados de sus esquemas de color, LGPL-2.0-or-later), Nord, Solarized claro y oscuro, Sepia y Alto contraste, estos de py-pdftools. El tema es de toda la aplicación (la ventana, el menú de la bandeja, el diálogo y el formulario); una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1. Las fuentes, con sus autores y licencias, están en `docs/TERCEROS_es.md`.
+Los temas son paletas enteras de Qt: el del sistema, Breeze y Breeze Dark (de los esquemas de color de KDE), Nord, Solarized claro y oscuro, Sepia y Alto contraste, de py-pdftools. Valen para toda la aplicación, y una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1.
 
 ### La interfaz en español
 
@@ -50,15 +50,19 @@ py-abbr guarda su propio historial del portapapeles (texto e imágenes, y si se 
 
 ### Reemplazar a Klipper
 
-`py-abbr app --replace-klipper` deja el historial de py-abbr en lugar de Klipper: quita el Portapapeles de la bandeja con el guion de Plasma (`evaluateScript`, por D-Bus), le quita Meta+V a Klipper y se lo da, por kglobalaccel, a un pequeño archivo `.desktop` que abre el historial, salvo que otro atajo ya tenga la tecla. `install.sh` pregunta si hacerlo; con el RPM, que no puede tocar la sesión de nadie, la ventana lo sugiere una vez en una notificación. `--use-klipper` lo deshace. Las entradas `.desktop` que escribe py-abbr (el arranque con la sesión y la de Meta+V) dicen `py-abbr app` con el paquete y nunca nombran un Python de una carpeta de caché o temporal, como los de uv; la ventana reescribe al arrancar una entrada cuyo Python ya no existe.
+`py-abbr app --replace-klipper` deja el historial de py-abbr en lugar de Klipper: quita el Portapapeles de la bandeja con el guion de Plasma (`evaluateScript`, por D-Bus), le quita Meta+V a Klipper y se lo da, por kglobalaccel, a un pequeño archivo `.desktop` que abre el historial, salvo que otro atajo ya tenga la tecla. `install.sh` pregunta si hacerlo; con el RPM, que no puede tocar la sesión de nadie, la ventana lo sugiere una vez en una notificación. `--use-klipper` lo deshace. Las entradas `.desktop` que escribe py-abbr nunca nombran un Python de una carpeta de caché o temporal, como los de uv.
+
+### La apariencia y la ubicación
+
+La pestaña Apariencia junta la fuente, los colores y diez opciones de la lista y la ventana (la densidad, los números, los iconos, las filas alternas, la vista previa, la opacidad, las esquinas, el borde…), con ideas de CopyQ y de clipmenu. En Wayland la ventana no se ubica sola: un guion de KWin queda cargado, la espera y la pone en su sitio en cuanto KWin la recibe, antes de dibujarla; el mismo guion le da la opacidad, que Qt no puede poner allí.
 
 ### Rapidez
 
-Antes de optimizar se midió. La consulta más larga, la lista completa, tardaba 14 ms; casi todo ese tiempo se iba en leer el portapapeles 41 veces. Ahora se lee una vez por consulta y la lista tarda 5 ms. La orden del atajo, cuando la ventana ya está abierta, carga solo D-Bus y responde en unos 35 ms, en lugar de 100.
+Antes de optimizar se midió. La lista completa tardaba 14 ms, casi todos en leer el portapapeles 41 veces; leído una vez por consulta, tarda 5. La orden del atajo, con la ventana abierta, carga solo D-Bus y responde en unos 35 ms.
 
 ## Validación
 
-Hay 143 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 145 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 

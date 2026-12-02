@@ -486,7 +486,7 @@ disabled_groups = []
 ### `[window]`
 
 Only for the [window without KRunner](#the-window-without-krunner). The settings dialog
-writes them in its tab Window.
+writes them in its tabs Window, Look and Keys.
 
 ```toml
 [window]
@@ -507,7 +507,19 @@ key_edit = "Alt+E"
 key_settings = "Ctrl+,"
 key_keep = "Ctrl+C"
 key_new = "Ctrl+N"
+key_pin = "Ctrl+P"
+key_delete = "Shift+Del"
 recent = false
+density = "normal"
+numbers = true
+icons = true
+alternate_rows = false
+key_hints = true
+preview_lines = 6
+preview_font = "mono"
+opacity = 100
+corners = "round"
+border = true
 ```
 
 | Setting | Default | Meaning |
@@ -523,6 +535,16 @@ recent = false
 | `center` | `false` | `true`: the window opens in the middle of the screen; `false`: centred in its upper part. |
 | `paste_delay` | `0.5` | Seconds between closing the window and pasting, from 0.1 to 5. |
 | `recent` | `false` | `true`: when the window opens, it shows the last five abbreviations used. |
+| `density` | `"normal"` | `"compact"`: one line per result, the details in grey beside the title; `"normal"`: two lines; `"roomy"`: two lines with more space. |
+| `numbers` | `true` | The numbers of Alt+1…9, at the left. |
+| `icons` | `true` | The icon of each result. |
+| `alternate_rows` | `false` | Every other row shaded. |
+| `key_hints` | `true` | The line of keys at the bottom of the window. |
+| `preview_lines` | `6` | The height of the preview, from 2 to 20 lines. |
+| `preview_font` | `"mono"` | The font of plain text in the preview: `"mono"` or `"window"` (the font of the window). Formatted text always uses the font of the window. |
+| `opacity` | `100` | The opacity of the window, from 70 to 100 percent (on Wayland, KWin applies it). |
+| `corners` | `"round"` | `"round"` or `"square"` corners. |
+| `border` | `true` | A thin line around the window. |
 | `key_copy`, `key_paste`, `key_keep`, `key_template`, `key_edit`, `key_new`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Ctrl+C"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+N"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
 
 A wrong value (a word where a number goes, a width of 5000) is not an error: the window

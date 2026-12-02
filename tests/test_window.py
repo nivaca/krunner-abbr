@@ -114,6 +114,31 @@ class Window(unittest.TestCase):
         self.assertEqual(self.window.palette().color(W.QPalette.ColorRole.Window),
                          W.QApplication.palette().color(W.QPalette.ColorRole.Window))
 
+    def test_look_settings(self):
+        original = support.CONFIG.read_text()
+        try:
+            self.type("si")
+            normal = self.window.list.height()
+            self.with_window(density="compact", numbers=False, icons=False,
+                             alternate_rows=True, key_hints=False, preview_lines=3,
+                             preview_font="window", opacity=80, corners="square",
+                             border=False)
+            self.assertLess(self.window.list.height(), normal * 3 // 4)  # one line a row
+            self.assertTrue(self.window.list.alternatingRowColors())
+            self.assertTrue(self.window.hint.isHidden())
+            self.assertEqual(self.window.preview.font().family(), self.window.font().family())
+            self.assertIn("border: none; border-radius: 0px", self.window.box.styleSheet())
+            self.assertAlmostEqual(self.window.windowOpacity(), 0.8, places=2)
+            self.window.list.grab()  # the compact rows paint, without numbers or icons
+            self.with_window(density="roomy")
+            self.assertGreater(self.window.list.height(), normal)
+            self.window.list.grab()
+        finally:
+            support.CONFIG.write_text(original)
+            W.sync_tray(self.window)
+        self.assertFalse(self.window.hint.isHidden())
+        self.assertIn("border-radius: 8px", self.window.box.styleSheet())
+
     def test_focus_loss_can_keep_the_window(self):
         original = support.CONFIG.read_text()
         try:
@@ -478,7 +503,9 @@ class Window(unittest.TestCase):
         self.assertIn("true ? area.y + (area.height - full) / 2", js)
         self.assertIn("Math.max(g.height, 500)", js)
         self.assertNotIn("windowAdded", js)  # once, now
-        watching = W.place_js("io.github.nivaca.AbbrApp", False, 500, watch=True)
+        self.assertIn("w.opacity = 1", js)
+        watching = W.place_js("io.github.nivaca.AbbrApp", False, 500, watch=True, opacity=85)
+        self.assertIn("w.opacity = 0.85", watching)
         self.assertIn("workspace.windowAdded.connect", watching)  # and when it appears
         self.assertIn("area.y + area.height / 5", watching)
 

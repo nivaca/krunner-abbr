@@ -55,6 +55,17 @@ WINDOW_DEFAULTS = {
     "key_pin": "Ctrl+P",       # pin or unpin an entry of the clipboard history
     "key_delete": "Shift+Del",  # delete an entry of the clipboard history
     "recent": False,           # show the last ones used when the window opens
+    # cómo se ve la lista (ideas de CopyQ, GPaste y clipmenu)
+    "density": "normal",       # compact: one line per result; normal: two; roomy: two, spaced
+    "numbers": True,           # the numbers of Alt+1…9
+    "icons": True,             # the icon of each result
+    "alternate_rows": False,   # every other row shaded
+    "key_hints": True,         # the line of keys at the bottom
+    "preview_lines": 6,        # the height of the preview
+    "preview_font": "mono",    # plain text in the preview: "mono" or "window" (its font)
+    "opacity": 100,            # percent
+    "corners": "round",        # "round" or "square"
+    "border": True,            # a thin line around the window
 }
 WINDOW_KEYS = ("key_copy", "key_paste", "key_keep", "key_template", "key_edit", "key_new",
                "key_settings", "key_pin", "key_delete")
@@ -64,6 +75,11 @@ PASTE_DELAY_RANGE = (0.1, 5.0)
 COLOR_SCHEMES = THEMES  # los temas de color, de py_abbr_themes
 WIDTH_RANGE = (400, 1600)
 ROWS_RANGE = (3, 20)
+DENSITIES = ("compact", "normal", "roomy")
+PREVIEW_LINES_RANGE = (2, 20)
+PREVIEW_FONTS = ("mono", "window")
+OPACITY_RANGE = (70, 100)
+CORNERS = ("round", "square")
 
 
 def window_settings(table: dict, old: dict | None = None) -> dict:
@@ -92,6 +108,15 @@ def window_settings(table: dict, old: dict | None = None) -> dict:
     out["width"] = min(max(out["width"], WIDTH_RANGE[0]), WIDTH_RANGE[1])
     out["rows"] = min(max(out["rows"], ROWS_RANGE[0]), ROWS_RANGE[1])
     out["font_size"] = 0.0 if out["font_size"] < 4 else min(out["font_size"], 72.0)
+    # las opciones de la apariencia: fuera de su lista o de su rango, la de siempre
+    for key, allowed in (("density", DENSITIES), ("preview_font", PREVIEW_FONTS),
+                         ("corners", CORNERS)):
+        if out[key].lower() not in allowed:
+            out[key] = WINDOW_DEFAULTS[key]
+        out[key] = out[key].lower()
+    out["preview_lines"] = min(max(out["preview_lines"], PREVIEW_LINES_RANGE[0]),
+                               PREVIEW_LINES_RANGE[1])
+    out["opacity"] = min(max(out["opacity"], OPACITY_RANGE[0]), OPACITY_RANGE[1])
     out["paste_delay"] = round(min(max(out["paste_delay"], PASTE_DELAY_RANGE[0]),
                                    PASTE_DELAY_RANGE[1]), 2)
     # una tecla vacía es la de siempre; si dos acciones tienen la misma, la segunda vuelve a

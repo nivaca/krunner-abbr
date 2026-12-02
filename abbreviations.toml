@@ -129,6 +129,17 @@ key_keep = "Ctrl+C"        # copy and keep the window open (with text chosen in 
                            # it copies that text, as always)
 key_new = "Ctrl+N"         # a new abbreviation, named as the word typed, with the clipboard
 recent = false         # true: when the window opens, it shows the last ones used
+# the look (tab Look of the settings)
+density = "normal"     # "compact" (one line per result), "normal" or "roomy"
+numbers = true         # the numbers of Alt+1…9
+icons = true           # the icon of each result
+alternate_rows = false # every other row shaded
+key_hints = true       # the line of keys at the bottom
+preview_lines = 6      # the height of the preview, 2 to 20
+preview_font = "mono"  # plain text in the preview: "mono" or "window" (its font)
+opacity = 100          # percent, 70 to 100
+corners = "round"      # "round" or "square"
+border = true          # a thin line around the window
 
 [clipboard]            # py-abbr's clipboard history ("clip" in the window and in KRunner)
 history = "own"        # "own" (the window keeps it: start it with the session) or "klipper"

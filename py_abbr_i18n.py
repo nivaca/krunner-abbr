@@ -204,6 +204,20 @@ ES = {
     "Delete the clipboard history? The pinned entries stay.":
         "¿Borrar el historial del portapapeles? Las entradas fijadas se quedan.",
     "Pin (history)": "Fijar (historial)", "Delete (history)": "Borrar (historial)",
+    # Look tab
+    "Look": "Apariencia", "List:": "Lista:", "Show:": "Mostrar:", "Frame:": "Marco:",
+    "Opacity:": "Opacidad:", " lines": " líneas", "Monospace": "Monoespaciada",
+    "Compact: one line per result": "Compacta: una línea por resultado",
+    "Normal: two lines": "Normal: dos líneas",
+    "Roomy: two lines, more space": "Holgada: dos líneas, con más espacio",
+    "The numbers of Alt+1…9": "Los números de Alt+1…9", "The icons": "Los iconos",
+    "Every other row shaded": "Filas alternas sombreadas",
+    "The line of keys at the bottom": "La línea de teclas de abajo",
+    "The font of the window": "La fuente de la ventana",
+    "The font is for plain text; formatted text (Markdown, HTML) uses the font of the "
+    "window.": "La fuente es para el texto simple; el texto con formato (Markdown, HTML) "
+               "usa la de la ventana.",
+    "Round corners": "Esquinas redondeadas", "A thin border": "Un borde fino",
     "Klipper keeps the clipboard too": "Klipper también guarda el portapapeles",
     "To let py-abbr's history replace it (and open it with Meta+V), run: "
     "py-abbr app --replace-klipper":

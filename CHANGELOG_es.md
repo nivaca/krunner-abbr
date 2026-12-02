@@ -15,6 +15,15 @@ Las versiones publicadas están en
   deshace. `install.sh` pregunta si hacerlo (`--replace-klipper` y
   `--keep-klipper` responden antes); con el RPM, la ventana lo dice una
   vez, en una notificación, cuando Klipper también guarda el portapapeles.
+- **Una pestaña Apariencia** en la configuración, con la fuente y los
+  colores (antes en la pestaña Ventana) y opciones nuevas para la lista y la
+  ventana: la densidad (compacta, una línea por resultado; normal;
+  holgada), los números de Alt+1…9, los iconos, las filas alternas, la
+  línea de teclas, la altura y la fuente de la vista previa, la opacidad,
+  las esquinas redondeadas o rectas y el borde. Son `density`, `numbers`,
+  `icons`, `alternate_rows`, `key_hints`, `preview_lines`, `preview_font`,
+  `opacity`, `corners` y `border` en `[window]`. Las ideas vienen de CopyQ
+  y clipmenu (docs/TERCEROS_es.md).
 - **Corregido:** en Wayland, la ventana centrada (o en la parte de
   arriba) aparecía primero donde la ponía KWin, a la izquierda, y luego
   saltaba a su sitio. Ahora un guion de KWin la espera y la ubica en cuanto
