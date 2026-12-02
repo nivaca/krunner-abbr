@@ -23,7 +23,7 @@ from gi.repository import GLib
 
 from py_abbr_config import Config, Usage
 from py_abbr_clipboard import History, describe, mark_pasting
-from py_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_url,
+from py_abbr_desktop import (debug, get_clipboard, get_clipboard_history, notify, open_url,
                                   paste_clipboard, set_clipboard, set_clipboard_image)
 from py_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
                                   parse_filter_chain, preview)
@@ -640,7 +640,7 @@ class Engine:
 
         def with_window(apps: list[str]):
             keys = next((self.cfg.paste_keys[a] for a in apps if a in self.cfg.paste_keys), "ctrl+v")
-            print(f"paste: window {apps or 'unknown'} -> {keys}", file=sys.stderr, flush=True)
+            debug(f"paste: window {apps or 'unknown'} -> {keys}")
             rich = html_text is not None and keys == "ctrl+v"  # terminals get plain text
             if restore:
                 before.update(self.clipboard_now())

@@ -1149,7 +1149,9 @@ paste or the question it was doing). It can not go with `--hidden`.
   Plasma question, restart the runner (`pkill -f py_abbr`) to be asked again, or
   install `ydotool` and enable its service.
 - **In a terminal, the paste does nothing.** Probably the terminal is not in the list;
-  add it in `[paste_keys]` with `ctrl+shift+v`.
+  add it in `[paste_keys]` with `ctrl+shift+v`. To see what py-abbr does when it pastes
+  (which window it found, which keys it sent and how), start it with `PY_ABBR_DEBUG=1`,
+  e.g. `PY_ABBR_DEBUG=1 py-abbr app`: it writes a line for each step in the terminal.
 - **HTML tags appear when pasting.** It is the limit of formatted text on Wayland,
   explained above.
 - **`{selection}` gives the old text of KRunner.** When KRunner opens, it can select the

@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in eighteen stages.
+by hand.  Here I explain how it was made, in nineteen stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -545,10 +545,21 @@ same moment, with the same temporary name, and one of them failed;
 and `busctl` writes its JSON without spaces, where Python's has them,
 so the add-on now reads both.
 
+19. Loose ends
+--------------
+
+Version 4.4.1 closed two things left from before.  Some lines that
+described each paste, written while I looked for a bug, were still
+printed every time; now they appear only with `PY_ABBR_DEBUG=1`, which
+is how they will be useful the next time a terminal does not paste.
+And a filter like `|unbase64` can give a NUL byte, which D-Bus does not
+allow in a string: one such result made KRunner receive nothing at all.
+It is shown now as ␀, while Enter still copies the real text.
+
 Testing
 -------
 
-The program has 195 tests in `tests/`.  They check the filters, the
+The program has 197 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

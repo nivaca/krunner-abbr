@@ -240,7 +240,9 @@ class Live:
         """phrases() as one string for the add-on: fields split by \\x1f, entries by
         \\x1e (busctl gives it as JSON; Lua reads that easily)."""
         try:
-            return "\x1e".join(f"{c}\x1f{d}" for c, d in self.phrases(typed))
+            # (D-Bus no deja pasar un byte NUL: se muestra como ␀)
+            return "\x1e".join(f"{c}\x1f{d}" for c, d in self.phrases(typed)
+                                ).replace("\x00", "\u2400")
         except Exception as e:  # nunca deja a fcitx5 sin respuesta
             print(f"quick phrase: {e}", file=sys.stderr)
             return ""

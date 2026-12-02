@@ -4,6 +4,14 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.4.1 — not released yet
+
+- **Fixed:** a result with a NUL byte (`|unbase64` of binary data) broke
+  the whole answer to KRunner, and would have broken Quick Phrase's. Such
+  a byte is shown now as ␀; Enter still copies the text as it is.
+- The lines on each paste ("paste: …"), left from a search for a bug,
+  are written only with `PY_ABBR_DEBUG=1`.
+
 ## 4.4.0 — 2026-12-02
 
 - **Fuzzy search.** From 3 letters, the names that have the typed letters

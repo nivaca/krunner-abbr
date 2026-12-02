@@ -33,6 +33,15 @@ class Service(unittest.TestCase):
             message = dbus.lowlevel.SignalMessage("/x", "a.b", "c")
             message.append(results, signature="a(sssida{sv})")  # raises if a type is wrong
 
+    def test_a_nul_byte_still_serializes(self):
+        # "AGE=" is the base64 of "\x00a": D-Bus refuses that byte in a string
+        results = self.runner.Match("ex |unbase64 AGE=")
+        message = dbus.lowlevel.SignalMessage("/x", "a.b", "c")
+        message.append(results, signature="a(sssida{sv})")
+        self.assertIn("\u2400a", [str(r[1]) for r in results])
+        self.runner.Run(str(results[0][0]), "")
+        self.assertEqual(self.desk.copied[-1][0], "\x00a")  # the text as it is
+
     def test_config_and_run(self):
         self.assertEqual(str(self.runner.Config()["MatchRegex"]), "(?i)^ex")
         self.runner.Match("ex sig")

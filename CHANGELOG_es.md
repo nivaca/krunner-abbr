@@ -5,6 +5,15 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.4.1 — sin publicar todavía
+
+- **Corregido:** un resultado con un byte NUL (`|unbase64` de datos
+  binarios) rompía toda la respuesta a KRunner, y habría roto la de la
+  Frase rápida. Ese byte se muestra ahora como ␀; Intro sigue copiando el
+  texto tal cual.
+- Las líneas de cada pegado («paste: …»), que quedaban de la búsqueda de
+  un error, se escriben solo con `PY_ABBR_DEBUG=1`.
+
 ## 4.4.0 — 2026-12-02
 
 - **Búsqueda aproximada.** Desde 3 letras se encuentran también los

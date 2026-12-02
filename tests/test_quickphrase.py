@@ -145,6 +145,11 @@ class LiveEntries(unittest.TestCase):
         self.assertEqual(self.live.phrases(""), [])
         self.assertIn("\x1f", self.live.answer("isod"))
 
+    def test_no_nul_byte_to_fcitx5(self):
+        answer = self.live.answer("|unbase64:AGE=")  # "\x00a"
+        self.assertNotIn("\x00", answer)
+        self.assertIn("\u2400a", answer)
+
     def test_the_colon_gives_the_argument(self):
         key = next(a["key"] for a in self.engine.cfg.abbrs.values()
                    if "{arg}" in a["text"] and not qp.is_fixed(a) and not a.get("lazy"))

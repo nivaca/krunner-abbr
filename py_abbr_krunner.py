@@ -22,6 +22,15 @@ OBJPATH = "/runner"
 IFACE = "org.kde.krunner1"
 
 
+def no_nul(value):
+    """D-Bus refuses a string with a NUL byte (|unbase64 can give one): it is shown as
+    ␀; Enter still copies the text as it is."""
+    return value.replace("\x00", NUL_SIGN) if isinstance(value, str) else value
+
+
+NUL_SIGN = "\u2400"  # ␀
+
+
 def to_dbus(result: tuple) -> tuple:
     """An engine result with its properties typed for D-Bus (a{sv})."""
     match_id, title, icon, category, relevance, props = result
@@ -30,10 +39,10 @@ def to_dbus(result: tuple) -> tuple:
         if isinstance(value, bool):
             typed[name] = dbus.Boolean(value)
         elif isinstance(value, list):  # las listas vacías también necesitan su tipo
-            typed[name] = dbus.Array(value, signature="s")
+            typed[name] = dbus.Array([no_nul(v) for v in value], signature="s")
         else:
-            typed[name] = value
-    return match_id, title, icon, category, relevance, typed
+            typed[name] = no_nul(value)
+    return no_nul(match_id), no_nul(title), icon, category, relevance, typed
 
 
 class Runner(dbus.service.Object):
