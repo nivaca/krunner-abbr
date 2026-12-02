@@ -518,6 +518,9 @@ If you write with fcitx5 (the input method), py-abbr can give your abbreviations
 Konsole and other terminals), you press the Quick Phrase key, write the name, and choose
 it: fcitx5 writes the text itself, without the clipboard and without pasting.
 
+Without fcitx5, the nearest thing is the window: its global shortcut, the name, and
+Ctrl+Enter, which pastes the abbreviation where you were writing.
+
 Turn it on in the settings dialog (tab General, **fcitx5**), or in the file:
 
 ```toml
