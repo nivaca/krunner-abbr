@@ -126,6 +126,7 @@ ES = {
     "Copied: {}": "Copiado: {}",
     "No abbreviation matches.": "Ninguna abreviatura coincide.",
     "No abbreviation matches": "Ninguna abreviatura coincide",
+    "in the text": "en el texto",
     "A soft shadow around the window, and a fade when it opens and closes.":
         "Una sombra suave alrededor de la ventana, y un fundido al abrirse y al cerrarse.",
     "A shadow": "Una sombra", "Animation:": "Animación:",

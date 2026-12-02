@@ -204,7 +204,10 @@ Open KRunner (Alt+Space or Alt+F2) and write:
 - `ex is`: after 2 letters (you can change this number), also the abbreviations that
   start with them are suggested, below the exact one.
 - `ex fecha`: from 3 letters, words in the descriptions and in the keywords of the
-  abbreviations are found too, a bit lower in the list.
+  abbreviations are found too, a bit lower in the list, and last the words of their
+  text: `ex regards` finds the abbreviation that writes "Best regards".
+- `ex date iso`: with several words, the abbreviations that have all of them, in any
+  order, in the name, the description, the keywords or the text.
 - `ex upper hello world`: the text after the abbreviation is its *argument*. Many
   abbreviations use it, and when you don't write anything they take the clipboard.
 
@@ -610,7 +613,7 @@ disabled_groups = []
 | Setting | Default | Meaning |
 |---|---|---|
 | `prefix` | `"ex"` | The keyword before the abbreviations. A word needs a space after it, a symbol does not. `""` means no keyword. |
-| `min_prefix_chars` | `2` | After how many letters the abbreviations that *start* with what you wrote are suggested. `0` means only exact names. Search in descriptions and keywords starts at 3 letters (or this number, if it is bigger). |
+| `min_prefix_chars` | `2` | After how many letters the abbreviations that *start* with what you wrote are suggested. `0` means only exact names. Search in descriptions, keywords and texts starts at 3 letters (or this number, if it is bigger). |
 | `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
@@ -1053,6 +1056,13 @@ formatted text.
   letters) the ones that start like that.
 - **Descriptions and keywords.** From 3 letters, the words of the descriptions and the
   `keywords` are searched too, without caring about accents. They come after the names.
+- **The text.** Then the words of the text of each abbreviation (without its `{…}`):
+  the row says "in the text". A word is found at the start of a word only: `day` does not
+  find "today".
+- **Several words.** `date iso` finds the abbreviations that have both words, in any
+  order, in the name, the description, the keywords or the text. When the first word is
+  an abbreviation that takes an argument, it is still found first, with the rest as its
+  argument.
 - **Use.** With `rank_by_use = true`, in each of these levels the abbreviations that you
   use more and more recently come first. A use of one month ago counts half as a use of
   today. The counts are in `~/.local/state/py-abbr/usage.json`.

@@ -6,6 +6,11 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
 ## 4.6.1 — not released yet
 
+- **A wider search.** The words of the text of an abbreviation are
+  searched too, after its name, description and keywords (`regards`
+  finds the one that writes "Best regards"), and a search of several
+  words finds the abbreviations that have all of them, in any order. In
+  KRunner too.
 - **A softer window.** It fades in when it opens and out when it closes
   (Esc, the shortcut, a click elsewhere), in about 0.15 s, following
   the speed of Plasma's animations; closing to paste is still at once.

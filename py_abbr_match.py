@@ -328,16 +328,34 @@ def _find_matches(cfg: Config, query: str, clipboard: str | None,
                           if id(abbr) not in listed
                           and (gap := fuzzy_match(key, abbr)) is not None)
             matches += [(abbr, "", LOWEST) for _, _, abbr in near]
-        # then words in descriptions and keywords: "ex fecha" finds isod; 3+ letters
-        want = deaccent(key)
-        if len(want) >= max(3, cfg.min_prefix_chars):
-            word = re.compile(rf"\b{re.escape(want)}", re.I)
+    # then words in descriptions and keywords ("ex fecha" finds isod), and last in the
+    # text itself ("ex regards" finds sig); with several words, all of them, in any order
+    words = [deaccent(w) for w in query.split()]
+    if cfg.min_prefix_chars and sum(len(w) for w in words) >= max(3, cfg.min_prefix_chars):
+        listed = {id(a) for a, _, _ in matches}
+        for where in (about_text, plain_text):
             for k, abbr in sorted(cfg.abbrs.items()):
-                about = f"{abbr.get('description', '')} {' '.join(as_list(abbr.get('keywords')))}"
-                listed = any(a is abbr for a, _, _ in matches)
-                if not listed and word.search(deaccent(about)):
+                if id(abbr) not in listed and has_words(where(abbr), words):
                     matches.append((abbr, "", LOWEST))
+                    listed.add(id(abbr))
     return matches
+
+
+def about_text(abbr: dict) -> str:
+    """The names, the description and the keywords: what an abbreviation is about."""
+    return " ".join([*names_of(abbr), abbr.get("description", ""),
+                     *as_list(abbr.get("keywords"))])
+
+
+def plain_text(abbr: dict) -> str:
+    """The text of an abbreviation without its {…} (what it writes, more or less)."""
+    return re.sub(r"\{[^{}]*\}", " ", abbr.get("text", ""))
+
+
+def has_words(text: str, words: list[str]) -> bool:
+    """Whether each word starts a word of text (no case, no accents)."""
+    text = deaccent(text)
+    return all(re.search(rf"(?<!\w){re.escape(w)}", text, re.I) for w in words)
 
 
 def typed_key(cfg: Config, query: str) -> str:
@@ -363,6 +381,9 @@ def match_reason(cfg: Config, abbr: dict, query: str) -> str:
     for keyword in as_list(abbr.get("keywords")):
         if word.search(deaccent(keyword)):
             return tr("keyword “{}”").format(keyword)
+    if not has_words(abbr.get("description", ""), [deaccent(key)]) and \
+            has_words(plain_text(abbr), [deaccent(key)]):
+        return tr("in the text")
     return tr("found in the description")
 
 

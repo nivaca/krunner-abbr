@@ -7,6 +7,11 @@ Las versiones publicadas están en
 
 ## 4.6.1 — sin publicar todavía
 
+- **Una búsqueda más amplia.** También se buscan las palabras del texto
+  de cada abreviatura, después del nombre, la descripción y las palabras
+  clave (`regards` encuentra la que escribe «Best regards»), y una
+  búsqueda de varias palabras encuentra las abreviaturas que las tienen
+  todas, en cualquier orden. También en KRunner.
 - **Una ventana más suave.** Aparece con un fundido al abrirse y
   desaparece igual al cerrarse (Esc, el atajo, un clic en otra parte), en
   unos 0,15 s, a la velocidad de las animaciones de Plasma; al cerrarse

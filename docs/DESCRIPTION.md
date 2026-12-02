@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-three stages.
+by hand.  Here I explain how it was made, in twenty-four stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -698,10 +698,28 @@ Both the shadow and the fade can be turned off in the tab Look.
 At the same time the window began to show the last ten abbreviations
 used when it opens, not five, so that the list fills the window.
 
+24. Searching the text
+---------------------
+
+The search looked at the names, and from three letters at the
+descriptions and the keywords, but only for one word: what came after
+a space was the argument of the abbreviation.  I wanted to find an
+abbreviation also by what it writes, and by more than one word.  Now
+the text is searched last, without its `{…}`, and a search of several
+words finds the abbreviations that have all of them, in any order,
+somewhere in the name, the description, the keywords or the text.  A
+word must be the start of a word, as before: inside words the list
+filled with chance matches.  The order stays the same, names first,
+then what the abbreviation is about, then what it writes, and the row
+says "in the text" when that is the reason.  An abbreviation that takes
+an argument is still found first with the rest as its argument.  It
+cost nothing to speak of: a key still takes between 2 and 8 ms with a
+hundred abbreviations.
+
 Testing
 -------
 
-The program has 226 tests in `tests/`.  They check the filters, the
+The program has 227 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

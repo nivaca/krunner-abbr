@@ -25,6 +25,26 @@ class Matching(unittest.TestCase):
         self.assertEqual(self.found("ex gh nivaca"), [("gh", "nivaca", HIGHEST)])
         self.assertIn(("mdsig", "", LOWEST), self.found("ex sig"))  # in its description
 
+    def test_words_in_the_text_and_several_words(self):
+        from py_abbr_match import has_words, match_reason, plain_text
+
+        keys = [k for k, _, _ in self.found("ex regards")]  # only in the text of signoff
+        self.assertIn("signoff", keys)
+        self.assertEqual(match_reason(self.cfg, self.cfg.abbrs["signoff"], "ex regards"),
+                         "in the text")
+        # several words: all of them, in any order, in the name, description or text
+        self.assertEqual(self.found("ex date iso")[:2], [("isod", "", LOWEST),
+                                                          ("isodt", "", LOWEST)])
+        self.assertEqual(self.found("ex iso date")[:2], self.found("ex date iso")[:2])
+        self.assertEqual(self.found("ex date zzqq"), [])
+        # the description comes before the text
+        keys = [k for k, _, _ in self.found("ex signature")]
+        self.assertLess(keys.index("mdsig"), len(keys))
+        self.assertTrue(has_words("Día de hoy", ["dia", "hoy"]))  # no accents, no case
+        self.assertFalse(has_words("today", ["day"]))  # the start of a word only
+        self.assertEqual(plain_text({"text": "Hi {clipboard}!"}).split(), ["Hi", "!"])
+        self.assertEqual(self.found("ex gh nivaca")[0], ("gh", "nivaca", HIGHEST))
+
     def test_keyword(self):
         self.assertEqual(self.found("sig"), [])  # without the keyword, nothing
         self.assertEqual(strip_trigger("ex sig", "ex"), "sig")
