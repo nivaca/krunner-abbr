@@ -56,6 +56,7 @@ WINDOW_DEFAULTS = {
     "key_pin": "Ctrl+P",       # pin or unpin an entry of the clipboard history
     "key_delete": "Shift+Del",  # delete an entry of the clipboard history
     "recent": False,           # show the last ones used when the window opens
+    "recent_count": 5,         # how many of them
     # cómo se ve la lista (ideas de CopyQ, GPaste y clipmenu)
     "density": "normal",       # compact: one line per result; normal: two; roomy: two, spaced
     "numbers": True,           # the numbers of Alt+1…9
@@ -72,7 +73,7 @@ WINDOW_DEFAULTS = {
 WINDOW_KEYS = ("key_copy", "key_paste", "key_plain", "key_keep", "key_template", "key_edit",
                "key_new", "key_settings", "key_pin", "key_delete")
 HISTORY_KEYS = ("key_pin", "key_delete")  # only for the entries of the clipboard history
-RECENT = 5  # how many of the last used the window shows
+RECENT_RANGE = (1, 30)  # how many of the last used the window can show
 PASTE_DELAY_RANGE = (0.1, 5.0)
 COLOR_SCHEMES = THEMES  # los temas de color, de py_abbr_themes
 WIDTH_RANGE = (400, 1600)
@@ -109,6 +110,7 @@ def window_settings(table: dict, old: dict | None = None) -> dict:
     out["color_scheme"] = normalize_theme(out["color_scheme"])
     out["width"] = min(max(out["width"], WIDTH_RANGE[0]), WIDTH_RANGE[1])
     out["rows"] = min(max(out["rows"], ROWS_RANGE[0]), ROWS_RANGE[1])
+    out["recent_count"] = min(max(out["recent_count"], RECENT_RANGE[0]), RECENT_RANGE[1])
     out["font_size"] = 0.0 if out["font_size"] < 4 else min(out["font_size"], 72.0)
     # las opciones de la apariencia: fuera de su lista o de su rango, la de siempre
     for key, allowed in (("density", DENSITIES), ("preview_font", PREVIEW_FONTS),
@@ -200,6 +202,8 @@ def as_list(value) -> list[str]:
 
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "py-abbr"
 USAGE_FILE = STATE_DIR / "usage.json"
+ADDED_FILE = STATE_DIR / "added.json"  # when each abbreviation appeared
+DIALOG_FILE = STATE_DIR / "dialog.json"  # what the settings dialog remembers (the order)
 USAGE_HALF_LIFE = 30  # days for a use to count half as much
 RESULT_MAX = 300  # characters of the last result kept for lazy abbreviations
 
@@ -242,6 +246,44 @@ class Usage:
             return 0.0
         age = max(0.0, time.time() - entry["last"]) / 86400
         return entry["count"] * 0.5 ** (age / USAGE_HALF_LIFE)
+
+
+class Added:
+    """When each abbreviation appeared (for sorting the list of the settings dialog).
+
+    The first time, the abbreviations that are there already get 0 (unknown): only the
+    ones that come after have a date.
+    """
+
+    def __init__(self, path: Path | None = None):
+        self.path = path or ADDED_FILE
+
+    def load(self) -> dict[str, float] | None:
+        try:
+            return {str(k): float(v) for k, v in json.loads(self.path.read_text()).items()}
+        except (OSError, ValueError, AttributeError):
+            return None
+
+    def note(self, keys) -> None:
+        """Give today's date to the keys not seen before."""
+        known = self.load()
+        first = known is None
+        known = known or {}
+        now = time.time()
+        new = {k.lower(): (0.0 if first else now) for k in keys if k.lower() not in known}
+        if not new and not first:
+            return
+        known.update(new)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(f".{os.getpid()}.tmp")  # dos procesos a la vez
+            tmp.write_text(json.dumps(known, indent=1))
+            os.replace(tmp, self.path)
+        except OSError as e:
+            print(f"cannot save the dates: {e}", file=sys.stderr)
+
+    def when(self, key: str) -> float:
+        return (self.load() or {}).get(key.lower(), 0.0)
 
 
 BARE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")

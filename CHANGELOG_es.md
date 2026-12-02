@@ -7,6 +7,15 @@ Las versiones publicadas están en
 
 ## 4.5.0 — sin publicar todavía
 
+- **El orden de la lista** del diálogo de configuración: por grupo, como
+  en el archivo, por nombre, las más nuevas primero, las más usadas o las
+  usadas por última vez, en un menú junto al filtro. Solo cambia la
+  lista; el archivo guarda su orden. Para «las más nuevas», py-abbr anota
+  ahora cuándo apareció cada abreviatura; las que ya estaban no tienen
+  fecha y van al final.
+- **Cuántas recientes** muestra la ventana al abrirse (`recent_count` en
+  `[window]`, 5 de entrada, de 1 a 30).
+
 - **Proponer para los ejemplos…** En el diálogo de configuración, el clic
   derecho en una abreviatura la propone para los ejemplos que trae
   py-abbr: se muestra como TOML, para corregirla, con un aviso si algo

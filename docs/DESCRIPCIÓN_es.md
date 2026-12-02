@@ -36,7 +36,7 @@ Nada sale del equipo sin que el usuario lo mande: para proponer una abreviatura 
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 15 300 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 15 500 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -72,7 +72,7 @@ Antes de optimizar se midió. La lista completa tardaba 14 ms, casi todos en lee
 
 ## Validación
 
-Hay 201 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 202 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 

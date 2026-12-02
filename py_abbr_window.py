@@ -17,7 +17,7 @@ from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, autostart_broken, call_running,
                          set_autostart)
 from py_abbr_clipboard import Watcher, describe
-from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, RECENT, WINDOW_DEFAULTS,
+from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, WINDOW_DEFAULTS,
                             WINDOW_KEYS, Config, Usage, ensure_config)
 from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
 from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
@@ -735,10 +735,10 @@ class Launcher(QWidget):
         self.hint.setText(self.history_hint if self.in_history() else self.keys_hint)
 
     def recent_results(self) -> list[Result]:
-        """The abbreviations used last (RECENT of them), the most recent first."""
+        """The abbreviations used last (recent_count of them), the most recent first."""
         usage = self.engine.usage.load()
         keys = [k for k, _ in sorted(usage.items(), key=lambda kv: -kv[1].get("last", 0))
-                if k in self.engine.cfg.abbrs][:RECENT]
+                if k in self.engine.cfg.abbrs][:self.engine.cfg.window["recent_count"]]
         if not keys:
             return []
         # la lista entera las expande todas; de ahí se toman las recientes, en su orden
@@ -1182,6 +1182,16 @@ def sync_watcher(window: Launcher) -> None:
         pass
 
 
+def note_added(window: Launcher) -> None:
+    """The date of the abbreviations that appeared (also by hand), for the dialog's order."""
+    from py_abbr_config import Added
+
+    cfg = window.engine.cfg
+    cfg.reload_if_changed()
+    if not cfg.error:
+        Added().note(a["key"] for a in (cfg.abbrs | cfg.disabled).values())
+
+
 def sync_quick_phrase(window: Launcher) -> None:
     """py-abbr in fcitx5's Quick Phrase, as quick_phrase says; once, what is missing for
     the abbreviations that change (fcitx5-lua, or a restart of fcitx5)."""
@@ -1215,6 +1225,7 @@ def watch_config(window: Launcher) -> QFileSystemWatcher:
         sync_tray(window)
         sync_watcher(window)
         sync_quick_phrase(window)
+        note_added(window)
 
     watcher.addPath(path)
     watcher.addPath(os.path.dirname(path))  # para ver el archivo nuevo
@@ -1393,6 +1404,7 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
     sync_tray(window)  # the tray icon, if the settings want it
     sync_watcher(window)  # the clipboard history, if the settings want it
     sync_quick_phrase(window)  # fcitx5's Quick Phrase, if the settings want it
+    note_added(window)  # the first time, the abbreviations there now: date unknown
     window.watcher = watch_config(window)
     # al salir, los wl-paste que miran el portapapeles se van también
     app.aboutToQuit.connect(lambda: window.clip_watcher and window.clip_watcher.stop())

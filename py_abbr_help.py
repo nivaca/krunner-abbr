@@ -702,6 +702,7 @@ converting the new double quotes again.</p>
         ("key_copy … key_settings", c(", ".join(w[k] for k in WINDOW_KEYS)), "The keys of "
          "the window: copy, copy and paste, paste as plain text, template, edit, settings."),
         ("recent", c(yes(w["recent"])), "Show the last ones used when the window opens."),
+        ("recent_count", c(str(w["recent_count"])), "How many of them (1 to 30)."),
         ("density", c(f'"{w["density"]}"'), '"compact": one line per result; "normal": two; '
          '"roomy": two, with more space.'),
         ("numbers, icons", c(f'{yes(w["numbers"])}, {yes(w["icons"])}'), "The numbers of "

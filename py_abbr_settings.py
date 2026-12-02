@@ -7,6 +7,7 @@ Writes ~/.config/py-abbr/abbreviations.toml, which the runner reloads on the
 next keystroke in KRunner.
 """
 
+import json
 import locale
 import os
 import re
@@ -30,10 +31,10 @@ from py_abbr_qt.QtWidgets import (
 from py_abbr_config import (
     CLIPBOARD_DEFAULTS, COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG,
     DENSITIES, MAX_AGE_DAYS, MAX_ITEMS_RANGE, OPACITY_RANGE, PASTE_DELAY_RANGE, PREVIEW_FONTS,
-    PREVIEW_LINES_RANGE, ROWS_RANGE, STATE_DIR, clipboard_settings,
+    PREVIEW_LINES_RANGE, RECENT_RANGE, ROWS_RANGE, STATE_DIR, Added, DIALOG_FILE, Usage, clipboard_settings,
     WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
-from py_abbr_filters import FILTERS, markdown_to_html, one_line
+from py_abbr_filters import FILTERS, deaccent, markdown_to_html, one_line
 from py_abbr_match import LAZY_TIMEOUT
 from py_abbr_template import ABBR_TEXTS, ask_prompts, CMD_TIMEOUT, expand, needs_input
 from py_abbr_app import autostart_enabled, set_autostart
@@ -244,6 +245,44 @@ def entry_toml(e: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- dialog
+
+
+# the orders of the list of abbreviations (the menu beside the filter)
+SORTS = (("group", "By group"), ("file", "As in the file"), ("name", "By name"),
+         ("added", "Newest first"), ("used", "Most used"), ("last", "Last used"))
+
+
+def entry_order(entries: list[dict], sort: str):
+    """A key for sorting the indexes of entries: by name, date added, use or file."""
+    if sort == "name":
+        return lambda i: (deaccent(entries[i]["key"]).lower(), i)
+    if sort == "added":
+        dates = Added().load() or {}
+        now = time.time()
+        # sin fecha conocida (0): las de antes; sin registrar aún: nuevas, de ahora
+        return lambda i: (-dates.get(entries[i]["key"].lower(), now), i)
+    if sort in ("used", "last"):
+        data = Usage().load()
+        field = "count" if sort == "used" else "last"
+        return lambda i: (-data.get(entries[i]["key"].lower(), {}).get(field, 0), i)
+    return lambda i: i  # in the file, and within each group
+
+
+def load_dialog_state() -> dict:
+    try:
+        return dict(json.loads(DIALOG_FILE.read_text()))
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def save_dialog_state(**values) -> None:
+    state = load_dialog_state()
+    state.update(values)
+    try:
+        DIALOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DIALOG_FILE.write_text(json.dumps(state, indent=1))
+    except OSError as e:
+        print(f"cannot save the dialog state: {e}", file=sys.stderr)
 
 
 BACKUPS_DIR = STATE_DIR / "backups"
@@ -848,7 +887,14 @@ class SettingsDialog(QDialog):
         self.blur_check = QCheckBox("Close it when another window gets the focus")
         form.addRow("Focus:", self.blur_check)
         self.recent_check = QCheckBox("Show the last abbreviations used when it opens")
-        form.addRow("Recent:", self.recent_check)
+        self.recent_spin = QSpinBox(minimum=RECENT_RANGE[0], maximum=RECENT_RANGE[1])
+        self.recent_check.toggled.connect(self.recent_spin.setEnabled)
+        recent_row = QHBoxLayout()
+        recent_row.addWidget(self.recent_check)
+        recent_row.addWidget(QLabel("How many:"))
+        recent_row.addWidget(self.recent_spin)
+        recent_row.addStretch(1)
+        form.addRow("Recent:", recent_row)
 
         self.tray_check = QCheckBox("Show its icon in the system tray")
         form.addRow("Tray:", self.tray_check)
@@ -864,7 +910,7 @@ class SettingsDialog(QDialog):
                       self.tray_check, self.autostart_check, self.center_check,
                       self.recent_check):
             check.toggled.connect(self._general_changed)
-        for spin in (self.width_spin, self.rows_spin,
+        for spin in (self.width_spin, self.rows_spin, self.recent_spin,
                      self.paste_delay_spin):
             spin.valueChanged.connect(self._general_changed)
         return w
@@ -884,6 +930,8 @@ class SettingsDialog(QDialog):
         self.autostart_check.setChecked(autostart_enabled())
         self.center_check.setChecked(window["center"])
         self.recent_check.setChecked(window["recent"])
+        self.recent_spin.setValue(window["recent_count"])
+        self.recent_spin.setEnabled(window["recent"])
         self.paste_delay_spin.setValue(window["paste_delay"])
         self.density_combo.setCurrentIndex(DENSITIES.index(window["density"]))
         self.numbers_check.setChecked(window["numbers"])
@@ -912,6 +960,7 @@ class SettingsDialog(QDialog):
             "tray_icon": self.tray_check.isChecked(),
             "center": self.center_check.isChecked(),
             "recent": self.recent_check.isChecked(),
+            "recent_count": self.recent_spin.value(),
             "paste_delay": round(self.paste_delay_spin.value(), 1),
             "density": self.density_combo.currentData(),
             "numbers": self.numbers_check.isChecked(),
@@ -964,7 +1013,18 @@ class SettingsDialog(QDialog):
         left = QWidget()
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
-        lv.addWidget(self.filter_edit)
+        # el orden de la lista: solo la vista, el archivo guarda el suyo
+        self.sort_combo = QComboBox()
+        for name, label in SORTS:
+            self.sort_combo.addItem(label, name)
+        self.sort_combo.setToolTip("The order of the list (the file keeps its own)")
+        index = self.sort_combo.findData(load_dialog_state().get("sort", "group"))
+        self.sort_combo.setCurrentIndex(max(0, index))
+        self.sort_combo.currentIndexChanged.connect(self.sort_changed)
+        top = QHBoxLayout()
+        top.addWidget(self.filter_edit, 1)
+        top.addWidget(self.sort_combo)
+        lv.addLayout(top)
         lv.addWidget(self.list)
         lv.addLayout(btns)
 
@@ -1174,6 +1234,7 @@ class SettingsDialog(QDialog):
         tmp.write_text(text)
         os.replace(tmp, self.path)
         self._save_shortcuts()  # not in the file either: Plasma keeps them
+        Added().note(e["key"] for e in self.entries if e["key"].strip())
         self._sync_quick_phrase()
         try:  # not in the file: a .desktop in the autostart folder
             if self.autostart_check.isChecked() != autostart_enabled():
@@ -1248,15 +1309,21 @@ class SettingsDialog(QDialog):
 
     # ---- abbreviation list
 
+    def sort_changed(self) -> None:
+        save_dialog_state(sort=self.sort_combo.currentData())
+        self.rebuild_list(self.current())
+
     def rebuild_list(self, select: dict | None):
         """Fill the list from self.entries and show select (else the first one shown).
 
-        When some abbreviations have a group, they are listed by group under headers,
-        with the ones without a group last; otherwise in the order of the file.
+        By group (the default), when some abbreviations have one, they are listed under
+        headers, with the ones without a group last; within a group, and in the other
+        orders that are not by group, as the menu beside the filter says.
         """
         groups = [e.get("group", "").strip() for e in self.entries]
-        order = list(range(len(self.entries)))
-        grouped = any(groups)
+        sort = self.sort_combo.currentData() if hasattr(self, "sort_combo") else "group"
+        order = sorted(range(len(self.entries)), key=entry_order(self.entries, sort))
+        grouped = sort == "group" and any(groups)
         if grouped:
             order.sort(key=lambda i: (not groups[i], groups[i].lower()))
         counts = Counter(groups)

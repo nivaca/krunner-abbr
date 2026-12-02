@@ -638,6 +638,7 @@ key_new = "Ctrl+N"
 key_pin = "Ctrl+P"
 key_delete = "Shift+Del"
 recent = false
+recent_count = 5
 density = "normal"
 numbers = true
 icons = true
@@ -663,7 +664,8 @@ border = true
 | `tray_icon` | `true` | The icon in the system tray. |
 | `center` | `false` | `true`: the window opens in the middle of the screen; `false`: centred in its upper part. |
 | `paste_delay` | `0.5` | Seconds between closing the window and pasting, from 0.1 to 5. |
-| `recent` | `false` | `true`: when the window opens, it shows the last five abbreviations used. |
+| `recent` | `false` | `true`: when the window opens, it shows the last abbreviations used. |
+| `recent_count` | `5` | How many of them (1 to 30). |
 | `density` | `"normal"` | `"compact"`: one line per result, the details in grey beside the title; `"normal"`: two lines; `"roomy"`: two lines with more space. |
 | `numbers` | `true` | The numbers of Alt+1…9, at the left. |
 | `icons` | `true` | The icon of each result. |
@@ -1025,7 +1027,9 @@ are also a good documentation of the syntax. Some of them:
 
 - **General:** the language (English or Spanish), suggestions, command timeout,
   notifications, ranking by use, fuzzy search, disabled groups.
-- **Abbreviations:** the list on the left (with a filter), and on the right all the
+- **Abbreviations:** the list on the left (with a filter, and a menu for its order: by
+  group, as in the file, by name, newest first, most used, last used; it changes only
+  the list, the file keeps its order), and on the right all the
   fields of the selected one, a menu "Insert Placeholder" with all the placeholders and
   filters, a field for testing the argument, and a preview that is updated while you
   write. For the abbreviations that ask something or that are `lazy`, the button
@@ -1148,6 +1152,8 @@ paste or the question it was doing). It can not go with `--hidden`.
 | `~/.local/state/py-abbr/clipboard.sqlite3` | The clipboard history (and its pictures in `clipboard-images/`). |
 | `~/.local/state/py-abbr/usage.json` | How many times and when you used each abbreviation. |
 | `~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb` | Your fixed abbreviations for fcitx5's Quick Phrase, only with `quick_phrase = true`. |
+| `~/.local/state/py-abbr/added.json` | When each abbreviation appeared, for the order "Newest first" of the settings dialog. The ones that were there before 4.5.0 have no date and come last. |
+| `~/.local/state/py-abbr/dialog.json` | The order chosen for the list of the settings dialog. |
 | `~/.local/state/py-abbr/backups/` | The dated copies of your file, the last 20 (settings dialog, Restore a Backup…). |
 | `~/.cache/py-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |

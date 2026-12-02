@@ -80,6 +80,44 @@ class Settings(unittest.TestCase):
         self.assertEqual(again.clip_age_spin.value(), 30)
         self.assertFalse(again.restore_check.isChecked())
 
+    def test_sort_orders(self):
+        import json
+        from py_abbr_config import ADDED_FILE, DIALOG_FILE, USAGE_FILE, Added
+
+        entries = [{"key": k, "text": "x"} for k in ("beta", "Álpha", "gamma")]
+        Added().note([])  # the first time: nothing known
+        ADDED_FILE.unlink()
+        Added().note(["beta", "Álpha"])  # there before: date unknown (0)
+        self.assertEqual(Added().when("beta"), 0.0)
+        Added().note(["beta", "Álpha", "gamma"])  # gamma comes later: today
+        self.assertGreater(Added().when("gamma"), 0)
+        USAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        USAGE_FILE.write_text(json.dumps({"beta": {"count": 9, "last": 1.0},
+                                          "gamma": {"count": 1, "last": 5.0}}))
+        try:
+            def order(sort):
+                return [entries[i]["key"] for i in sorted(
+                    range(3), key=settings.entry_order(entries, sort))]
+            self.assertEqual(order("file"), ["beta", "Álpha", "gamma"])
+            self.assertEqual(order("name"), ["Álpha", "beta", "gamma"])
+            self.assertEqual(order("added"), ["gamma", "beta", "Álpha"])
+            self.assertEqual(order("used"), ["beta", "gamma", "Álpha"])
+            self.assertEqual(order("last"), ["gamma", "beta", "Álpha"])
+            # the dialog remembers the order chosen, and has no headers but by group
+            dialog = settings.SettingsDialog()
+            dialog.sort_combo.setCurrentIndex(dialog.sort_combo.findData("name"))
+            self.assertEqual(json.loads(DIALOG_FILE.read_text())["sort"], "name")
+            keys = [e["key"].lower() for _, e in dialog.entry_items()]
+            self.assertEqual(keys, sorted(keys, key=settings.deaccent))
+            self.assertTrue(all(item.data(settings.ENTRY_ROLE) is not None
+                                for item in (dialog.list.item(r)
+                                             for r in range(dialog.list.count()))))
+            self.assertEqual(settings.SettingsDialog().sort_combo.currentData(), "name")
+        finally:
+            USAGE_FILE.unlink(missing_ok=True)
+            DIALOG_FILE.unlink(missing_ok=True)
+            ADDED_FILE.unlink(missing_ok=True)
+
     def test_backups(self):
         import shutil
         import tempfile

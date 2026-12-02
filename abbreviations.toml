@@ -135,6 +135,7 @@ key_keep = "Ctrl+C"        # copy and keep the window open (with text chosen in 
                            # it copies that text, as always)
 key_new = "Ctrl+N"         # a new abbreviation, named as the word typed, with the clipboard
 recent = false         # true: when the window opens, it shows the last ones used
+recent_count = 5       # how many of them (1 to 30)
 # the look (tab Look of the settings)
 density = "normal"     # "compact" (one line per result), "normal" or "roomy"
 numbers = true         # the numbers of Alt+1…9

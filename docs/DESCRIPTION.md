@@ -567,10 +567,18 @@ issue in the browser with the text already filled in; the person
 submits it there, or not.  For that I took out of the function that
 writes the whole file the part that writes one abbreviation.
 
+The list of the settings dialog got a menu for its order: by group, as
+in the file, by name, by use, and newest first.  The last one needed a
+date that nobody kept, so py-abbr writes now when each abbreviation
+appears, in the dialog or in the file edited by hand; the ones there
+before have no date, and I did not invent one.  And the number of
+recent abbreviations that the window shows when it opens, which was
+fixed at five, became a setting.
+
 Testing
 -------
 
-The program has 201 tests in `tests/`.  They check the filters, the
+The program has 202 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -590,4 +598,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 75 files, around 20,000 lines, 15,300 of them in Python.
+program now has 75 files, around 20,200 lines, 15,500 of them in Python.

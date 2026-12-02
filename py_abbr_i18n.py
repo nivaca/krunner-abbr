@@ -235,6 +235,12 @@ ES = {
     "copied {} h ago": "copiado hace {} h", "copied yesterday": "copiado ayer",
     "copied {} days ago": "copiado hace {} días", "{} in {}": "{} en {}",
     "Recent Copies": "Copias recientes", "Characters": "Caracteres",
+    "How many:": "Cuántas:",
+    "By group": "Por grupo", "As in the file": "Como en el archivo", "By name": "Por nombre",
+    "Newest first": "Las más nuevas primero", "Most used": "Las más usadas",
+    "Last used": "Usadas por última vez",
+    "The order of the list (the file keeps its own)":
+        "El orden de la lista (el archivo guarda el suyo)",
     "Suggest for the Examples…": "Proponer para los ejemplos…",
     "Suggest for the Examples": "Proponer para los ejemplos",
     "This abbreviation can go to the examples that py-abbr brings, for everyone. Your "

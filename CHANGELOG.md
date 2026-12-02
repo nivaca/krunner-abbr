@@ -6,6 +6,14 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
 ## 4.5.0 — not released yet
 
+- **The order of the list** in the settings dialog: by group, as in the
+  file, by name, newest first, most used or last used, in a menu beside
+  the filter. It changes only the list; the file keeps its order. For
+  "newest first", py-abbr writes now when each abbreviation appeared;
+  the ones that were there before have no date and come last.
+- **How many recent ones** the window shows when it opens
+  (`recent_count` in `[window]`, 5 by default, from 1 to 30).
+
 - **Suggest for the Examples…** In the settings dialog, the right click on
   an abbreviation proposes it for the examples that py-abbr brings: it is
   shown as TOML, to be corrected, with a warning if something looks

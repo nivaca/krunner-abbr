@@ -419,6 +419,9 @@ class Window(unittest.TestCase):
             self.assertFalse(self.window.collapsed)
             self.assertEqual([r.id.split("\x1f")[0] for r in self.window.results][:2],
                              ["sig", "upper"])
+            self.with_window(recent=True, recent_count=1)  # only the last one
+            self.window.popup()
+            self.assertEqual([r.id.split("\x1f")[0] for r in self.window.results], ["sig"])
         finally:
             support.CONFIG.write_text(original)
             W.sync_tray(self.window)
