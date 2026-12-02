@@ -92,6 +92,7 @@
 # section of "ex list". action = "open" makes Enter open the expansion (a link, file or
 # folder) instead of copying it. when = "regex" lists it first under the bare keyword
 # while the clipboard matches. propagate_case = true: Sig → Capitalized, SIG → UPPERCASE.
+# apps = ["kate", "org.kde.kile"] offers it only in those programs (in Plasma).
 #
 # [paste_keys] maps applications (window class or desktop file name) to the keys that
 # paste in them; terminals already use ctrl+shift+v. Keys: ctrl+v ctrl+shift+v shift+insert
@@ -104,6 +105,7 @@ min_prefix_chars = 2   # also suggest abbreviations starting with what you typed
 cmd_timeout = 2.0      # seconds allowed for {cmd:...} placeholders
 notify = true          # notification after every copy (run-on-Enter results and errors always notify)
 rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/py-abbr)
+restore_clipboard = true # after pasting, what was on the clipboard is put back
 fuzzy = true           # also names with the typed letters in order: "mcrns" finds macrons
 language = "auto"      # of the interface: "auto" (as the system), "en" or "es"
 disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]
@@ -151,6 +153,8 @@ images = true          # keep pictures too
 keep_contents = true   # put the last entry back when the clipboard empties
 primary = false        # keep also what is only selected
 exclude = []           # programs whose copies are not kept, e.g. ["org.keepassxc.keepassxc"]
+ignore = []            # regular expressions: texts that match are not kept, e.g. ['^\d{6}$']
+max_age_days = 0       # forget entries not used for so many days (pinned stay); 0 = never
 
 [abbr]
 # --- dates & times

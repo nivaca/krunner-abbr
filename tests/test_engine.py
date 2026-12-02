@@ -97,9 +97,36 @@ class EngineTest(unittest.TestCase):
         self.engine.run(PASTE_ID + "emc\x1f\x1f")
         self.assertFalse(self.engine.idle())  # the paste is still to come
         wait(0.8)
-        self.assertTrue(self.engine.idle())
-        self.assertEqual(self.desk.copied[-1], ("\\emph{}", None))
+        self.assertEqual(self.desk.copied[0], ("\\emph{}", None))
         self.assertEqual(self.desk.pasted, [("ctrl+shift+v", 1)])  # Konsole, then one Left
+        from py_abbr_clipboard import being_pasted
+        self.assertTrue(being_pasted("\\emph{}"))  # the history doesn't keep it
+        self.assertFalse(being_pasted("hello world"))
+        wait(0.6)
+        self.assertTrue(self.engine.idle())
+        # then the clipboard as it was before
+        self.assertEqual(self.desk.copied, [("\\emph{}", None), ("hello world", None)])
+
+    def test_paste_without_putting_back(self):
+        self.engine.cfg.restore_clipboard = False
+        self.engine.cfg.reload_if_changed = lambda: None  # keep it so
+        self.engine.match("ex emc|paste")
+        self.engine.run(PASTE_ID + "emc\x1f\x1f")
+        wait(1.4)
+        self.assertTrue(self.engine.idle())
+        self.assertEqual(self.desk.copied, [("\\emph{}", None)])
+
+    def test_focus_for_apps(self):
+        from py_abbr_engine import FOCUS_JS
+
+        js = FOCUS_JS.format(service="a.b", path="/x", iface="a.b")
+        self.assertIn('callDBus("a.b", "/x", "a.b", "ReportFocus"', js)
+        self.assertIn("workspace.windowActivated.connect(report)", js)
+        self.assertFalse(self.engine.watch_focus())  # the tests: never the real KWin
+        self.engine.report_focus("Kate|org.kde.kate")
+        self.assertEqual(self.engine.focus_apps, ["kate", "org.kde.kate"])
+        self.engine.report_focus("|")
+        self.assertIsNone(self.engine.focus_apps)
 
     def test_kwin_answers_on_the_interface_given(self):
         from py_abbr_engine import WINDOW_JS

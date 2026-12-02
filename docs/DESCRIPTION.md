@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in fifteen stages.
+by hand.  Here I explain how it was made, in sixteen stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -432,10 +432,44 @@ The fifth is dragging a result out of the window, as CopyQ does: the
 text, formatted text for the formatted abbreviations, a link for the
 ones that open an address, and the file for a picture of the history.
 
+16. The clipboard after pasting, and a history that can be told what not to keep
+---------------------------------------------------------------------------------
+
+From the same list I took next the ideas about the clipboard.  Pasting an
+abbreviation used to leave it on the clipboard, and in the history, so
+that what I had copied a moment before was gone.  Beeftext has an option
+to restore the clipboard after a substitution; py-abbr does it now by
+default.  Before pasting it reads what is on the clipboard, and half a
+second after pasting it puts it back.  The hard part was the history:
+the window keeps it, but KRunner's service pastes too, in another
+process.  So the one who pastes leaves a short note in the state folder,
+with the digests of what it is pasting and a time of five seconds, and
+the watcher of the history skips what the note names.
+
+CopyQ can stop keeping the clipboard for a while, and can ignore texts.
+py-abbr can now be paused from the tray menu, for five minutes, an hour
+or until resumed, also from a script; and `ignore` takes regular
+expressions, for the codes of six digits and similar things.  Old
+entries can be forgotten after some days; I found this in none of the
+programs I read, but a history that only grows is a risk too.
+
+Ctrl+N on an entry of the history makes it an abbreviation.  The text
+copied is literal, so its braces are doubled, or the template would
+take them for placeholders.
+
+Last, espanso's configurations for each program gave the field `apps`:
+an abbreviation offered only in some programs.  This needs to know the
+program where one writes before KRunner or the window takes the focus,
+and the check that pasting uses comes too late for that.  So a KWin
+script stays loaded and tells py-abbr each window that takes the focus,
+except KRunner and py-abbr's own.  It is loaded only when some
+abbreviation has `apps`, so nobody else pays for a message on every
+change of window.
+
 Testing
 -------
 
-The program has 156 tests in `tests/`.  They check the filters, the
+The program has 168 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -455,4 +489,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 68 files, around 17,300 lines, 13,200 of them in Python.
+program now has 68 files, around 18,100 lines, 13,800 of them in Python.

@@ -649,6 +649,8 @@ converting the new double quotes again.</p>
         ("notify", c(yes(cfg.notify)), "A notification after every copy."),
         ("language", c(f'"{cfg.language}"'), 'The language of the interface: "auto", "en" or '
          '"es". This page is only in English.'),
+        ("restore_clipboard", c(yes(cfg.restore_clipboard)), "After pasting an abbreviation, "
+         "what was on the clipboard is put back (as text, or the picture of the history)."),
         ("rank_by_use", c(yes(cfg.rank_by_use)), "The abbreviations you use more, and more "
          "recently, come first. A use of a month ago counts half."),
         ("fuzzy", c(yes(cfg.fuzzy)), "Also the names with the typed letters in order: mcrns "
@@ -669,6 +671,10 @@ converting the new double quotes again.</p>
         ("primary", c(yes(k["primary"])), "Keep also what is only selected."),
         ("exclude", c(str(k["exclude"]).replace("'", '"')), "Programs whose copies are not "
          "kept. What a password manager marks as secret is never kept."),
+        ("ignore", c(str(k["ignore"]).replace("'", '"')), "Regular expressions: a copied "
+         "text that matches one is not kept."),
+        ("max_age_days", c(str(k["max_age_days"])), "Entries not used for so many days are "
+         "forgotten (the pinned ones stay). 0: never."),
     ]
     window_rows = [
         ("font", c(f'"{w["font"]}"'), 'A font family, like "Noto Serif". Empty: the font '
@@ -716,6 +722,9 @@ converting the new double quotes again.</p>
         ("action", '"open": Enter opens the result (web page, file or folder) instead of copying it.'),
         ("when", "A regular expression: when the clipboard matches, the bare keyword shows this "
          "abbreviation first."),
+        ("apps", 'Programs (window class or desktop file name), like ["kate"]: the '
+         "abbreviation is offered only in them, and comes first there. In Plasma; elsewhere it "
+         "is offered everywhere."),
         ("propagate_case", "true: Sig gives the result Capitalized, SIG in UPPERCASE."),
     ]
     config = f"""

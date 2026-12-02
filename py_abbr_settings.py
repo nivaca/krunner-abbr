@@ -27,7 +27,7 @@ from py_abbr_qt.QtWidgets import (
 
 from py_abbr_config import (
     CLIPBOARD_DEFAULTS, COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG,
-    DENSITIES, MAX_ITEMS_RANGE, OPACITY_RANGE, PASTE_DELAY_RANGE, PREVIEW_FONTS,
+    DENSITIES, MAX_AGE_DAYS, MAX_ITEMS_RANGE, OPACITY_RANGE, PASTE_DELAY_RANGE, PREVIEW_FONTS,
     PREVIEW_LINES_RANGE, ROWS_RANGE, clipboard_settings,
     WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
@@ -132,6 +132,7 @@ def load_config(path) -> tuple[dict, list[dict]]:
             "group": val.get("group", ""),
             "action": val.get("action", ""),
             "when": val.get("when", ""),
+            "apps": " ".join(as_list(val.get("apps"))),
             "propagate_case": bool(val.get("propagate_case", False)),
         })
     return settings, entries
@@ -164,6 +165,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         f"notify = {'true' if settings['notify'] else 'false'}",
         f"rank_by_use = {'true' if settings.get('rank_by_use', True) else 'false'}",
         f"fuzzy = {'true' if settings.get('fuzzy', True) else 'false'}",
+        f"restore_clipboard = {'true' if settings.get('restore_clipboard', True) else 'false'}",
         f"language = {toml_str(settings.get('language', 'auto'))}",
         "disabled_groups = [" + ", ".join(toml_str(g) for g in settings.get("disabled_groups", [])) + "]",
     ]
@@ -195,7 +197,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
     out += ["", "[abbr]"]
     # plain key = value pairs must precede sub-tables in TOML
     extras = ("description", "icon", "lazy", "keywords", "format", "aliases", "group", "action",
-              "when", "propagate_case")
+              "when", "apps", "propagate_case")
     simple = [e for e in entries if not any(e.get(f) for f in extras)]
     tables = [e for e in entries if any(e.get(f) for f in extras)]
     out += [f"{toml_key(e['key'])} = {toml_str(e['text'])}" for e in simple]
@@ -216,6 +218,8 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         for name in ("group", "action", "when"):
             if e.get(name):
                 out.append(f"{name} = {toml_str(e[name])}")
+        if e.get("apps"):
+            out.append("apps = [" + ", ".join(toml_str(a) for a in as_list(e["apps"])) + "]")
         if e.get("propagate_case"):
             out.append("propagate_case = true")
     return "\n".join(out) + "\n"
@@ -385,6 +389,9 @@ class SettingsDialog(QDialog):
         self.fuzzy_check = QCheckBox("Also find names with the letters in order (mcrns: macrons)")
         self.fuzzy_check.toggled.connect(self._general_changed)
         form.addRow("Fuzzy:", self.fuzzy_check)
+        self.restore_check = QCheckBox("After pasting, put back what was on the clipboard")
+        self.restore_check.toggled.connect(self._general_changed)
+        form.addRow("Pasting:", self.restore_check)
         self.disabled_groups_edit = QLineEdit(placeholderText="e.g. LaTeX, Symbols")
         self.disabled_groups_edit.textChanged.connect(self._general_changed)
         form.addRow("Disabled groups:", self.disabled_groups_edit)
@@ -454,13 +461,24 @@ class SettingsDialog(QDialog):
             "Programs (their window class or desktop file name, comma-separated) whose "
             "copies are not kept. What a password manager marks as secret is never kept."
         ))
+        self.clip_ignore_edit = QPlainTextEdit(placeholderText=r"e.g. ^\d{6}$ (one per line)")
+        self.clip_ignore_edit.setFixedHeight(self.fontMetrics().lineSpacing() * 3 + 12)
+        form.addRow("Not if it matches:", self.clip_ignore_edit)
+        form.addRow("", self._hint(
+            "Regular expressions, one per line: a copied text that matches one of them is "
+            "not kept (one-time codes, card numbers)."
+        ))
+        self.clip_age_spin = QSpinBox(minimum=0, maximum=MAX_AGE_DAYS, suffix=" days",
+                                      specialValueText="Never")
+        form.addRow("Forget after:", self.clip_age_spin)
         clear = QPushButton(QIcon.fromTheme("edit-clear-history"), "Clear History")
         clear.clicked.connect(self.clear_history)
         form.addRow("", clear)
         for widget in (self.clip_images_check, self.clip_keep_check, self.clip_primary_check):
             widget.toggled.connect(self._general_changed)
-        for spin in (self.clip_items_spin, self.clip_size_spin):
+        for spin in (self.clip_items_spin, self.clip_size_spin, self.clip_age_spin):
             spin.valueChanged.connect(self._general_changed)
+        self.clip_ignore_edit.textChanged.connect(self._general_changed)
         self.history_combo.currentIndexChanged.connect(self._general_changed)
         self.clip_exclude_edit.textChanged.connect(self._general_changed)
         return w
@@ -473,6 +491,8 @@ class SettingsDialog(QDialog):
         self.clip_keep_check.setChecked(clipboard["keep_contents"])
         self.clip_primary_check.setChecked(clipboard["primary"])
         self.clip_exclude_edit.setText(", ".join(clipboard["exclude"]))
+        self.clip_ignore_edit.setPlainText("\n".join(clipboard["ignore"]))
+        self.clip_age_spin.setValue(clipboard["max_age_days"])
 
     def _clipboard_settings(self) -> dict:
         return clipboard_settings({
@@ -484,6 +504,8 @@ class SettingsDialog(QDialog):
             "primary": self.clip_primary_check.isChecked(),
             "exclude": [p.strip() for p in self.clip_exclude_edit.text().split(",")
                         if p.strip()],
+            "ignore": [p for p in self.clip_ignore_edit.toPlainText().splitlines() if p.strip()],
+            "max_age_days": self.clip_age_spin.value(),
         })
 
     def clear_history(self) -> None:
@@ -843,6 +865,7 @@ class SettingsDialog(QDialog):
         self.action_combo.addItem("Copy (or paste) the expansion", "")
         self.action_combo.addItem("Open it (a link, file or folder)", "open")
         self.when_edit = QLineEdit(placeholderText=r"optional regex, e.g. ^https?:// or 10\.\d{4,}/")
+        self.apps_edit = QLineEdit(placeholderText="optional programs, e.g. kate org.kde.kile")
         self.when_edit.setToolTip("When the clipboard matches, typing just the keyword lists "
                                   "this abbreviation first.")
         self.case_check = QCheckBox("Match the case typed: Sig → Capitalized, SIG → UPPERCASE")
@@ -905,6 +928,7 @@ class SettingsDialog(QDialog):
         form.addRow("Format:", self.format_combo)
         form.addRow("Enter:", self.action_combo)
         form.addRow("Suggest when:", self.when_edit)
+        form.addRow("Only in:", self.apps_edit)
         form.addRow("", self.case_check)
         text_label = QWidget()
         tl = QVBoxLayout(text_label)
@@ -929,7 +953,7 @@ class SettingsDialog(QDialog):
         self.icon_edit.textChanged.connect(self._entry_changed)
         self.lazy_check.toggled.connect(self._entry_changed)
         self.keywords_edit.textChanged.connect(self._entry_changed)
-        for w in (self.aliases_edit, self.group_edit, self.when_edit):
+        for w in (self.aliases_edit, self.group_edit, self.when_edit, self.apps_edit):
             w.textChanged.connect(self._entry_changed)
         self.action_combo.currentIndexChanged.connect(self._entry_changed)
         self.case_check.toggled.connect(self._entry_changed)
@@ -969,6 +993,7 @@ class SettingsDialog(QDialog):
         self.notify_check.setChecked(bool(settings.get("notify", True)))
         self.rank_check.setChecked(bool(settings.get("rank_by_use", True)))
         self.fuzzy_check.setChecked(bool(settings.get("fuzzy", True)))
+        self.restore_check.setChecked(bool(settings.get("restore_clipboard", True)))
         language = settings.get("language", "auto")
         self.language_combo.setCurrentIndex(LANGUAGES.index(language)
                                             if language in LANGUAGES else 0)
@@ -1015,6 +1040,7 @@ class SettingsDialog(QDialog):
             "notify": self.notify_check.isChecked(),
             "rank_by_use": self.rank_check.isChecked(),
             "fuzzy": self.fuzzy_check.isChecked(),
+            "restore_clipboard": self.restore_check.isChecked(),
             "language": self.language_combo.currentData(),
             "window": self._window_settings(),
             "clipboard": self._clipboard_settings(),
@@ -1197,6 +1223,7 @@ class SettingsDialog(QDialog):
         self.aliases_edit.setText(e.get("aliases", "") if e else "")
         self.group_edit.setText(e.get("group", "") if e else "")
         self.when_edit.setText(e.get("when", "") if e else "")
+        self.apps_edit.setText(e.get("apps", "") if e else "")
         self.action_combo.setCurrentIndex(max(0, self.action_combo.findData(e.get("action", "") if e else "")))
         self.case_check.setChecked(bool(e and e.get("propagate_case")))
         self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(e.get("format", "") if e else "")))
@@ -1217,6 +1244,7 @@ class SettingsDialog(QDialog):
         e["aliases"] = self.aliases_edit.text().strip()
         e["group"] = self.group_edit.text().strip()
         e["when"] = self.when_edit.text().strip()
+        e["apps"] = self.apps_edit.text().strip()
         e["action"] = self.action_combo.currentData()
         e["propagate_case"] = self.case_check.isChecked()
         e["format"] = self.format_combo.currentData()
@@ -1254,7 +1282,7 @@ class SettingsDialog(QDialog):
             n += 1
         self._insert_row({"key": f"new{n}", "text": "", "description": "", "icon": "", "lazy": False,
                           "keywords": "", "format": "", "aliases": "", "group": "", "action": "",
-                          "when": "", "propagate_case": False})
+                          "when": "", "apps": "", "propagate_case": False})
 
     def new_entry(self, name: str, text: str) -> None:
         """A new abbreviation called name with text; if name exists, show that one."""

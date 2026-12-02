@@ -260,17 +260,34 @@ def fuzzy_match(typed: str, abbr: dict) -> int | None:
     return min(gaps) if gaps else None
 
 
+def fits_program(abbr: dict, apps: list[str] | None) -> bool | None:
+    """For an abbreviation with `apps`: True in one of them, False in another program;
+    None when it has no `apps`, or the program is not known (then it is offered)."""
+    wanted = [a.lower() for a in as_list(abbr.get("apps"))]
+    if not wanted or not apps:
+        return None
+    return any(a in apps for a in wanted)
+
+
 def keyword_alone(cfg: Config, query: str) -> bool:
     """True if query is only the keyword: the list of every abbreviation."""
     return bool(cfg.prefix) and strip_trigger(query.strip(), cfg.prefix) == ""
 
 
-def find_matches(cfg: Config, query: str,
-                 clipboard: str | None = None) -> list[tuple[dict, str, int]]:
+def find_matches(cfg: Config, query: str, clipboard: str | None = None,
+                 apps: list[str] | None = None) -> list[tuple[dict, str, int]]:
     """Return (abbr, arg, category) for every abbreviation matching query.
 
     clipboard, if given, is used for `when` instead of reading the clipboard again.
+    apps are the ids of the program where one writes (None: not known); abbreviations
+    with `apps` are offered only there.
     """
+    found = _find_matches(cfg, query, clipboard, apps)
+    return [m for m in found if fits_program(m[0], apps) is not False]
+
+
+def _find_matches(cfg: Config, query: str, clipboard: str | None,
+                  apps: list[str] | None) -> list[tuple[dict, str, int]]:
     query = query.strip()
     if cfg.prefix:
         query = strip_trigger(query, cfg.prefix)
@@ -279,7 +296,9 @@ def find_matches(cfg: Config, query: str,
         if not query:  # just the keyword: list everything, clipboard suggestions first
             if clipboard is None:
                 clipboard = get_clipboard() if any(a.get("when") for a in cfg.abbrs.values()) else ""
-            return [(abbr, "", HIGH if clipboard_matches(abbr, clipboard) else LOW)
+            # arriba: las que piden lo copiado, y las de este programa
+            return [(abbr, "", HIGH if clipboard_matches(abbr, clipboard)
+                     or fits_program(abbr, apps) else LOW)
                     for _, abbr in sorted(cfg.abbrs.items())]
     if not query:
         return []

@@ -215,9 +215,22 @@ ES = {
     "Roomy: two lines, more space": "Holgada: dos líneas, con más espacio",
     "The numbers of Alt+1…9": "Los números de Alt+1…9", "The icons": "Los iconos",
     "Every other row shaded": "Filas alternas sombreadas",
+    " days": " días", "Never": "Nunca", "Forget after:": "Olvidar tras:",
+    "After pasting, put back what was on the clipboard":
+        "Después de pegar, devolver lo que había en el portapapeles",
+    "Pasting:": "Al pegar:", "Not if it matches:": "No si coincide con:", "Only in:": "Solo en:",
+    "Regular expressions, one per line: a copied text that matches one of them is not kept "
+    "(one-time codes, card numbers).":
+        "Expresiones regulares, una por línea: un texto copiado que coincida con alguna no se "
+        "guarda (códigos de un solo uso, números de tarjeta).",
+    "optional programs, e.g. kate org.kde.kile": "programas opcionales, p. ej. kate org.kde.kile",
     "Shortcut:": "Atajo:", "Shortcut": "Atajo", "Clear": "Borrar",
     "This result can't be dragged: press Enter":
         "Este resultado no se puede arrastrar: pulse Intro",
+    "Pause History": "Pausar el historial", "Resume History": "Reanudar el historial",
+    "For 5 Minutes": "Durante 5 minutos", "For an Hour": "Durante una hora",
+    "Until I Resume It": "Hasta que lo reanude", "history paused": "historial en pausa",
+    "Only a text can be an abbreviation": "Solo un texto puede ser una abreviatura",
     # first steps
     "Welcome to py-abbr": "Bienvenido a py-abbr", "First Steps…": "Primeros pasos…",
     "<p>py-abbr expands abbreviations. In its window, write the name of one (try "

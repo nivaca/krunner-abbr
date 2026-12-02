@@ -16,7 +16,9 @@ tomadas de esos programas están en docs/THIRD-PARTY.md.
 
 import hashlib
 import json
+import math
 import os
+import re
 import shutil
 import sqlite3
 import struct
@@ -41,6 +43,45 @@ IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
                "image/gif": ".gif", "image/bmp": ".bmp"}
 PRIMARY_MERGE_SECONDS = 5  # a selection that grows within this time replaces its entry
 RESTORE_DELAY_MS = 400  # wait so: Klipper (or the next copy) may fill it first
+# lo que py-abbr está pegando ahora: el historial no lo guarda (lo lee cualquier proceso)
+PASTING_FILE = STATE_DIR / "pasting.json"
+PASTING_SECONDS = 5.0
+DAY = 86400.0
+
+
+def text_digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+
+
+def mark_pasting(*texts: str | None, path: Path | None = None) -> None:
+    """Note that these texts go to the clipboard only to be pasted (for a few seconds)."""
+    path = path or PASTING_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"until": time.time() + PASTING_SECONDS,
+                                    "digests": [text_digest(t) for t in texts if t]}))
+    except OSError:
+        pass  # sin nota: se guarda, como antes
+
+
+def being_pasted(text: str, path: Path | None = None) -> bool:
+    """Whether text is what py-abbr is pasting now (see mark_pasting)."""
+    try:
+        note = json.loads((path or PASTING_FILE).read_text())
+    except (OSError, ValueError):
+        return False
+    return time.time() < note.get("until", 0) and text_digest(text) in note.get("digests", [])
+
+
+def ignored(text: str, patterns: list[str]) -> bool:
+    """Whether text matches one of the regular expressions of [clipboard] ignore."""
+    for pattern in patterns:
+        try:
+            if re.search(pattern, text):
+                return True
+        except re.error:  # ya se filtraron al leer la configuración; por si acaso
+            continue
+    return False
 
 
 def image_size(data: bytes, mime: str) -> tuple[int, int] | None:
@@ -133,6 +174,19 @@ class History:
         for row in old:
             db.execute("DELETE FROM items WHERE id=?", (row["id"],))
             self._forget_file(db, row["file"])
+
+    def forget_older(self, days: int) -> int:
+        """Delete the entries not used for days (the pinned ones stay); how many."""
+        if days <= 0 or not self.path.exists():
+            return 0
+        cutoff = time.time() - days * DAY
+        with self._db() as db:
+            old = db.execute("SELECT id, file FROM items WHERE pinned=0 AND used < ?",
+                             (cutoff,)).fetchall()
+            for row in old:
+                db.execute("DELETE FROM items WHERE id=?", (row["id"],))
+                self._forget_file(db, row["file"])
+        return len(old)
 
     def _forget_file(self, db, name: str | None) -> None:
         if name and not db.execute("SELECT 1 FROM items WHERE file=?", (name,)).fetchone():
@@ -283,10 +337,22 @@ class Watcher:
         self.active_window, self.set_entry = active_window, set_entry
         self.backend = backend  # "wayland", "xcb", or None (find it at start)
         self.processes: list[subprocess.Popen] = []
+        self.paused_until = 0.0  # time.time() until which nothing is kept (inf: until resumed)
+
+    def pause(self, minutes: float = 0) -> None:
+        """Keep nothing for minutes (0: until resume)."""
+        self.paused_until = time.time() + minutes * 60 if minutes > 0 else math.inf
+
+    def resume(self) -> None:
+        self.paused_until = 0.0
+
+    def paused(self) -> bool:
+        return time.time() < self.paused_until
 
     def start(self) -> str:
         """Start watching; returns how ("wayland", "xcb" or "" if it can't)."""
         self.stop()  # (the changes come to GLib's main loop, which Qt's runs too)
+        self.history.forget_older(self.settings()["max_age_days"])
         if self.backend is None:
             if wayland_can_watch():
                 self.backend = "wayland"
@@ -349,6 +415,8 @@ class Watcher:
 
     def handle(self, event: dict) -> bool:
         """Keep what event brought, or put the last entry back if it emptied it."""
+        if self.paused():  # pausado desde la bandeja: nada se guarda, nada se devuelve
+            return False
         settings = self.settings()
         if event.get("state") in ("nil", "clear") or (
                 not event.get("types") and "text" not in event and "image" not in event):
@@ -376,8 +444,13 @@ class Watcher:
             return self.history.add_image(event["image"], event.get("mime", "image/png"),
                                           source, settings["max_items"], max_bytes)
         if event.get("text") is not None:
-            return self.history.add_text(event["text"], source, settings["max_items"],
-                                         max_bytes)
+            text = event["text"]
+            # lo que py-abbr pega y luego quita, y lo que el usuario no quiere guardar
+            if being_pasted(text) or ignored(text, settings["ignore"]):
+                return None
+            kept = self.history.add_text(text, source, settings["max_items"], max_bytes)
+            self.history.forget_older(settings["max_age_days"])
+            return kept
         return None
 
     def restore_if_empty(self) -> bool:

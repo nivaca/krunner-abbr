@@ -84,6 +84,12 @@ class Settings(unittest.TestCase):
         self.assertEqual((s["history"], s["max_items"], s["exclude"], s["images"]),
                          ("own", 10, ["keepassxc"], True))
 
+    def test_patterns_keep_their_case_and_bad_ones_go(self):
+        s = clipboard_settings({"ignore": [r"^\d{6}$", "(unclosed", "PIN \\w+", " "],
+                                "max_age_days": -3})
+        self.assertEqual(s["ignore"], [r"^\d{6}$", "PIN \\w+"])
+        self.assertEqual(s["max_age_days"], 0)
+
 
 class ReadWayland(unittest.TestCase):
     def fake(self, outputs):
@@ -130,6 +136,55 @@ class WatcherTest(TempHistory):
         w.handle({"source": "clipboard", "state": "data", "types": ["text/plain"], "text": "x"})
         w.handle({"source": "clipboard", "state": "data", "types": ["t"], "secret": True})
         self.assertEqual([i["text"] for i in self.history.items()], ["x"])
+
+    def test_ignored_texts(self):
+        w = self.watcher(ignore=[r"^\d{6}$", "(?i)iban"])
+        for text in ("123456", "my IBAN is …", "1234567"):
+            w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": text})
+        self.assertEqual([i["text"] for i in self.history.items()], ["1234567"])
+
+    def test_what_py_abbr_pastes_is_not_kept(self):
+        note = self.root / "pasting.json"
+        original = clip.PASTING_FILE
+        clip.PASTING_FILE = note
+        try:
+            clip.mark_pasting("\\emph{}", None)
+            w = self.watcher()
+            w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": "\\emph{}"})
+            w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": "other"})
+            self.assertEqual([i["text"] for i in self.history.items()], ["other"])
+            note.write_text('{"until": 0, "digests": []}')  # a note that ended
+            self.assertFalse(clip.being_pasted("\\emph{}"))
+        finally:
+            clip.PASTING_FILE = original
+
+    def test_paused(self):
+        w = self.watcher()
+        w.pause(5)
+        self.assertTrue(w.paused())
+        w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": "secret"})
+        w.handle({"source": "clipboard", "state": "nil"})  # not even put back
+        w.resume()
+        w.handle({"source": "clipboard", "state": "data", "types": ["t"], "text": "kept"})
+        self.assertEqual([i["text"] for i in self.history.items()], ["kept"])
+        self.assertEqual(self.restored, [])
+        w.pause()  # until resumed
+        self.assertEqual(w.paused_until, float("inf"))
+
+    def test_old_entries_forgotten(self):
+        import time
+        old = self.history.add_text("old")
+        pinned = self.history.add_text("old but pinned")
+        self.history.pin(pinned, True)
+        with self.history._db() as db:  # ten days ago
+            db.execute("UPDATE items SET used=?", (time.time() - 10 * clip.DAY,))
+        self.history.add_text("new")
+        self.assertEqual(self.history.forget_older(0), 0)  # 0: never
+        self.assertEqual(self.history.forget_older(30), 0)
+        self.assertEqual(self.history.forget_older(7), 1)
+        self.assertIsNone(self.history.get(old))
+        self.assertEqual(sorted(i["text"] for i in self.history.items()),
+                         ["new", "old but pinned"])
 
     def test_excluded_programs(self):
         w = self.watcher(exclude=["org.keepassxc.keepassxc"])

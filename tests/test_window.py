@@ -523,6 +523,45 @@ class Window(unittest.TestCase):
         self.type("sig")  # not the history: its keys go
         self.assertNotIn("Ctrl+P pin", self.window.hint.text())
 
+    def test_new_abbreviation_from_the_history(self):
+        history = self.own_history()
+        history.add_text("\\emph{x}")
+        asked = []
+        original = W.open_settings
+        W.open_settings = lambda key="", new_text=None: asked.append((key, new_text))
+        try:
+            self.window.popup("", "clip ")
+            self.assertIn("Ctrl+N", self.window.hint.text())
+            self.key(Qt.Key.Key_N, Qt.KeyboardModifier.ControlModifier)
+        finally:
+            W.open_settings = original
+        self.assertEqual(asked, [("", "\\emph{{x}}")])  # literal braces
+
+    def test_pause_the_history(self):
+        import py_abbr_clipboard as clip
+
+        self.assertFalse(self.window.pause_history(5))  # no history watched: nothing
+        watcher = clip.Watcher(self.own_history(), lambda: {}, backend="")
+        self.window.clip_watcher = watcher
+        try:
+            self.assertTrue(self.window.pause_history(5))
+            self.assertTrue(watcher.paused())
+            tray = W.make_tray(self.window)  # the menu offers to resume, not to pause
+            self.window.tray = tray
+            tray.menu.aboutToShow.emit()
+            self.assertTrue(tray.resume_action.isVisible())
+            self.assertFalse(tray.pause_menu.menuAction().isVisible())
+            self.assertIn("history paused", tray.toolTip())
+            self.assertTrue(self.window.resume_history())
+            tray.menu.aboutToShow.emit()
+            self.assertFalse(tray.resume_action.isVisible())
+            self.assertEqual(tray.toolTip(), "py-abbr")
+        finally:
+            self.window.clip_watcher = None
+            if self.window.tray is not None:
+                self.window.tray.hide()
+                self.window.tray = None
+
     def test_picture_in_the_history(self):
         import struct
 

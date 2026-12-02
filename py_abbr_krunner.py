@@ -45,6 +45,8 @@ class Runner(dbus.service.Object):
         super().__init__(dbus.service.BusName(SERVICE, dbus.SessionBus()), OBJPATH)
         self.engine = Engine(cfg, usage, SERVICE, OBJPATH)
         self.cfg = cfg
+        cfg.reload_if_changed()
+        self.engine.watch_focus()  # before the first query: KRunner has the focus then
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="a(sssida{sv})")
     def Match(self, query: str):
@@ -57,6 +59,11 @@ class Runner(dbus.service.Object):
     @dbus.service.method(IFACE, in_signature="ss")
     def Run(self, match_id: str, action_id: str):
         self.engine.run(match_id, action_id)
+
+    @dbus.service.method(SERVICE, in_signature="s")
+    def ReportFocus(self, ids: str):
+        """The focus script: the window that took the focus, "class|desktop"."""
+        self.engine.report_focus(ids)
 
     @dbus.service.method(SERVICE, in_signature="s")
     def ReportWindow(self, ids: str):

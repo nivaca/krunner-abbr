@@ -29,6 +29,27 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 - **Drag a result** out of the window, to a document, a mail, the browser
   (as a link, for `action = "open"`) or, for a picture of the history, to
   the file manager. Formatted abbreviations go as formatted text.
+- **The clipboard as it was, after pasting.** Half a second after an
+  abbreviation is pasted, what was on the clipboard comes back, and the
+  abbreviation is not kept in the history. `restore_clipboard = false` in
+  `[settings]` (tab General) leaves it as before. Pasting an entry of the
+  history still leaves it on the clipboard.
+- **Pause the history**, from the menu of the tray icon (5 minutes, an
+  hour, or until resumed) or with `py-abbr app --pause-history [MINUTES]`
+  and `--resume-history`. The tooltip of the icon says it is paused.
+- **Texts not kept, and old entries forgotten:** `ignore` in
+  `[clipboard]` (tab Clipboard, "Not if it matches") takes regular
+  expressions; a copied text that matches one is not kept. `max_age_days`
+  ("Forget after") forgets the entries not used for so many days; the
+  pinned ones stay.
+- **Ctrl+N on an entry of the history** makes a new abbreviation with its
+  text (its braces doubled, so they stay braces).
+- **Abbreviations for some programs:** `apps = ["kate"]` offers an
+  abbreviation only when one writes in those programs, and puts it first
+  there in the list of the keyword alone. In Plasma, a KWin script, loaded
+  only when some abbreviation has `apps`, tells which program has the
+  focus; elsewhere they are offered everywhere. A field "Only in" in the
+  settings.
 - **Fixed:** an abbreviation with an error had no group in the window.
 - **Fixed:** with the Clipboard off in Plasma's tray, every reading of the
   clipboard wrote three `ERROR:dbus.proxies:Introspect error … /klipper`

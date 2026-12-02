@@ -113,6 +113,31 @@ def call_running(method: str, *args, bus=None) -> bool:
         return False
 
 
+def history_command(bus, pause: float | None, resume: bool) -> int:
+    """--pause-history and --resume-history, asked of the running app; the exit code."""
+    import dbus
+
+    try:
+        obj = bus.get_object(APP_SERVICE, APP_PATH, introspect=False)
+        if resume:
+            done = obj.get_dbus_method("ResumeHistory", APP_SERVICE)()
+        else:
+            done = obj.get_dbus_method("PauseHistory", APP_SERVICE)(dbus.Double(pause or 0))
+    except dbus.DBusException:
+        print("the app is not running", file=sys.stderr)
+        return 1
+    if not done:
+        print("py-abbr is not keeping the clipboard history ([clipboard] history)",
+              file=sys.stderr)
+        return 1
+    if resume:
+        print("the clipboard history is kept again")
+    else:
+        print(f"the clipboard history is paused for {pause:g} minutes" if pause
+              else "the clipboard history is paused, until --resume-history")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="py-abbr app", description=HELP,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -130,6 +155,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--welcome", action="store_true",
                     help="show the first steps again: a shortcut, start with the session, "
                          "the clipboard history")
+    history = ap.add_mutually_exclusive_group()
+    history.add_argument("--pause-history", type=float, metavar="MINUTES", nargs="?", const=0,
+                         help="keep nothing in the clipboard history for MINUTES (without "
+                              "them, until --resume-history)")
+    history.add_argument("--resume-history", action="store_true",
+                         help="keep the clipboard history again")
     ap.add_argument("--quit", action="store_true", help="quit the running app")
     klipper = ap.add_mutually_exclusive_group()
     klipper.add_argument("--replace-klipper", action="store_true",
@@ -158,6 +189,8 @@ def main(argv: list[str] | None = None) -> None:
             if not call_running("Quit", bus=bus):
                 print("the app is not running", file=sys.stderr)
             return
+        if args.pause_history is not None or args.resume_history:
+            sys.exit(history_command(bus, args.pause_history, args.resume_history))
         # --no-tray no le pasa nada al que corre: es otro programa
         if bus.name_has_owner(APP_SERVICE) and not args.no_tray:
             if args.welcome:

@@ -58,6 +58,24 @@ class Matching(unittest.TestCase):
         self.cfg.fuzzy = False
         self.assertNotIn("macrons", [k for k, _, _ in self.found("ex mcrns")])
 
+    def test_only_in_some_programs(self):
+        from py_abbr_match import fits_program
+
+        abbr = {"key": "x", "text": "x", "apps": ["kate", "org.kde.kile"]}
+        self.assertTrue(fits_program(abbr, ["kate", "org.kde.kate"]))
+        self.assertFalse(fits_program(abbr, ["firefox"]))
+        self.assertIsNone(fits_program(abbr, None))  # not known: offered
+        self.assertIsNone(fits_program({"key": "y", "text": "y"}, ["firefox"]))
+        self.cfg.abbrs["isod"]["apps"] = ["kate"]
+        def found(query, apps):
+            return [a["key"] for a, _, _ in find_matches(self.cfg, query, "", apps)]
+        self.assertIn("isod", found("ex isod", ["kate"]))
+        self.assertNotIn("isod", found("ex isod", ["firefox"]))
+        self.assertIn("isod", found("ex isod", None))
+        # alone: first in its program
+        listing = {a["key"]: c for a, _, c in find_matches(self.cfg, "ex", "", ["kate"])}
+        self.assertGreater(listing["isod"], listing["sig"])
+
     def test_paste_and_chains(self):
         self.assertEqual(split_paste(self.cfg, "ex sig|paste"), ("ex sig", True))
         self.assertEqual(split_paste(self.cfg, "ex |paste"), ("ex |paste", False))

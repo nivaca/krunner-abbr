@@ -45,6 +45,39 @@ class Cli(unittest.TestCase):
         self.assertEqual(done.returncode, 0)
         self.assertIn("--hidden", done.stdout)
 
+    def test_pause_history_asks_the_running_app(self):
+        import contextlib
+        import io
+
+        import dbus
+        import py_abbr_app
+
+        calls = []
+
+        class Bus:  # never the real session: it would pause the real history
+            def __init__(self, answer=True, running=True):
+                self.answer, self.running = answer, running
+
+            def get_object(self, *args, **kwargs):
+                if not self.running:
+                    raise dbus.DBusException("no app")
+                return self
+
+            def get_dbus_method(self, name, iface):
+                return lambda *args: calls.append((name, *args)) or self.answer
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(py_abbr_app.history_command(Bus(), 10, False), 0)
+            self.assertEqual(py_abbr_app.history_command(Bus(), 0, False), 0)
+            self.assertEqual(py_abbr_app.history_command(Bus(), None, True), 0)
+            self.assertEqual(py_abbr_app.history_command(Bus(answer=False), 5, False), 1)
+            self.assertEqual(py_abbr_app.history_command(Bus(running=False), 5, False), 1)
+        self.assertEqual(calls[:3], [("PauseHistory", 10.0), ("PauseHistory", 0.0),
+                                     ("ResumeHistory",)])
+        self.assertIn("paused for 10 minutes", out.getvalue())
+        self.assertIn("not running", out.getvalue())
+
     def test_hidden_and_no_tray_refused(self):
         done = cli("--hidden", "--no-tray", script="py_abbr_app.py")
         self.assertEqual(done.returncode, 2)

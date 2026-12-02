@@ -640,7 +640,8 @@ class Launcher(QWidget):
                     + f" · Alt+1…{NUMBERED} · " + tr("Esc closes"))
         # the keys of the history only while the history is listed
         self.keys_hint = keys_line([n for n in WINDOW_KEYS if n not in HISTORY_KEYS])
-        self.history_hint = keys_line(["key_copy", "key_paste", "key_keep", *HISTORY_KEYS])
+        self.history_hint = keys_line(["key_copy", "key_paste", "key_keep", *HISTORY_KEYS,
+                                       "key_new"])
         self.show_keys()
         self.engine.paste_delay = window["paste_delay"]
         if self.tray is not None:  # the texts of the tray menu, and the key of the settings
@@ -872,12 +873,33 @@ class Launcher(QWidget):
 
     def new_abbreviation(self) -> None:
         """Ctrl+N: the settings dialog with a new abbreviation, named as the word typed,
-        and with the clipboard as its text."""
+        and with the clipboard as its text; in the history, with the chosen entry."""
+        if self.in_history():
+            text = self.history_text(self.list.currentRow())
+            if text is None:
+                self.flash(tr("Only a text can be an abbreviation"))
+                return
+            self.hide()
+            # el texto copiado es literal: sus llaves no son marcadores
+            open_settings("", new_text=text.replace("{", "{{").replace("}", "}}"))
+            return
         words = self.line.text().split()
         name = words[0] if words and not words[0].startswith("|") else ""
         text = self.engine.clipboard()
         self.hide()
         open_settings(name, new_text=text)
+
+    def history_text(self, row: int) -> str | None:
+        """The text of the history entry in row (py-abbr's or Klipper's); None if it is
+        a picture or a hint."""
+        result = self.result_at(row)
+        if result is None:
+            return None
+        item = self.engine.history_item(result.id)
+        if item is not None:
+            return item["text"] if item["kind"] == "text" else None
+        text = self.engine.shown.get(result.id.removeprefix(PASTE_ID))
+        return text or None
 
     def history_action(self, name: str, row: int | None = None) -> None:
         """Pin, unpin or delete an entry of the clipboard history."""
@@ -938,6 +960,30 @@ class Launcher(QWidget):
             self.history_action(name, row)
         else:
             self.activate(row, action=name.removeprefix("key_"))
+
+    def pause_history(self, minutes: float = 0) -> bool:
+        """Keep nothing in the history for minutes (0: until resumed); False without
+        py-abbr's history."""
+        if self.clip_watcher is None:
+            return False
+        self.clip_watcher.pause(minutes)
+        if minutes > 0:  # el aviso de la bandeja se quita solo al terminar
+            QTimer.singleShot(int(minutes * 60_000) + 100, self.show_paused)
+        self.show_paused()
+        return True
+
+    def resume_history(self) -> bool:
+        if self.clip_watcher is None:
+            return False
+        self.clip_watcher.resume()
+        self.show_paused()
+        return True
+
+    def show_paused(self) -> None:
+        """The tooltip of the tray says when the history is paused."""
+        paused = self.clip_watcher is not None and self.clip_watcher.paused()
+        if self.tray is not None:
+            self.tray.setToolTip("py-abbr" + (" · " + tr("history paused") if paused else ""))
 
     def welcome(self) -> None:
         """The first steps (a modal dialog); then the window, to try them."""
@@ -1105,6 +1151,8 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
         ("help-contents", "Help", lambda: run_builtin(cfg, "help")),
         ("view-list-details", "py-abbr List", lambda: run_builtin(cfg, "list")),
         (None, None, None),
+        ("media-playback-start", "Resume History", window.resume_history),
+        (None, None, None),
         ("application-exit", "Quit", QApplication.quit),
     ):
         if text is None:
@@ -1117,6 +1165,28 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
             action.setText(tr(text) + "\t" + key_label(window.keys["key_settings"]))
         else:
             tray.texts.append((action, text))
+        if icon == "media-playback-start":
+            tray.resume_action = action
+    # pausar el historial: un submenú, antes de «Reanudar»
+    pause = QMenu(tr("Pause History"), menu)
+    pause.setIcon(QIcon.fromTheme("media-playback-pause"))
+    tray.texts.append((pause.menuAction(), "Pause History"))
+    for text, minutes in (("For 5 Minutes", 5), ("For an Hour", 60),
+                          ("Until I Resume It", 0)):
+        action = pause.addAction(tr(text))
+        action.triggered.connect(lambda _=False, m=minutes: window.pause_history(m))
+        tray.texts.append((action, text))
+    menu.insertMenu(tray.resume_action, pause)
+    tray.pause_menu = pause
+
+    def update_history_entries():  # solo con el historial propio en marcha
+        watching = window.clip_watcher is not None
+        paused = watching and window.clip_watcher.paused()
+        pause.menuAction().setVisible(watching and not paused)
+        tray.resume_action.setVisible(paused)
+        window.show_paused()
+    menu.aboutToShow.connect(update_history_entries)
+    update_history_entries()
     tray.setContextMenu(menu)
     # un clic en el icono abre o cierra la ventana
     tray.activated.connect(lambda reason: window.toggle()
@@ -1142,6 +1212,14 @@ class AppBus(dbus.service.Object):
         """The window on the clipboard history (py-abbr app --clip)."""
         self.window.popup(str(token), CLIP_WORD + " ")
 
+    @dbus.service.method(APP_SERVICE, in_signature="d", out_signature="b")
+    def PauseHistory(self, minutes: float):
+        return self.window.pause_history(float(minutes))
+
+    @dbus.service.method(APP_SERVICE, out_signature="b")
+    def ResumeHistory(self):
+        return self.window.resume_history()
+
     @dbus.service.method(APP_SERVICE)
     def Welcome(self):
         QTimer.singleShot(0, self.window.welcome)  # D-Bus answers before the dialog
@@ -1153,6 +1231,11 @@ class AppBus(dbus.service.Object):
     @dbus.service.method(APP_SERVICE)
     def Quit(self):
         QApplication.quit()
+
+    @dbus.service.method(APP_SERVICE, in_signature="s")
+    def ReportFocus(self, ids: str):
+        """The focus script: the window that took the focus, "class|desktop"."""
+        self.window.engine.report_focus(str(ids))
 
     @dbus.service.method(APP_SERVICE, in_signature="s")
     def ReportWindow(self, ids: str):
@@ -1202,7 +1285,11 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
     # y el guion de KWin que esperaba la ventana (otro py-abbr lo carga de nuevo)
     if not no_tray:
         app.aboutToQuit.connect(lambda: kwin_unload(PLACE_WATCH))
+    # el guion que dice el programa enfocado (si alguna abreviatura tiene `apps`)
+    app.aboutToQuit.connect(lambda: engine.focus_script and kwin_unload(engine.focus_script))
     AppBus(name, window)
+    engine.cfg.reload_if_changed()
+    engine.watch_focus()  # now, while the program where one writes still has the focus
     # the first time (or with --welcome), the guide first, then the window
     if welcome or (not hidden and first_start()):
         QTimer.singleShot(0, window.welcome)

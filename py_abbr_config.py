@@ -141,9 +141,12 @@ CLIPBOARD_DEFAULTS = {
     "keep_contents": True,   # put the last entry back when the clipboard empties
     "primary": False,        # also the primary selection (what is only selected)
     "exclude": [],           # programs (window classes) whose copies are not kept
+    "ignore": [],            # regular expressions: texts that match are not kept
+    "max_age_days": 0,       # entries older than this are forgotten (pinned ones stay); 0: never
 }
 HISTORIES = ("own", "klipper")
 MAX_ITEMS_RANGE = (10, 5000)
+MAX_AGE_DAYS = 3650
 
 
 def clipboard_settings(table: dict) -> dict:
@@ -159,6 +162,9 @@ def clipboard_settings(table: dict) -> dict:
         elif isinstance(default, (int, float)):
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 out[key] = type(default)(value)
+        elif key == "ignore":  # expresiones regulares: con sus mayúsculas, y solo las válidas
+            if isinstance(value, list):
+                out[key] = [str(v) for v in value if str(v).strip() and valid_regex(str(v))]
         elif isinstance(default, list):
             if isinstance(value, list):
                 out[key] = [str(v).strip().lower() for v in value if str(v).strip()]
@@ -168,7 +174,16 @@ def clipboard_settings(table: dict) -> dict:
         out["history"] = "own"
     out["max_items"] = min(max(out["max_items"], MAX_ITEMS_RANGE[0]), MAX_ITEMS_RANGE[1])
     out["max_size_mb"] = min(max(out["max_size_mb"], 0.1), 100.0)
+    out["max_age_days"] = min(max(out["max_age_days"], 0), MAX_AGE_DAYS)
     return out
+
+
+def valid_regex(pattern: str) -> bool:
+    try:
+        re.compile(pattern)
+        return True
+    except re.error:
+        return False
 
 
 # ---------------------------------------------------------------- config
@@ -251,6 +266,7 @@ class Config:
         self.paste_keys: dict[str, str] = dict(TERMINAL_PASTE_KEYS)
         self.rank_by_use = True
         self.fuzzy = True  # names with the typed letters in order ("mcrns": macrons)
+        self.restore_clipboard = True  # after pasting, the clipboard as it was
         self.language = "auto"  # of the interface: "auto", "en" or "es"
         self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
         self.clipboard = dict(CLIPBOARD_DEFAULTS)  # [clipboard], py-abbr's history
@@ -287,6 +303,7 @@ class Config:
                                 for app, keys in data.get("paste_keys", {}).items()})
         self.rank_by_use = bool(settings.get("rank_by_use", True))
         self.fuzzy = bool(settings.get("fuzzy", True))
+        self.restore_clipboard = bool(settings.get("restore_clipboard", True))
         self.language = str(settings.get("language", "auto"))
         set_language(self.language)  # the texts of this process follow it
         self.window = window_settings(data.get("window", {}), settings)

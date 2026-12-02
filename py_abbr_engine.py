@@ -22,7 +22,7 @@ from typing import NamedTuple
 from gi.repository import GLib
 
 from py_abbr_config import Config, Usage
-from py_abbr_clipboard import History, describe
+from py_abbr_clipboard import History, describe, mark_pasting
 from py_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_url,
                                   paste_clipboard, set_clipboard, set_clipboard_image)
 from py_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
@@ -43,11 +43,26 @@ ACTIONS = {
     "edit": ("Edit this abbreviation", "document-edit"),
 }
 PASTE_DELAY = 0.35  # seconds for KRunner to close and the previous window to get focus
+RESTORE_AFTER_MS = 500  # after pasting, the program has read the clipboard: put it back
 WINDOW_CACHE = Path.home() / ".cache" / "py-abbr"
 # el script de KWin devuelve la ventana activa llamando a ReportWindow por D-Bus
 WINDOW_JS = """const w = workspace.activeWindow;
 callDBus("{service}", "{path}", "{iface}", "ReportWindow",
          w ? w.resourceClass + "|" + w.desktopFileName : "");
+"""
+
+# se queda cargado: dice cada ventana que toma el foco, salvo KRunner y las de py-abbr
+FOCUS_JS = """const skip = ["krunner", "org.kde.krunner", "plasmashell", "org.kde.plasmashell",
+              "py-abbr", "py-abbr-settings", "io.github.nivaca.abbrapp"];
+function report(w) {{
+    if (!w || w.specialWindow) return;
+    const cls = (w.resourceClass || "").toLowerCase();
+    const app = (w.desktopFileName || "").toLowerCase();
+    if (skip.indexOf(cls) >= 0 || skip.indexOf(app) >= 0) return;
+    callDBus("{service}", "{path}", "{iface}", "ReportFocus", cls + "|" + app);
+}}
+workspace.windowActivated.connect(report);
+report(workspace.activeWindow);
 """
 
 
@@ -151,6 +166,9 @@ class Engine:
         # un nombre por interfaz, para que el runner y la aplicación no se pisen
         self.window_script_name = f"py-abbr-active-window-{path.strip('/') or 'x'}"
         self.window_script = WINDOW_CACHE / f"{self.window_script_name}.js"
+        # the program where one writes (for `apps`), as the focus script says; None: unknown
+        self.focus_apps: list[str] | None = None
+        self.focus_script = ""  # its name, once loaded
 
     @staticmethod
     def display(text: str) -> tuple[str, dict]:
@@ -181,6 +199,7 @@ class Engine:
     def match(self, query: str) -> list[Result]:
         """The results of query, in no particular order."""
         self.cfg.reload_if_changed()
+        self.watch_focus()  # only does something the first time `apps` appears
         self.shown = {}
         self._clipboard = None  # la próxima consulta lo lee otra vez
         query, paste = split_paste(self.cfg, query)
@@ -205,7 +224,7 @@ class Engine:
         # "clip …" is the clipboard history only: abbreviations that mention the
         # clipboard in their description would only get in the way there
         matches = [] if clip_search is not None else \
-            find_matches(self.cfg, query, self.clipboard())
+            find_matches(self.cfg, query, self.clipboard(), self.focus_apps)
         scores = {a["key"]: self.usage.score(a["key"]) if self.cfg.rank_by_use else 0.0
                   for a, _, _ in matches}
         top = max(scores.values(), default=0.0) or 1.0
@@ -560,13 +579,32 @@ class Engine:
                 notify_copied(abbr, text)
             return
 
+        # what was on the clipboard, to put back after pasting (not for an entry of the
+        # history: pasting one makes it the clipboard again, on purpose)
+        restore = self.cfg.restore_clipboard and abbr.get("key") != "clipboard history"
+        before: dict = {}
+
         def with_window(apps: list[str]):
             keys = next((self.cfg.paste_keys[a] for a in apps if a in self.cfg.paste_keys), "ctrl+v")
             print(f"paste: window {apps or 'unknown'} -> {keys}", file=sys.stderr, flush=True)
             rich = html_text is not None and keys == "ctrl+v"  # terminals get plain text
+            if restore:
+                before.update(self.clipboard_now())
+                mark_pasting(text, html_text if rich else None)  # the history skips it
             set_clipboard(text, html_text if rich else None)
             threading.Thread(target=work, args=(keys, 0 if rich else back),
                              daemon=True).start()
+
+        def put_back():
+            try:
+                if before.get("image"):
+                    set_clipboard_image(before["image"], before["mime"])
+                elif before.get("text"):
+                    set_clipboard(before["text"])
+            except Exception as e:
+                print(f"clipboard not put back: {e}", file=sys.stderr)
+            self.busy -= 1
+            return False
 
         def work(keys: str, back: int):
             time.sleep(0.05)  # let the clipboard owner settle
@@ -579,6 +617,9 @@ class Engine:
 
         def done(error):
             self.busy -= 1
+            if error is None and before:
+                self.busy += 1  # until put_back()
+                GLib.timeout_add(RESTORE_AFTER_MS, put_back)
             if error is not None:
                 notify(tr("Copied, but could not paste"), str(error), "dialog-warning")
             elif self.cfg.notify or always_notify:
@@ -588,6 +629,18 @@ class Engine:
         # wait for the launcher to close, so the previous window has the focus again
         self.busy += 1  # until done(): the program must not end before it pastes
         GLib.timeout_add(int(self.paste_delay * 1000), lambda: self.active_window(with_window))
+
+    def clipboard_now(self) -> dict:
+        """What is on the clipboard now, to put it back: {"text": …}, or the picture of
+        py-abbr's history ({"image": path, "mime": …}) when there is no text; {} if empty."""
+        text = get_clipboard()
+        if text:
+            return {"text": text}
+        if self.cfg.clipboard["history"] == "own":
+            item = self.history.newest()
+            if item is not None and item["kind"] == "image":
+                return {"image": str(self.history.image_path(item)), "mime": item["mime"]}
+        return {}
 
     def active_window(self, callback) -> bool:
         """Find the focused window; callback gets its lowercase app ids ([] if unknown).
@@ -628,6 +681,25 @@ class Engine:
     def idle(self) -> bool:
         """Nothing pending: no paste, no lazy expansion, no answer awaited from KWin."""
         return self.busy == 0 and self.window_callback is None
+
+    def watch_focus(self) -> bool:
+        """Load the KWin script that tells which program has the focus, when some
+        abbreviation has `apps` (once). Whether it is loaded."""
+        if self.focus_script:
+            return True
+        if os.environ.get("PY_ABBR_NO_PLASMA") or not any(
+                a.get("apps") for a in self.cfg.abbrs.values()):
+            return False
+        name = f"py-abbr-focus-{self.service}"
+        if kwin_script(name, FOCUS_JS.format(service=self.service, path=self.path,
+                                             iface=self.iface)):
+            self.focus_script = name
+        return bool(self.focus_script)
+
+    def report_focus(self, ids: str) -> None:
+        """What ReportFocus gets from the focus script: "class|desktop" of the window
+        that took the focus."""
+        self.focus_apps = [i for i in str(ids).lower().split("|") if i] or None
 
     def report_window(self, ids: str) -> None:
         """What the front end's ReportWindow gets from the KWin script: "class|desktop"."""

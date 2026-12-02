@@ -60,6 +60,26 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.asked, [])
         dialog.close()
 
+    def test_new_options_of_4_4(self):
+        dialog = settings.SettingsDialog()
+        self.assertTrue(dialog.restore_check.isChecked())  # the default
+        dialog.restore_check.setChecked(False)
+        dialog.clip_ignore_edit.setPlainText("^\\d{6}$\n(?i)iban\n")
+        dialog.clip_age_spin.setValue(30)
+        dialog.select_key("sig")
+        dialog.apps_edit.setText("kate org.kde.kile")
+        self.assertTrue(dialog.save())
+        data = tomllib.loads(support.CONFIG.read_text())
+        self.assertFalse(data["settings"]["restore_clipboard"])
+        self.assertEqual(data["clipboard"]["ignore"], ["^\\d{6}$", "(?i)iban"])
+        self.assertEqual(data["clipboard"]["max_age_days"], 30)
+        self.assertEqual(data["abbr"]["sig"]["apps"], ["kate", "org.kde.kile"])
+        again = settings.SettingsDialog()  # and read back
+        again.select_key("sig")
+        self.assertEqual(again.apps_edit.text(), "kate org.kde.kile")
+        self.assertEqual(again.clip_age_spin.value(), 30)
+        self.assertFalse(again.restore_check.isChecked())
+
     def test_window_options(self):
         import py_abbr_app as app
 

@@ -266,6 +266,14 @@ Enter **copies** the result. To **paste** it too, write `|paste` at the end of t
 The result says "Enter pastes", so you know before pressing Enter. Without `|paste`
 nothing is pasted, only copied.
 
+After pasting, the clipboard is as it was before: half a second later, py-abbr puts back
+what you had copied (as plain text, or the picture, if it was a picture of its history),
+and the pasted abbreviation does not go into the clipboard history. So you can paste an
+abbreviation in the middle of copying and pasting other things. `restore_clipboard =
+false` in `[settings]` (tab General) leaves the abbreviation on the clipboard, as before
+4.4.0. Pasting an entry of the history is different: it stays on the clipboard, because
+this is why you chose it.
+
 For pasting, the runner must press Ctrl+V for you in the window that you were using before KRunner. For this it uses the
 "remote control" portal of Plasma, so nothing extra is needed. The first time you paste,
 Plasma asks if the program can control the keyboard: say yes and choose to remember it.
@@ -433,7 +441,9 @@ it for you, as the one of the tab Window does for the window.
 
 In the history, Enter copies an entry, Ctrl+Enter pastes it, Ctrl+P pins it (a pinned
 entry is never dropped, and comes first), and Shift+Delete deletes it. The right button
-has the same actions.
+has the same actions. Ctrl+N makes a new abbreviation with the text of the entry: the
+settings dialog opens with it, and its braces are doubled, so they stay braces and are
+not taken as placeholders.
 
 The history is kept by the window, so the window must be running: start it with the
 session (tab Window of the settings). It is saved in
@@ -443,6 +453,15 @@ session (tab Window of the settings). It is saved in
 - **Passwords.** What a password manager (like KeePassXC) marks as secret is never kept.
 - **Programs you exclude**, by their window class (tab Clipboard of the settings).
 - **Big copies.** More than 5 MB is not kept (you can change it).
+- **Texts you describe**, with regular expressions (tab Clipboard, "Not if it matches",
+  one a line; `ignore` in the file): for example `^\d{6}$` for the codes of six digits
+  that some sites send, or `(?i)iban` for anything that names an IBAN.
+- **Old entries.** With "Forget after" (`max_age_days`), the entries that you did not use
+  for so many days are deleted; the pinned ones stay. 0 (the default) keeps them.
+- **Anything, for a while.** In the menu of the tray icon, **Pause History** keeps nothing
+  for 5 minutes, an hour, or until you choose **Resume History**; the tooltip of the icon
+  says it while it is paused. From a script, `py-abbr app --pause-history 10` (minutes;
+  without a number, until `py-abbr app --resume-history`).
 
 When the program that copied something closes, the clipboard is empty; py-abbr puts back
 what you copied last (you can turn it off).
@@ -493,6 +512,7 @@ min_prefix_chars = 2
 cmd_timeout = 2.0
 notify = true
 rank_by_use = true
+restore_clipboard = true
 fuzzy = true
 language = "auto"
 disabled_groups = []
@@ -505,6 +525,7 @@ disabled_groups = []
 | `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
+| `restore_clipboard` | `true` | After pasting an abbreviation, what was on the clipboard is put back, and the abbreviation is not kept in the history. See [Copying and pasting](#copying-and-pasting). |
 | `fuzzy` | `true` | Also the names that have the letters you wrote, in the same order, with others between them: `mcrns` finds `macrons`. From 3 letters, after all the other matches. |
 | `language` | `"auto"` | The language of the interface: `"auto"` (Spanish if your system is in Spanish, if not English), `"en"` or `"es"`. It changes the window, the settings dialog, the results in KRunner and the notifications; the help and list pages and this README are only in English. |
 | `disabled_groups` | `[]` | Groups that are not offered in KRunner nor in the window, for example `["LaTeX"]`. |
@@ -592,6 +613,8 @@ images = true
 keep_contents = true
 primary = false
 exclude = []
+ignore = []
+max_age_days = 0
 ```
 
 | Setting | Default | Meaning |
@@ -603,6 +626,8 @@ exclude = []
 | `keep_contents` | `true` | Put the last entry back when the clipboard empties. |
 | `primary` | `false` | Keep also what is only selected. A selection that grows while you drag is one entry. |
 | `exclude` | `[]` | Programs (window class or desktop file name) whose copies are not kept, for example `["org.keepassxc.keepassxc"]`. |
+| `ignore` | `[]` | Regular expressions (Python syntax): a copied text that matches one of them is not kept, for example `['^\d{6}$']`. Write them between single quotes, so the backslashes stay. |
+| `max_age_days` | `0` | The entries not used for so many days are forgotten (the pinned ones stay). `0`: never. |
 
 ### `[abbr]`
 
@@ -643,6 +668,7 @@ All the fields of an abbreviation:
 | `format` | `"markdown"` or `"html"`: copied as formatted text. See [Formatted text](#formatted-text). |
 | `action` | `"open"`: Enter opens the result (a web page, a file or a folder) instead of copying it. |
 | `when` | A regular expression. When the clipboard matches it, writing only `ex` shows this abbreviation first. |
+| `apps` | Programs (window class or desktop file name), like `["kate", "org.kde.kile"]`: the abbreviation is offered only when you write in one of them, and comes first there when you write only `ex`. Only in Plasma, where KWin says which program it is; elsewhere it is offered everywhere. |
 | `propagate_case` | `true`: the result follows how you write the name. `ex Sig` gives it Capitalized, `ex SIG` in UPPERCASE. |
 
 ### `[paste_keys]`
@@ -874,6 +900,11 @@ formatted text.
   your letters in the same order, with others between, are found: `ex mcrns` finds
   `macrons`, with "the letters of “mcrns”" under it. The first letter must be the same.
   They come last, the closest first.
+- **Programs.** An abbreviation with `apps = ["kate"]` is offered only when you were
+  writing in Kate (in KRunner or in the window), and comes first there in the list of
+  `ex`. A small KWin script tells py-abbr which program has the focus; it is loaded only
+  when some abbreviation has `apps`. To know the name of a program, use the one of
+  `[paste_keys]`: its window class or its desktop file name.
 - **Case.** With `propagate_case = true`, `ex Sig` gives the result with capital and
   `ex SIG` all in capitals.
 
@@ -1000,6 +1031,7 @@ the same time. They use a copy of the example configuration and never touch your
 
     ./py_abbr_app.py [--hidden | --show | --clip | --no-tray | --quit]   # the window
     ./py_abbr_app.py --welcome      # the first steps again
+    ./py_abbr_app.py --pause-history [MINUTES] | --resume-history   # the clipboard history
     ./py_abbr_app.py --replace-klipper | --use-klipper   # the clipboard history in Plasma
 
 `--no-tray` starts, this time, a program of its own: it does not pass to the one that is

@@ -32,6 +32,29 @@ Las versiones publicadas están en
   correo, al navegador (como enlace, con `action = "open"`) o, si es una
   imagen del historial, al gestor de archivos. Las abreviaturas con
   formato van como texto con formato.
+- **El portapapeles como estaba, después de pegar.** Medio segundo
+  después de pegar una abreviatura vuelve lo que había en el
+  portapapeles, y la abreviatura no queda en el historial.
+  `restore_clipboard = false` en `[settings]` (pestaña General) lo deja
+  como antes. Pegar una entrada del historial la sigue dejando en el
+  portapapeles.
+- **Pausar el historial**, desde el menú del icono de la bandeja (5
+  minutos, una hora o hasta reanudarlo) o con `py-abbr app
+  --pause-history [MINUTOS]` y `--resume-history`. La descripción
+  emergente del icono dice que está en pausa.
+- **Textos que no se guardan, y entradas viejas olvidadas:** `ignore` en
+  `[clipboard]` (pestaña Portapapeles, «No si coincide con») recibe
+  expresiones regulares; un texto copiado que coincida con alguna no se
+  guarda. `max_age_days` («Olvidar tras») olvida las entradas que no se
+  usaron en tantos días; las fijadas se quedan.
+- **Ctrl+N sobre una entrada del historial** crea una abreviatura nueva
+  con su texto (con las llaves dobladas, para que sigan siendo llaves).
+- **Abreviaturas para algunos programas:** `apps = ["kate"]` ofrece una
+  abreviatura solo cuando se escribe en esos programas, y la pone primero
+  allí en la lista de la palabra clave sola. En Plasma lo dice un script
+  de KWin, que se carga solo si alguna abreviatura tiene `apps`; en otros
+  escritorios se ofrecen en todas partes. Un campo «Solo en» en la
+  configuración.
 - **Corregido:** una abreviatura con un error no tenía grupo en la
   ventana.
 - **Corregido:** con el Portapapeles apagado en la bandeja de Plasma, cada
