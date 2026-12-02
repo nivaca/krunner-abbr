@@ -26,7 +26,7 @@ Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON c
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 7500 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 10 400 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
