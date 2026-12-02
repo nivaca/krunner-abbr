@@ -176,7 +176,7 @@ class LuaAddOn(unittest.TestCase):
 
     def test_entries_from_the_answer(self):
         mark = qp.MARK
-        answer = "\x1e".join([f"2026-12-02\x1f2026-12-02  (isod)",
+        answer = "\x1e".join(["2026-12-02\x1f2026-12-02  (isod)",
                               f"{mark}py-abbr:1{mark}\x1fAsk (q) ▸",
                               'quote "é" 😀\\ x\x1fx'])
         lines = self.run_lua(
