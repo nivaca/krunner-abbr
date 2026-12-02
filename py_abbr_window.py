@@ -19,7 +19,7 @@ from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, autostart_broken, call_r
                          set_autostart)
 from py_abbr_clipboard import Watcher, describe
 from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, WINDOW_DEFAULTS,
-                            WINDOW_KEYS, Config, Usage, ensure_config)
+                            WINDOW_KEYS, Config, Searches, Usage, ensure_config)
 from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
 from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
 from py_abbr_filters import deaccent, markdown_to_html, one_line
@@ -496,6 +496,9 @@ class Launcher(QWidget):
         self.collapse(True)
         self.timer = QTimer(self, singleShot=True, interval=TYPING_DELAY)
         self.pending = False  # keys typed while the timer ran, not searched yet
+        self.searches = Searches()  # what was typed before, for Ctrl+Up and Ctrl+Down
+        self.browse: tuple[str, list[str], int] | None = None  # (typed, found, position)
+        self.from_history = False  # the line is being set from the searches
         self.timer.timeout.connect(self.typing_paused)
         self.line.textChanged.connect(self.typed)
         self.list.currentRowChanged.connect(self.show_preview)
@@ -559,6 +562,7 @@ class Launcher(QWidget):
         if token:  # Wayland: Qt hands it to the compositor when the window appears
             os.environ["XDG_ACTIVATION_TOKEN"] = token
         self.all_keys = False  # each time, the short line of keys
+        self.browse = None
         self.line.blockSignals(True)
         self.line.setText(text)
         self.line.blockSignals(False)
@@ -800,7 +804,8 @@ class Launcher(QWidget):
                      for name in WINDOW_KEYS}
         def keys_line(names):
             return (" · ".join(f"{key_label(self.keys[n])} {tr(KEY_WORDS[n])}" for n in names)
-                    + f" · Alt+1…{NUMBERED} · " + tr("Esc closes") + " · F1 " + tr("fewer keys"))
+                    + f" · Alt+1…{NUMBERED} · Ctrl+↑ " + tr("earlier searches") + " · "
+                    + tr("Esc closes") + " · F1 " + tr("fewer keys"))
         # the keys of the history only while the history is listed
         self.keys_hint = keys_line([n for n in WINDOW_KEYS if n not in HISTORY_KEYS])
         self.history_hint = keys_line(["key_copy", "key_paste", "key_keep", *HISTORY_KEYS,
@@ -837,12 +842,34 @@ class Launcher(QWidget):
     def typed(self, _text: str = "") -> None:
         """A key: the first one is searched at once; the ones that follow quickly wait
         until typing stops for TYPING_DELAY ms, so a fast word is one search."""
+        if not self.from_history:  # escribir deja de recorrer las búsquedas
+            self.browse = None
         if self.timer.isActive():
             self.pending = True
         else:
             self.pending = False
             self.refresh()
         self.timer.start()
+
+    def recall(self, step: int) -> None:
+        """Ctrl+Up (step 1): an older search that contains what is typed; Ctrl+Down
+        (step -1): a newer one, and at the end what was typed."""
+        if self.browse is None:
+            typed = self.line.text()
+            self.browse = (typed, self.searches.matching(typed), -1)
+        typed, found, pos = self.browse
+        pos = max(-1, min(len(found) - 1, pos + step))
+        self.browse = (typed, found, pos)
+        self.from_history = True
+        try:
+            self.line.setText(found[pos] if pos >= 0 else typed)
+        finally:
+            self.from_history = False
+        self.line.end(False)
+        if self.pending:  # se busca ya, sin esperar la pausa del tecleo
+            self.timer.stop()
+            self.pending = False
+            self.refresh()
 
     def typing_paused(self) -> None:
         if self.pending:
@@ -1043,6 +1070,8 @@ class Launcher(QWidget):
         match_id = result.id
         if paste and not match_id.startswith(PASTE_ID):
             match_id = PASTE_ID + match_id
+        if not action:  # lo escrito, para Ctrl+Up la próxima vez
+            self.searches.add(self.line.text())
         if not keep:
             self.hide()  # the previous window gets the focus back before pasting
         try:
@@ -1355,6 +1384,10 @@ class Launcher(QWidget):
             self.all_keys = not getattr(self, "all_keys", False)
             self.flash_timer.stop()
             self.show_keys()
+            return True
+        ctrl = event.modifiers() == Qt.KeyboardModifier.ControlModifier
+        if ctrl and key in (K.Key_Up, K.Key_Down):  # las búsquedas de antes
+            self.recall(1 if key == K.Key_Up else -1)
             return True
         moves = {K.Key_Down: 1, K.Key_Up: -1, K.Key_PageDown: PAGE, K.Key_PageUp: -PAGE}
         if key in moves and self.results:

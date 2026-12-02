@@ -372,13 +372,14 @@ their group, as in KRunner (`group_headers = false` in `[window]` turns the name
 | Alt+E | Opens the abbreviation in the settings dialog. |
 | Ctrl+N | Makes a new abbreviation: the settings dialog opens with it, named as the word you typed and with the text of the clipboard (if the name exists already, it opens that one). |
 | Ctrl+, | Opens the settings dialog (also in the menu of the tray icon). |
+| Ctrl+Up, Ctrl+Down | Bring back what you typed before (the searches after which you chose a result, the last 100), the older ones with Ctrl+Up. Only those that contain what is in the line: write `ai` and Ctrl+Up finds your earlier `\|ai(…)` chains. Typing stops it. They are kept in `~/.local/state/py-abbr/searches.json`. |
 | F1 | Shows all the keys in the line under the results, or again only the few of the chosen result. |
 | Esc | Closes the window. It closes also when you click somewhere else. |
 
 Enter, Ctrl+Enter, Ctrl+C, Alt+T, Alt+E, Ctrl+N and Ctrl+, can be changed in the tab
 **Keys** of the settings dialog. The line under the results shows the keys of now, but
 only the ones for the chosen result, and what Enter does with it ("Enter asks, then
-copies", "Enter opens"); F1 shows all of them. Esc, Tab, F1, the arrows and Alt+1 … Alt+9
+copies", "Enter opens"); F1 shows all of them. Esc, Tab, F1, the arrows, Ctrl+Up and Ctrl+Down and Alt+1 … Alt+9
 are fixed.
 
 The window is as tall as what it shows: the list shrinks to its results (up to `rows`),

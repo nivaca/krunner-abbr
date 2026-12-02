@@ -212,6 +212,45 @@ USAGE_HALF_LIFE = 30  # days for a use to count half as much
 RESULT_MAX = 300  # characters of the last result kept for lazy abbreviations
 
 
+SEARCHES_FILE = STATE_DIR / "searches.json"
+SEARCHES_KEPT = 100  # the searches of the window that Ctrl+Up brings back
+
+
+class Searches:
+    """What was typed in the window before choosing a result, the newest first: Ctrl+Up
+    and Ctrl+Down bring it back. Only on this computer, in searches.json."""
+
+    def __init__(self, path: Path | None = None, kept: int = SEARCHES_KEPT):
+        self.path = path or SEARCHES_FILE
+        self.kept = kept
+
+    def load(self) -> list[str]:
+        try:
+            data = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return []
+        return [s for s in data if isinstance(s, str)] if isinstance(data, list) else []
+
+    def add(self, text: str) -> None:
+        text = text.strip()
+        if not text:
+            return
+        # la más nueva arriba, sin repetirla
+        items = [text] + [s for s in self.load() if s != text]
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(items[:self.kept], ensure_ascii=False, indent=0))
+            os.replace(tmp, self.path)
+        except OSError as e:
+            print(f"cannot save the searches: {e}", file=sys.stderr)
+
+    def matching(self, part: str) -> list[str]:
+        """The searches that contain part (no case), but part itself; the newest first."""
+        low = part.strip().lower()
+        return [s for s in self.load() if low in s.lower() and s.strip() != part.strip()]
+
+
 class Usage:
     """How often and how recently each abbreviation was used, for ranking."""
 

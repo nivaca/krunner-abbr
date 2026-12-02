@@ -127,6 +127,7 @@ ES = {
     "No abbreviation matches.": "Ninguna abreviatura coincide.",
     "No abbreviation matches": "Ninguna abreviatura coincide",
     "in the text": "en el texto",
+    "earlier searches": "búsquedas anteriores",
     "nothing else matches": "nada más coincide",
     "Offer it when nothing matches, with what was typed":
         "Ofrecerla cuando nada coincide, con lo escrito",

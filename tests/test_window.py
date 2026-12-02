@@ -189,6 +189,28 @@ class Window(unittest.TestCase):
         self.assertEqual(self.desk.copied, [])
         self.assertTrue(self.window.preview.isHidden())
 
+    def test_earlier_searches(self):
+        self.window.searches.path.unlink(missing_ok=True)
+        for typed in ("isod", "sig", "|upper hola"):
+            self.type(typed)
+            self.key(Qt.Key.Key_Return)
+            self.window.popup()
+        self.assertEqual(self.window.searches.load(), ["|upper hola", "sig", "isod"])
+        ctrl = Qt.KeyboardModifier.ControlModifier
+        self.key(Qt.Key.Key_Up, ctrl)
+        self.assertEqual(self.window.line.text(), "|upper hola")
+        self.key(Qt.Key.Key_Up, ctrl)
+        self.assertEqual(self.window.line.text(), "sig")
+        self.key(Qt.Key.Key_Down, ctrl)
+        self.key(Qt.Key.Key_Down, ctrl)  # past the newest: what was typed (nothing)
+        self.assertEqual(self.window.line.text(), "")
+        self.window.line.setText("s")  # only those that contain it
+        self.key(Qt.Key.Key_Up, ctrl)
+        self.assertEqual(self.window.line.text(), "sig")
+        self.assertEqual(self.window.results[0].id.split("\x1f")[0], "sig")  # searched
+        self.window.line.setText("sigx")  # typing stops the browsing
+        self.assertIsNone(self.window.browse)
+
     def test_the_keys_of_the_row(self):
         self.type("isod")
         self.assertIn("Enter copies", self.window.hint.text())
