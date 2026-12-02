@@ -40,6 +40,7 @@ until then).
 - [Built-in commands](#built-in-commands)
 - [Copying and pasting](#copying-and-pasting)
 - [The window without KRunner](#the-window-without-krunner)
+- [Clipboard history](#clipboard-history)
 - [The configuration file](#the-configuration-file)
 - [Placeholders](#placeholders)
 - [Prompts and the form](#prompts-and-the-form)
@@ -386,6 +387,49 @@ The window and KRunner can be used at the same time; both read the same file and
 the uses together.
 
 
+## Clipboard history
+
+py-abbr keeps its own history of what you copy, so you don't need Klipper (or any other
+clipboard manager). It keeps text and pictures, and also, if you want, what you only
+select (the primary selection). Write `clip` in the window to see it (or `ex clip` in
+KRunner), with a word after it to search: `clip invoice`.
+
+For a shortcut like Meta+V, give a global shortcut to this command, that opens the window
+directly on the history:
+
+    py-abbr app --clip              # with the Fedora package
+    ./py_abbr_app.py --clip         # from the folder
+
+In the history, Enter copies an entry, Ctrl+Enter pastes it, Ctrl+P pins it (a pinned
+entry is never dropped, and comes first), and Shift+Delete deletes it. The right button
+has the same actions.
+
+The history is kept by the window, so the window must be running: start it with the
+session (tab Window of the settings). It is saved in
+`~/.local/state/py-abbr/clipboard.sqlite3`, and the pictures beside it, in
+`clipboard-images/`. Some things are never kept, or only as you say:
+
+- **Passwords.** What a password manager (like KeePassXC) marks as secret is never kept.
+- **Programs you exclude**, by their window class (tab Clipboard of the settings).
+- **Big copies.** More than 5 MB is not kept (you can change it).
+
+When the program that copied something closes, the clipboard is empty; py-abbr puts back
+what you copied last (you can turn it off).
+
+**How it watches the clipboard.** On Wayland it uses `wl-paste --watch` (from
+wl-clipboard), which needs the "data control" protocol of the desktop: KWin and the
+wlroots desktops (Sway, Hyprland…) have it. GNOME does not, so there, and on X11, a small
+helper watches the clipboard of X11 (on GNOME, through XWayland). The ideas come from
+CopyQ, cliphist, GPaste and other clipboard managers: see
+[docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
+
+**Klipper.** In Plasma, Klipper keeps a history too. Two programs that keep the clipboard
+can step on each other, so with py-abbr's history turn Klipper off: right click the
+clipboard icon in the system tray, Configure System Tray, Entries, and Clipboard:
+Disabled. If you prefer Klipper, choose "Klipper's" in the tab Clipboard of the
+settings (`history = "klipper"`); then `clip` lists Klipper's history, as before.
+
+
 ## The configuration file
 
 Everything is in `~/.config/py-abbr/abbreviations.toml`, in [TOML](https://toml.io)
@@ -463,6 +507,32 @@ recent = false
 
 A wrong value (a word where a number goes, a width of 5000) is not an error: the window
 uses the nearest good value, or the default.
+
+### `[clipboard]`
+
+The [clipboard history](#clipboard-history). The settings dialog writes them in its tab
+Clipboard.
+
+```toml
+[clipboard]
+history = "own"
+max_items = 200
+max_size_mb = 5.0
+images = true
+keep_contents = true
+primary = false
+exclude = []
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `history` | `"own"` | `"own"`: py-abbr keeps the history (the window must be running). `"klipper"`: Klipper's, as before. |
+| `max_items` | `200` | Entries kept, from 10 to 5000. The pinned ones are not counted. |
+| `max_size_mb` | `5.0` | Bigger copies are not kept. |
+| `images` | `true` | Keep pictures too. |
+| `keep_contents` | `true` | Put the last entry back when the clipboard empties. |
+| `primary` | `false` | Keep also what is only selected. A selection that grows while you drag is one entry. |
+| `exclude` | `[]` | Programs (window class or desktop file name) whose copies are not kept, for example `["org.keepassxc.keepassxc"]`. |
 
 ### `[abbr]`
 
@@ -851,7 +921,7 @@ With `--expand`, the prompts are asked in the terminal.
 The tests run with `python3 tools/test.py`: every test file in a process of its own, all at
 the same time. They use a copy of the example configuration and never touch your clipboard.
 
-    ./py_abbr_app.py [--hidden | --show | --no-tray | --quit]   # the window without KRunner
+    ./py_abbr_app.py [--hidden | --show | --clip | --no-tray | --quit]   # the window
 
 `--no-tray` starts, this time, a program of its own: it does not pass to the one that is
 running (so a version from the source can be tried without closing the installed one), it
@@ -865,6 +935,7 @@ paste or the question it was doing). It can not go with `--hidden`.
 |---|---|
 | `~/.config/py-abbr/abbreviations.toml` | Your abbreviations and settings. |
 | `~/.config/py-abbr/abbreviations.toml.bak` | The previous version, after saving with the dialog or importing. |
+| `~/.local/state/py-abbr/clipboard.sqlite3` | The clipboard history (and its pictures in `clipboard-images/`). |
 | `~/.local/state/py-abbr/usage.json` | How many times and when you used each abbreviation. |
 | `~/.cache/py-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |

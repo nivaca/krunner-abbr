@@ -297,10 +297,35 @@ One surprise: Qt's own Spanish names the Enter key "Retorno", so the
 window writes its keys from Qt's untranslated names, and calls it Intro,
 as Spanish keyboards do.
 
+11. A clipboard history
+----------------------
+
+Then I wanted py-abbr to keep the clipboard itself, so that Klipper is
+not needed and the same history is there on any desktop.  Before
+writing anything I read how the free clipboard managers do it: CopyQ,
+cliphist, GPaste, diodon, greenclip, clipse, clipcat and wl-clipboard.
+On Wayland a program can see the clipboard change only through the
+compositor's "data control" protocol, which KWin has; `wl-paste --watch`
+uses it, and cliphist is built on nothing else.  GNOME lacks it, and
+CopyQ reads the clipboard there through XWayland; py-abbr does the same,
+and on X11, with a small helper.  Password managers mark what they copy
+as secret, and that is never kept.
+
+The history is a SQLite file beside the usage counts, with the pictures
+as files: the resident window keeps it, and KRunner reads it too.  A
+copy made again goes back to the top; the pinned entries are never
+dropped by the limits; a selection that grows while the mouse drags is
+one entry, not twenty.  When the program that copied closes, the
+clipboard empties, and py-abbr puts back the last entry; I tried it on
+my desktop first, and saw that Klipper does the same at once, so py-abbr
+waits a moment and does it only if the clipboard is still empty.  In
+the window, `py-abbr app --clip` opens the history directly, for a key
+like Meta+V, with its own keys to pin and delete.
+
 Testing
 -------
 
-The program has 95 tests in `tests/`.  They check the filters, the
+The program has 114 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

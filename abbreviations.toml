@@ -130,6 +130,15 @@ key_keep = "Ctrl+C"        # copy and keep the window open (with text chosen in 
 key_new = "Ctrl+N"         # a new abbreviation, named as the word typed, with the clipboard
 recent = false         # true: when the window opens, it shows the last ones used
 
+[clipboard]            # py-abbr's clipboard history ("clip" in the window and in KRunner)
+history = "own"        # "own" (the window keeps it: start it with the session) or "klipper"
+max_items = 200        # entries kept; the pinned ones are always kept
+max_size_mb = 5.0      # bigger copies are not kept
+images = true          # keep pictures too
+keep_contents = true   # put the last entry back when the clipboard empties
+primary = false        # keep also what is only selected
+exclude = []           # programs whose copies are not kept, e.g. ["org.keepassxc.keepassxc"]
+
 [abbr]
 # --- dates & times
 isod = { text = "{date}", description = "Today's date (ISO)", aliases = ["today"] }

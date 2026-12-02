@@ -26,7 +26,8 @@ from py_abbr_qt.QtWidgets import (
 )
 
 from py_abbr_config import (
-    COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG, PASTE_DELAY_RANGE, ROWS_RANGE,
+    CLIPBOARD_DEFAULTS, COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG,
+    MAX_ITEMS_RANGE, PASTE_DELAY_RANGE, ROWS_RANGE, clipboard_settings,
     WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
 from py_abbr_filters import FILTERS, markdown_to_html, one_line
@@ -42,7 +43,8 @@ KEY_RE = re.compile(r"^\S+$")
 KEY_LABELS = {"key_copy": "Copy the result", "key_paste": "Copy, close and paste",
               "key_keep": "Copy and keep the window", "key_template": "Copy the template",
               "key_edit": "Edit the abbreviation", "key_new": "New abbreviation",
-              "key_settings": "Open the settings"}
+              "key_settings": "Open the settings", "key_pin": "Pin (history)",
+              "key_delete": "Delete (history)"}
 # list items: the index in SettingsDialog.entries (None on a group header), and the group
 ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -111,6 +113,7 @@ def load_config(path) -> tuple[dict, list[dict]]:
     settings = data.get("settings", {})
     settings["paste_keys"] = data.get("paste_keys", {})
     settings["window"] = window_settings(data.get("window", {}), settings)
+    settings["clipboard"] = clipboard_settings(data.get("clipboard", {}))
     settings.pop("tray_icon", None)  # ahora está en [window]
     entries = []
     for key, val in data.get("abbr", {}).items():
@@ -170,6 +173,18 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
             out.append(f"{key} = {'true' if value else 'false'}")
         elif isinstance(default, str):
             out.append(f"{key} = {toml_str(value)}")
+        else:
+            out.append(f"{key} = {value}")
+    clipboard = settings.get("clipboard") or CLIPBOARD_DEFAULTS
+    out += ["", "[clipboard]"]
+    for key, default in CLIPBOARD_DEFAULTS.items():
+        value = clipboard.get(key, default)
+        if isinstance(default, bool):
+            out.append(f"{key} = {'true' if value else 'false'}")
+        elif isinstance(default, str):
+            out.append(f"{key} = {toml_str(value)}")
+        elif isinstance(default, list):
+            out.append(f"{key} = [" + ", ".join(toml_str(v) for v in value) + "]")
         else:
             out.append(f"{key} = {value}")
     if settings.get("paste_keys"):
@@ -289,6 +304,7 @@ class SettingsDialog(QDialog):
                     "Window")
         tabs.addTab(self._build_keys_tab(), QIcon.fromTheme("preferences-desktop-keyboard"),
                     "Keys")
+        tabs.addTab(self._build_clipboard_tab(), QIcon.fromTheme("edit-paste"), "Clipboard")
         # al final: lo que solo vale para KRunner
         tabs.addTab(self._build_krunner_tab(), QIcon.fromTheme("krunner"), "KRunner")
 
@@ -386,6 +402,87 @@ class SettingsDialog(QDialog):
         self.trigger_example = QLabel()
         form.addRow("", self.trigger_example)
         return w
+
+    def _build_clipboard_tab(self) -> QWidget:
+        """py-abbr's clipboard history ([clipboard] in the file)."""
+        w = QWidget()
+        form = QFormLayout(w)
+        self.history_combo = QComboBox()
+        self.history_combo.addItem("py-abbr's own", "own")
+        self.history_combo.addItem("Klipper's (Plasma)", "klipper")
+        form.addRow("History:", self.history_combo)
+        form.addRow("", self._hint(
+            "With py-abbr's own history, the window (which must be running: start it with "
+            "the session) keeps what you copy, and <code>clip …</code> lists it in the "
+            "window and in KRunner. Turn Klipper off then (in the system tray settings), so "
+            "that only one program keeps the clipboard."
+        ))
+        self.clip_items_spin = QSpinBox(minimum=MAX_ITEMS_RANGE[0], maximum=MAX_ITEMS_RANGE[1],
+                                        singleStep=50, suffix=" entries")
+        form.addRow("Keep:", self.clip_items_spin)
+        self.clip_size_spin = QDoubleSpinBox(minimum=0.1, maximum=100, singleStep=1,
+                                             decimals=1, suffix=" MB")
+        form.addRow("At most:", self.clip_size_spin)
+        form.addRow("", self._hint(
+            "The pinned entries are always kept. Bigger copies are not kept."
+        ))
+        self.clip_images_check = QCheckBox("Keep pictures too")
+        form.addRow("Pictures:", self.clip_images_check)
+        self.clip_keep_check = QCheckBox("Put the last entry back when the clipboard empties")
+        form.addRow("Contents:", self.clip_keep_check)
+        form.addRow("", self._hint(
+            "When the program that copied something closes, the clipboard empties; with "
+            "this, py-abbr puts back what you copied last."
+        ))
+        self.clip_primary_check = QCheckBox("Keep also what is only selected")
+        form.addRow("Selection:", self.clip_primary_check)
+        self.clip_exclude_edit = QLineEdit(placeholderText="e.g. org.keepassxc.KeePassXC")
+        form.addRow("Not from:", self.clip_exclude_edit)
+        form.addRow("", self._hint(
+            "Programs (their window class or desktop file name, comma-separated) whose "
+            "copies are not kept. What a password manager marks as secret is never kept."
+        ))
+        clear = QPushButton(QIcon.fromTheme("edit-clear-history"), "Clear History")
+        clear.clicked.connect(self.clear_history)
+        form.addRow("", clear)
+        for widget in (self.clip_images_check, self.clip_keep_check, self.clip_primary_check):
+            widget.toggled.connect(self._general_changed)
+        for spin in (self.clip_items_spin, self.clip_size_spin):
+            spin.valueChanged.connect(self._general_changed)
+        self.history_combo.currentIndexChanged.connect(self._general_changed)
+        self.clip_exclude_edit.textChanged.connect(self._general_changed)
+        return w
+
+    def _load_clipboard(self, clipboard: dict) -> None:
+        self.history_combo.setCurrentIndex(0 if clipboard["history"] == "own" else 1)
+        self.clip_items_spin.setValue(clipboard["max_items"])
+        self.clip_size_spin.setValue(clipboard["max_size_mb"])
+        self.clip_images_check.setChecked(clipboard["images"])
+        self.clip_keep_check.setChecked(clipboard["keep_contents"])
+        self.clip_primary_check.setChecked(clipboard["primary"])
+        self.clip_exclude_edit.setText(", ".join(clipboard["exclude"]))
+
+    def _clipboard_settings(self) -> dict:
+        return clipboard_settings({
+            "history": self.history_combo.currentData(),
+            "max_items": self.clip_items_spin.value(),
+            "max_size_mb": round(self.clip_size_spin.value(), 1),
+            "images": self.clip_images_check.isChecked(),
+            "keep_contents": self.clip_keep_check.isChecked(),
+            "primary": self.clip_primary_check.isChecked(),
+            "exclude": [p.strip() for p in self.clip_exclude_edit.text().split(",")
+                        if p.strip()],
+        })
+
+    def clear_history(self) -> None:
+        """Delete py-abbr's clipboard history, but the pinned entries (asked first)."""
+        from py_abbr_clipboard import History
+
+        if QMessageBox.question(self, tr("Clear History"),
+                                tr("Delete the clipboard history? The pinned entries stay.")
+                                ) != QMessageBox.StandardButton.Yes:
+            return
+        History().clear(keep_pinned=True)
 
     def _build_keys_tab(self) -> QWidget:
         """The keys of the window ([window] key_… in the file)."""
@@ -718,6 +815,7 @@ class SettingsDialog(QDialog):
         self.language_combo.setCurrentIndex(LANGUAGES.index(language)
                                             if language in LANGUAGES else 0)
         self._load_window(settings.get("window") or window_settings({}))
+        self._load_clipboard(settings.get("clipboard") or clipboard_settings({}))
         self.disabled_groups_edit.setText(", ".join(as_list(settings.get("disabled_groups", []))))
         self.loading = False
         self.removed.clear()
@@ -759,6 +857,7 @@ class SettingsDialog(QDialog):
             "rank_by_use": self.rank_check.isChecked(),
             "language": self.language_combo.currentData(),
             "window": self._window_settings(),
+            "clipboard": self._clipboard_settings(),
             "disabled_groups": [g.strip() for g in self.disabled_groups_edit.text().split(",")
                                 if g.strip()],
             "paste_keys": self.paste_keys,

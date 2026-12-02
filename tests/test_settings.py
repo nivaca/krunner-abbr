@@ -100,9 +100,9 @@ class Settings(unittest.TestCase):
         dialog = settings.SettingsDialog()
         tabs = dialog.findChild(QTabWidget)
         self.assertEqual([tabs.tabText(i) for i in range(tabs.count())],
-                         ["General", "Abbreviations", "Window", "Keys", "KRunner"])
+                         ["General", "Abbreviations", "Window", "Keys", "Clipboard", "KRunner"])
         # the keyword lives in the last tab
-        self.assertIs(tabs.widget(4).isAncestorOf(dialog.prefix_edit), True)
+        self.assertIs(tabs.widget(5).isAncestorOf(dialog.prefix_edit), True)
         self.assertFalse(dialog.center_check.isChecked())
         self.assertEqual(dialog.paste_delay_spin.value(), 0.5)
         self.assertEqual(dialog.key_edits["key_paste"].keySequence().toString(), "Ctrl+Return")

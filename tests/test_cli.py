@@ -49,7 +49,9 @@ class Cli(unittest.TestCase):
         done = cli("--hidden", "--no-tray", script="py_abbr_app.py")
         self.assertEqual(done.returncode, 2)
         self.assertIn("can't go together", done.stderr)
-        self.assertIn("--no-tray", cli("--help", script="py_abbr_app.py").stdout)
+        shown = cli("--help", script="py_abbr_app.py").stdout
+        self.assertIn("--no-tray", shown)
+        self.assertIn("--clip", shown)
 
     def test_app_asks_the_running_one(self):
         import py_abbr_app as app

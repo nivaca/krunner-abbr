@@ -87,6 +87,17 @@ def set_clipboard(text: str, html_text: str | None = None) -> None:
     raise RuntimeError("no clipboard backend available (Klipper, wl-copy, xclip)")
 
 
+def set_clipboard_image(path, mime: str) -> None:
+    """Copy the picture in the file path, of type mime (image/png…)."""
+    for cmd in (["wl-copy", "--type", mime], ["xclip", "-selection", "clipboard", "-t", mime]):
+        if shutil.which(cmd[0]):
+            with open(path, "rb") as data:  # wl-copy and xclip stay, serving it
+                subprocess.Popen(cmd, stdin=data, start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    raise RuntimeError("no clipboard program for pictures (wl-copy, xclip)")
+
+
 # key name -> (evdev code for the portal and ydotool, wtype name, xdotool name)
 KEYS = {
     "ctrl": (29, "ctrl", "ctrl"), "shift": (42, "shift", "shift"), "alt": (56, "alt", "alt"),

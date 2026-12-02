@@ -16,9 +16,10 @@ from dbus.mainloop.glib import DBusGMainLoop, threads_init
 
 from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, AUTOSTART, autostart_enabled,
                          call_running, set_autostart)
-from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, RECENT, WINDOW_DEFAULTS, WINDOW_KEYS,
-                            Config, Usage, ensure_config)
-from py_abbr_desktop import notify
+from py_abbr_clipboard import Watcher
+from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, RECENT, WINDOW_DEFAULTS,
+                            WINDOW_KEYS, Config, Usage, ensure_config)
+from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
 from py_abbr_engine import Engine, Result, kwin_script
 from py_abbr_filters import deaccent, markdown_to_html
 from py_abbr_i18n import install_qt_translations, language, tr
@@ -39,13 +40,15 @@ KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
 # lo que hace cada tecla configurable, para la línea de teclas bajo la lista
 KEY_WORDS = {"key_copy": "copies", "key_paste": "pastes", "key_keep": "copies and stays",
              "key_template": "template", "key_edit": "edit", "key_new": "new",
-             "key_settings": "settings"}
+             "key_settings": "settings", "key_pin": "pin", "key_delete": "delete"}
 # the actions of the menu of a result (right click), with the key that does the same
 MENU_ACTIONS = (("key_copy", "Copy", "edit-copy"),
                 ("key_keep", "Copy and keep the window open", "edit-copy"),
                 ("key_paste", "Copy, close and paste", "edit-paste"),
                 ("key_template", "Copy the template", "text-x-generic"),
-                ("key_edit", "Edit the abbreviation", "document-edit"))
+                ("key_edit", "Edit the abbreviation", "document-edit"),
+                ("key_pin", "Pin or unpin", "pin"),
+                ("key_delete", "Delete from the history", "edit-delete"))
 NUMBERED = 9  # Alt+1 … Alt+9 copy the first nine results
 FLASH_MS = 1500  # how long the line of keys says what was copied
 MODIFIER_KEYS = {Qt.Key.Key_Shift, Qt.Key.Key_Control, Qt.Key.Key_Alt, Qt.Key.Key_Meta,
@@ -192,10 +195,13 @@ class Delegate(QStyledItemDelegate):
         self.launcher = launcher
         self.icons: dict[str, QIcon] = {}  # QIcon.fromTheme busca en disco: una vez por nombre
 
-    def icon(self, name: str) -> QIcon:
-        if name not in self.icons:
-            self.icons[name] = QIcon.fromTheme(name, QIcon.fromTheme("edit-paste"))
-        return self.icons[name]
+    def icon(self, name: str, image: str = "") -> QIcon:
+        """The icon of a result: a theme icon, or the picture itself (the history)."""
+        key = image or name
+        if key not in self.icons:
+            self.icons[key] = QIcon(QPixmap(image)) if image else \
+                QIcon.fromTheme(name, QIcon.fromTheme("edit-paste"))
+        return self.icons[key]
 
     def sizeHint(self, option, index):
         return QSize(self.launcher.width() - 40, row_height(option.fontMetrics.height()))
@@ -248,7 +254,8 @@ class Delegate(QStyledItemDelegate):
             painter.restore()
         rect = rect.adjusted(number_width, 0, 0, 0)
         size = rect.height() - 4
-        self.icon(result.icon).paint(painter, QRect(rect.left(), rect.top() + 2, size, size))
+        self.icon(result.icon, result.props.get("image", "")).paint(
+            painter, QRect(rect.left(), rect.top() + 2, size, size))
         text_rect = rect.adjusted(size + 10, 0, 0, 0)
         top = text_rect.adjusted(0, 0, 0, -text_rect.height() // 2)
         bottom = text_rect.adjusted(0, text_rect.height() // 2, 0, 0)
@@ -282,6 +289,7 @@ class Launcher(QWidget):
         # --no-tray: sin icono, y el programa termina al cerrarse la ventana (cuando acaba
         # lo que estaba pegando o preguntando)
         self.no_tray = False
+        self.clip_watcher: Watcher | None = None
         self.idle_timer = QTimer(self, interval=300)
         self.idle_timer.timeout.connect(self.quit_if_done)
         self._build()
@@ -304,7 +312,7 @@ class Launcher(QWidget):
         self.list.customContextMenuRequested.connect(self.result_menu)
         self.line.installEventFilter(self)  # every key of the window goes through it
         self.flash_timer = QTimer(self, singleShot=True, interval=FLASH_MS)
-        self.flash_timer.timeout.connect(lambda: self.hint.setText(self.keys_hint))
+        self.flash_timer.timeout.connect(self.show_keys)
 
     def _build(self) -> None:
         self.box = box = QFrame(self)
@@ -333,12 +341,12 @@ class Launcher(QWidget):
 
     # ------------------------------------------------------------ showing
 
-    def popup(self, token: str = "") -> None:
-        """Show the window empty, with the full list, and take the focus."""
+    def popup(self, token: str = "", text: str = "") -> None:
+        """Show the window with text in the line (empty: the usual), and take the focus."""
         if token:  # Wayland: Qt hands it to the compositor when the window appears
             os.environ["XDG_ACTIVATION_TOKEN"] = token
         self.line.blockSignals(True)
-        self.line.clear()
+        self.line.setText(text)
         self.line.blockSignals(False)
         self.timer.stop()
         self.refresh()
@@ -456,10 +464,13 @@ class Launcher(QWidget):
         # las teclas: las que Qt no entienda vuelven a las de siempre
         self.keys = {name: key_text(window[name]) or key_text(WINDOW_DEFAULTS[name])
                      for name in WINDOW_KEYS}
-        self.keys_hint = (" · ".join(f"{key_label(self.keys[name])} {tr(KEY_WORDS[name])}"
-                                     for name in WINDOW_KEYS)
-                          + f" · Alt+1…{NUMBERED} · " + tr("Esc closes"))
-        self.hint.setText(self.keys_hint)
+        def keys_line(names):
+            return (" · ".join(f"{key_label(self.keys[n])} {tr(KEY_WORDS[n])}" for n in names)
+                    + f" · Alt+1…{NUMBERED} · " + tr("Esc closes"))
+        # the keys of the history only while the history is listed
+        self.keys_hint = keys_line([n for n in WINDOW_KEYS if n not in HISTORY_KEYS])
+        self.history_hint = keys_line(["key_copy", "key_paste", "key_keep", *HISTORY_KEYS])
+        self.show_keys()
         self.engine.paste_delay = window["paste_delay"]
         if self.tray is not None:  # the texts of the tray menu, and the key of the settings
             for action, text in self.tray.texts:
@@ -518,6 +529,14 @@ class Launcher(QWidget):
         # como KRunner: primero la categoría, luego la relevancia
         self.fill(sorted(results, key=lambda r: (-r.category, -r.relevance)))
 
+    def in_history(self) -> bool:
+        """Whether the results are the clipboard history ("clip …")."""
+        first = self.line.text().split(maxsplit=1)
+        return bool(first) and first[0].lower() == CLIP_WORD
+
+    def show_keys(self) -> None:
+        self.hint.setText(self.history_hint if self.in_history() else self.keys_hint)
+
     def recent_results(self) -> list[Result]:
         """The abbreviations used last (RECENT of them), the most recent first."""
         usage = self.engine.usage.load()
@@ -532,6 +551,8 @@ class Launcher(QWidget):
 
     def fill(self, results: list[Result]) -> None:
         self.results = results
+        if not self.flash_timer.isActive():
+            self.show_keys()
         self.list.setUpdatesEnabled(False)  # one repaint, not one per row
         self.list.clear()
         for row, result in enumerate(self.results):
@@ -554,6 +575,11 @@ class Launcher(QWidget):
         text = self.engine.shown.get(bare)
         abbr = self.engine.cfg.abbrs.get(bare.split("\x1f", 1)[0].lower()) \
             if "\x1f" in bare else None
+        if result.props.get("image"):  # a picture of the history
+            height = max(20, self.preview.height() - 16)
+            self.preview.setHtml(f'<img src="file://{html.escape(result.props["image"])}" '
+                                 f'height="{height}">')
+            return
         if text is not None:
             text = split_cursor(text)[0]
             fmt = (abbr or {}).get("format", "")
@@ -642,6 +668,23 @@ class Launcher(QWidget):
         self.hide()
         open_settings(name, new_text=text)
 
+    def history_action(self, name: str, row: int | None = None) -> None:
+        """Pin, unpin or delete an entry of the clipboard history."""
+        row = self.list.currentRow() if row is None else row
+        result = self.result_at(row)
+        if result is None:
+            return
+        if name == "key_pin":
+            done = self.engine.history_item(result.id) is not None
+            if done:
+                pinned = self.engine.pin(result.id)
+                self.flash(tr("Pinned") if pinned else tr("Unpinned"))
+        else:
+            done = self.engine.forget(result.id)
+        if done:  # the list again, on the same place
+            self.refresh()
+            self.list.setCurrentRow(min(row, len(self.results) - 1))
+
     def result_menu(self, pos) -> None:
         """The menu of a result (right click): its actions, with their keys."""
         item = self.list.itemAt(pos)
@@ -657,6 +700,8 @@ class Launcher(QWidget):
             word = name.removeprefix("key_")
             if word in ("template", "edit"):
                 action.setEnabled(word in result.props.get("actions", []))
+            if name in HISTORY_KEYS:  # only the entries of py-abbr's history
+                action.setEnabled(self.engine.history_item(result.id) is not None)
             action.setData(name)
         chosen = self.menu_exec(menu, self.list.viewport().mapToGlobal(pos))
         if chosen is not None:
@@ -678,6 +723,8 @@ class Launcher(QWidget):
             self.open_settings()
         elif name == "key_new":
             self.new_abbreviation()
+        elif name in ("key_pin", "key_delete"):
+            self.history_action(name, row)
         else:
             self.activate(row, action=name.removeprefix("key_"))
 
@@ -773,6 +820,33 @@ def sync_tray(window: Launcher) -> None:
         window.tray = None
 
 
+def sync_watcher(window: Launcher) -> None:
+    """Watch the clipboard while [clipboard] history is "own" (not with --no-tray: the
+    resident one does it); start again when what it watches changes."""
+    settings = window.engine.cfg.clipboard
+    wanted = settings["history"] == "own" and not window.no_tray
+    key = (wanted, settings["primary"])
+    if key == getattr(window, "watching", None):
+        return
+    window.watching = key
+    watcher = getattr(window, "clip_watcher", None)
+    if watcher is not None:
+        watcher.stop()
+        window.clip_watcher = None
+    if not wanted:
+        return
+
+    def set_entry(item):  # keep the contents: the newest entry back on the clipboard
+        if item["kind"] == "image":
+            set_clipboard_image(window.engine.history.image_path(item), item["mime"])
+        else:
+            set_clipboard(item["text"])
+
+    window.clip_watcher = Watcher(window.engine.history, lambda: window.engine.cfg.clipboard,
+                                  window.engine.active_window, set_entry)
+    window.clip_watcher.start()
+
+
 def watch_config(window: Launcher) -> QFileSystemWatcher:
     """Follow the configuration file, so the settings dialog acts at once."""
     watcher = QFileSystemWatcher(window)
@@ -783,6 +857,7 @@ def watch_config(window: Launcher) -> QFileSystemWatcher:
         if path not in watcher.files() and os.path.exists(path):
             watcher.addPath(path)
         sync_tray(window)
+        sync_watcher(window)
 
     watcher.addPath(path)
     watcher.addPath(os.path.dirname(path))  # para ver el archivo nuevo
@@ -838,6 +913,11 @@ class AppBus(dbus.service.Object):
         self.window.popup(str(token))
 
     @dbus.service.method(APP_SERVICE, in_signature="s")
+    def ShowClip(self, token: str):
+        """The window on the clipboard history (py-abbr app --clip)."""
+        self.window.popup(str(token), CLIP_WORD + " ")
+
+    @dbus.service.method(APP_SERVICE, in_signature="s")
     def Toggle(self, token: str):
         self.window.toggle(str(token))
 
@@ -851,7 +931,8 @@ class AppBus(dbus.service.Object):
         self.window.engine.report_window(str(ids))
 
 
-def run(hidden: bool, show: bool, token: str, no_tray: bool = False) -> None:
+def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
+        clip: bool = False) -> None:
     """Start the app: own the D-Bus name, build the window, run Qt's loop.
 
     With no_tray, a program of its own, beside one that may be running: a D-Bus name of
@@ -884,9 +965,12 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False) -> None:
     window = Launcher(engine)
     window.no_tray = no_tray
     sync_tray(window)  # the tray icon, if the settings want it
+    sync_watcher(window)  # the clipboard history, if the settings want it
     window.watcher = watch_config(window)
+    # al salir, los wl-paste que miran el portapapeles se van también
+    app.aboutToQuit.connect(lambda: window.clip_watcher and window.clip_watcher.stop())
     AppBus(name, window)
     # escondida, se abre con la combinación de teclas (o con el icono, si lo hay)
     if not hidden:
-        window.popup(token)
+        window.popup(token, CLIP_WORD + " " if clip else "")
     sys.exit(app.exec())

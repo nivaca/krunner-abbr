@@ -22,8 +22,9 @@ from typing import NamedTuple
 from gi.repository import GLib
 
 from py_abbr_config import Config, Usage
+from py_abbr_clipboard import History, describe
 from py_abbr_desktop import (get_clipboard, get_clipboard_history, notify, open_url,
-                                  paste_clipboard, set_clipboard)
+                                  paste_clipboard, set_clipboard, set_clipboard_image)
 from py_abbr_filters import (FILTERS, deaccent, markdown_to_html, one_line,
                                   parse_filter_chain, preview)
 from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CLIP_ID, CLIP_MAX,
@@ -127,6 +128,7 @@ class Engine:
         # name, but for a window started with --no-tray, which has a name of its own)
         self.service, self.path, self.iface = service, path, iface or service
         self.busy = 0  # pastes and lazy expansions not finished yet
+        self.history = History()  # py-abbr's clipboard history ([clipboard] history = "own")
         # expansions shown in the last query, so Run copies exactly what was displayed
         self.shown: dict[str, str] = {}
         self.window_callback = None  # waiting for report_window
@@ -187,7 +189,10 @@ class Engine:
         clip_search = word_query(self.cfg, query, CLIP_WORD)
         if clip_search is not None:
             results.extend(self.clip_results(clip_search))
-        matches = find_matches(self.cfg, query, self.clipboard())
+        # "clip …" is the clipboard history only: abbreviations that mention the
+        # clipboard in their description would only get in the way there
+        matches = [] if clip_search is not None else \
+            find_matches(self.cfg, query, self.clipboard())
         scores = {a["key"]: self.usage.score(a["key"]) if self.cfg.rank_by_use else 0.0
                   for a, _, _ in matches}
         top = max(scores.values(), default=0.0) or 1.0
@@ -309,6 +314,8 @@ class Engine:
 
     def clip_results(self, search: str) -> list:
         """The clipboard history, filtered by search (ignoring case and accents)."""
+        if self.cfg.clipboard["history"] == "own":
+            return self.own_clip_results(search)
         want = deaccent(search).lower()
         results = []
         for pos, text in enumerate(get_clipboard_history(), 1):
@@ -335,6 +342,88 @@ class Engine:
                              "actions": []}))
         return results
 
+    def own_clip_results(self, search: str) -> list:
+        """py-abbr's own history: the pinned entries first, then the newest."""
+        results = []
+        for pos, item in enumerate(self.history.items(search, CLIP_MAX), 1):
+            match_id = f"{CLIP_ID}h{item['id']}"
+            notes = [tr("pinned")] if item["pinned"] else []
+            props = {"category": tr("Clipboard history"), "actions": [], "pinned": item["pinned"]}
+            if item["kind"] == "image":
+                title, icon = describe(item), "image-x-generic"
+                props["image"] = str(self.history.image_path(item))
+            else:
+                self.shown[match_id] = item["text"]
+                title, extra = self.display(item["text"])
+                props.update(extra)
+                icon = "edit-paste"
+                lines = item["text"].count("\n") + 1
+                if lines > 1:
+                    notes.append(tr("{} lines").format(lines))
+            if pos == 1 and not item["pinned"]:
+                notes.insert(0, tr("current clipboard"))
+            if item.get("source") == "primary":
+                notes.append(tr("selection"))
+            props["subtext"] = " · ".join(notes) or tr("#{} in the history").format(pos)
+            results.append((match_id, title, icon, HIGHEST, 1.0 - pos * 0.001, props))
+        if not results:
+            results.append((CLIP_ID, tr("No clipboard history matches" if search
+                                        else "The clipboard history is empty"),
+                            "edit-paste", HIGHEST, 1.0,
+                            {"subtext": "clip [search]", "category": tr("Clipboard history"),
+                             "actions": []}))
+        return results
+
+    def history_item(self, match_id: str) -> dict | None:
+        """The entry of py-abbr's history that match_id shows (None for other results)."""
+        bare = match_id.removeprefix(PASTE_ID)
+        if not bare.startswith(CLIP_ID + "h"):
+            return None
+        try:
+            return self.history.get(int(bare[len(CLIP_ID) + 1:]))
+        except ValueError:
+            return None
+
+    def pin(self, match_id: str) -> bool:
+        """Pin or unpin an entry of the history; whether it is pinned now."""
+        item = self.history_item(match_id)
+        if item is None:
+            return False
+        self.history.pin(item["id"], not item["pinned"])
+        return not item["pinned"]
+
+    def forget(self, match_id: str) -> bool:
+        """Delete an entry of the history; whether there was one."""
+        item = self.history_item(match_id)
+        if item is not None:
+            self.history.delete(item["id"])
+        return item is not None
+
+    def deliver_image(self, path: str, mime: str, paste: bool) -> None:
+        """Copy a picture of the history, and paste it if asked (with Ctrl+V)."""
+        set_clipboard_image(path, mime)
+        if not paste:
+            return
+
+        def work():
+            time.sleep(0.05)
+            try:
+                paste_clipboard("ctrl+v")
+                error = None
+            except Exception as e:
+                error = e
+            GLib.idle_add(done, error)
+
+        def done(error):
+            self.busy -= 1
+            if error is not None:
+                notify(tr("Copied, but could not paste"), str(error), "dialog-warning")
+            return False
+
+        self.busy += 1
+        GLib.timeout_add(int(self.paste_delay * 1000),
+                         lambda: threading.Thread(target=work, daemon=True).start() and False)
+
     def run(self, match_id: str, action_id: str = "") -> None:
         # Enter copies; it also pastes when the query had |paste
         paste = match_id.startswith(PASTE_ID)
@@ -350,6 +439,16 @@ class Engine:
             if text is None:  # stale id: recompute
                 text = FILTERS[name][0](typed or get_clipboard())
             self.deliver({"key": f"{CASE_WORD} {name}", "icon": case_icon(name)}, text, paste)
+            return
+        if match_id.startswith(CLIP_ID + "h"):  # py-abbr's own history
+            item = self.history_item(match_id)
+            if item is None:
+                return
+            if item["kind"] == "image":
+                self.deliver_image(self.history.image_path(item), item["mime"], paste)
+            else:
+                self.deliver({"key": "clipboard history", "icon": "edit-paste"},
+                             item["text"], paste)
             return
         if match_id.startswith(CLIP_ID):
             text = self.shown.get(match_id)

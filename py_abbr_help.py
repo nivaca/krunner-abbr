@@ -653,6 +653,19 @@ converting the new double quotes again.</p>
          "offered in KRunner nor in the window. They can still be included with {abbr:…}."),
     ]
     w = cfg.window
+    k = cfg.clipboard
+    clipboard_rows = [
+        ("history", c(f'"{k["history"]}"'), '"own": py-abbr keeps the history (the window must '
+         'be running); "klipper": Klipper\'s.'),
+        ("max_items", c(str(k["max_items"])), "Entries kept; the pinned ones are always kept."),
+        ("max_size_mb", c(str(k["max_size_mb"])), "Bigger copies are not kept."),
+        ("images", c(yes(k["images"])), "Keep pictures too."),
+        ("keep_contents", c(yes(k["keep_contents"])), "Put the last entry back when the "
+         "clipboard empties."),
+        ("primary", c(yes(k["primary"])), "Keep also what is only selected."),
+        ("exclude", c(str(k["exclude"]).replace("'", '"')), "Programs whose copies are not "
+         "kept. What a password manager marks as secret is never kept."),
+    ]
     window_rows = [
         ("font", c(f'"{w["font"]}"'), 'A font family, like "Noto Serif". Empty: the font '
          "of the system."),
@@ -704,6 +717,12 @@ Window of {b("settings")}); the window takes a change at once:</p>
 <div class="scroll"><table>
 <tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
 {"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in window_rows)}
+</table></div>
+<p>Under {c("[clipboard]")}, py-abbr's clipboard history ({b("clip")}; also in the tab
+Clipboard of {b("settings")}):</p>
+<div class="scroll"><table>
+<tr><th>Setting</th><th>Now</th><th>Meaning</th></tr>
+{"".join(f"<tr><td class=nowrap>{c(n)}</td><td class=nowrap>{v}</td><td>{escape(d)}</td></tr>" for n, v, d in clipboard_rows)}
 </table></div>
 <p>Under {c("[abbr]")}, each abbreviation is a simple line, {c('em = "—"')}, or a table
 ({c("[abbr.name]")}) with these fields. The simple lines must come before the tables.

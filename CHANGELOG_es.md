@@ -42,6 +42,19 @@ Las versiones publicadas están en
   está en español. Las páginas de ayuda y de la lista y el README siguen en
   inglés. Una prueba revisa que cada texto del diálogo tenga su versión en
   español.
+- **Un historial del portapapeles propio**, para no necesitar Klipper:
+  texto e imágenes, y si se quiere la selección primaria. `clip` en la
+  ventana (o `ex clip` en KRunner) lo lista, y `py-abbr app --clip` abre la
+  ventana en él (para un atajo como Meta+V): Intro copia, Ctrl+Intro pega,
+  Ctrl+P fija, Mayús+Supr borra. Lo que un gestor de contraseñas marca
+  como secreto, y lo copiado en programas excluidos, no se guarda nunca; la
+  última entrada vuelve cuando el portapapeles se vacía. Lo guarda la
+  ventana mientras corre: en Wayland con `wl-paste --watch` (KWin y los
+  escritorios wlroots), en X11 y GNOME con un pequeño ayudante. Una
+  pestaña Portapapeles en la configuración, y `[clipboard]` en el archivo;
+  `history = "klipper"` conserva el de Klipper, como antes. Las ideas
+  vienen de CopyQ, cliphist, GPaste, diodon, greenclip, clipse y clipcat
+  (docs/TERCEROS_es.md).
 - **`--no-tray`**, como en py-pdftools: `py-abbr app --no-tray` (o
   `py_abbr_app.py --no-tray`) corre esta vez por su cuenta, junto a la
   copia que pueda estar corriendo, sin icono en la bandeja, y termina al

@@ -40,6 +40,18 @@ releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and
   notifications. Automatic is Spanish when the system is in Spanish. The
   help and list pages and the README stay in English. A test checks that
   every text of the settings dialog has its Spanish one.
+- **A clipboard history of its own**, so Klipper is not needed: text and
+  pictures, and if you want the primary selection. `clip` in the window
+  (or `ex clip` in KRunner) lists it, and `py-abbr app --clip` opens the
+  window on it (for a shortcut like Meta+V): Enter copies, Ctrl+Enter
+  pastes, Ctrl+P pins, Shift+Delete deletes. What a password manager marks
+  as secret, and the copies of excluded programs, are never kept; the
+  last entry comes back when the clipboard empties. The window keeps it
+  while it runs: on Wayland with `wl-paste --watch` (KWin and wlroots
+  desktops), on X11 and GNOME with a small helper. A tab Clipboard of the
+  settings, and `[clipboard]` in the file; `history = "klipper"` keeps
+  Klipper's, as before. The ideas come from CopyQ, cliphist, GPaste,
+  diodon, greenclip, clipse and clipcat (docs/THIRD-PARTY.md).
 - **`--no-tray`**, as in py-pdftools: `py-abbr app --no-tray` (or
   `py_abbr_app.py --no-tray`) runs this time on its own, beside the copy
   that may be running, with no tray icon, and ends when its window closes

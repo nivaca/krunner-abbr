@@ -85,6 +85,9 @@ def main(argv: list[str] | None = None) -> None:
                     help="this time a program of its own, beside the one that may be running: "
                          "no tray icon, and it ends with its window (to try a version from "
                          "the source without closing the installed one)")
+    ap.add_argument("--clip", action="store_true",
+                    help="open the window on the clipboard history (a shortcut such as "
+                         "Meta+V)")
     ap.add_argument("--quit", action="store_true", help="quit the running app")
     args = ap.parse_args(argv)
     if args.hidden and args.no_tray:
@@ -104,7 +107,9 @@ def main(argv: list[str] | None = None) -> None:
             return
         # --no-tray no le pasa nada al que corre: es otro programa
         if bus.name_has_owner(APP_SERVICE) and not args.no_tray:
-            if not args.hidden:
+            if args.clip:
+                call_running("ShowClip", token, bus=bus)
+            elif not args.hidden:
                 call_running("Show" if args.show else "Toggle", token, bus=bus)
             return
     finally:
@@ -115,7 +120,7 @@ def main(argv: list[str] | None = None) -> None:
     import py_abbr_window
 
     locale.setlocale(locale.LC_ALL, "")
-    py_abbr_window.run(args.hidden, args.show, token, no_tray=args.no_tray)
+    py_abbr_window.run(args.hidden, args.show, token, no_tray=args.no_tray, clip=args.clip)
 
 
 if __name__ == "__main__":

@@ -39,7 +39,7 @@ Programs it runs, when they are there
 
 | Program | Licence | What for |
 |---|---|---|
-| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) | GPL-3.0-or-later | The clipboard on Wayland without Klipper, formatted text, the selection |
+| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) | GPL-3.0-or-later | The clipboard on Wayland without Klipper, formatted text, the selection, and `wl-paste --watch` for the clipboard history |
 | [xclip](https://github.com/astrand/xclip) | GPL-2.0-or-later | The clipboard on X11 without Klipper |
 | [ydotool](https://github.com/ReimuNotMoe/ydotool) | AGPL-3.0-only | Pasting, when the portal does not work |
 | [wtype](https://github.com/atx/wtype) | MIT | Pasting, on some Wayland compositors |
@@ -57,6 +57,13 @@ Data and ideas taken from other projects
 | [Breeze](https://invent.kde.org/plasma/breeze) (its colour schemes `BreezeLight.colors` and `BreezeDark.colors`) | KDE: Andrew Lake, Marco Martin, Nate Graham, Noah Davis, Neal Gompa, David Redondo, Thomas Duckworth | LGPL-2.0-or-later | Copied: the colours of the themes Breeze and Breeze Dark (window, view, button, selection and tooltip colours, links), in `py_abbr_themes.py`. The shades for borders (Light, Mid, Dark, Shadow) and the colour of disabled text are mine. |
 | [Nord](https://www.nordtheme.com) | Sven Greb (Arctic Ice Studio) and contributors | MIT | The colours of its palette, for the theme Nord, as they are in py-pdftools; the colour of the selection is darker than Nord's, so that its text can be read (4.5 to 1). |
 | [Solarized](https://ethanschoonover.com/solarized/) | Ethan Schoonover | MIT | The colours of its palette, for the themes Solarized Light and Solarized Dark, as they are in py-pdftools; the text of the light one is darker than the original grey, which is faint on its cream. |
+| [CopyQ](https://github.com/hluk/CopyQ) | Lukas Holecek and contributors | GPL-3.0-only | Ideas only, from its source (read, not copied): watching the clipboard on Wayland through the data-control protocol, and through XWayland on GNOME, which lacks it; not keeping what a password manager marks (`x-kde-passwordManagerHint`). |
+| [cliphist](https://github.com/sentriz/cliphist) | Senan Kelly and contributors | GPL-3.0-only | Ideas only: watching with `wl-paste --watch`, keeping a copy exactly as it was, merging repeats, the limits of entries and of size, skipping what `wl-paste` reports as sensitive. |
+| [GPaste](https://github.com/Keruspe/GPaste) | Marc-Antoine Perennou and contributors | BSD-2-Clause | Ideas only: pinned entries (its favourites) that the limits never drop, pictures, the primary selection. |
+| [diodon](https://github.com/diodon-dev/diodon) | Oliver Sauder and contributors | GPL-2.0-or-later | Idea only: putting the last entry back when the clipboard empties (its "keep clipboard content"). |
+| [greenclip](https://github.com/erebe/greenclip) | Romain Gérard | BSD-3-Clause | Ideas only: programs excluded from the history, a size limit, pictures as files. |
+| [clipse](https://github.com/savedra1/clipse) | M Savedra and contributors | MIT | Ideas only: pinning, excluded programs, pasting the chosen entry. |
+| [clipcat](https://github.com/xrelkd/clipcat) | xrelkd and contributors | GPL-3.0-only | Idea only: the primary selection kept as one more source. |
 | [espanso](https://espanso.org) | Federico Terzi and contributors | GPL-3.0-only | Only its file format, read by the importer (`py_abbr_import.py`); no code of espanso was copied or read. |
 
 The themes Sepia and High contrast, and the design of the themes (whole

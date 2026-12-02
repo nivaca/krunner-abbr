@@ -52,10 +52,13 @@ WINDOW_DEFAULTS = {
     "key_settings": "Ctrl+,",
     "key_keep": "Ctrl+C",      # copy and keep the window open
     "key_new": "Ctrl+N",       # a new abbreviation, named as what is typed
+    "key_pin": "Ctrl+P",       # pin or unpin an entry of the clipboard history
+    "key_delete": "Shift+Del",  # delete an entry of the clipboard history
     "recent": False,           # show the last ones used when the window opens
 }
 WINDOW_KEYS = ("key_copy", "key_paste", "key_keep", "key_template", "key_edit", "key_new",
-               "key_settings")
+               "key_settings", "key_pin", "key_delete")
+HISTORY_KEYS = ("key_pin", "key_delete")  # only for the entries of the clipboard history
 RECENT = 5  # how many of the last used the window shows
 PASTE_DELAY_RANGE = (0.1, 5.0)
 COLOR_SCHEMES = THEMES  # los temas de color, de py_abbr_themes
@@ -100,6 +103,45 @@ def window_settings(table: dict, old: dict | None = None) -> dict:
             text = WINDOW_DEFAULTS[key]
         seen.add(text.lower())
         out[key] = text
+    return out
+
+
+# [clipboard] in the configuration
+CLIPBOARD_DEFAULTS = {
+    "history": "own",        # "own": py-abbr's history; "klipper": Plasma's, as before
+    "max_items": 200,        # entries kept, not counting the pinned ones
+    "max_size_mb": 5.0,      # bigger copies are not kept
+    "images": True,          # also pictures
+    "keep_contents": True,   # put the last entry back when the clipboard empties
+    "primary": False,        # also the primary selection (what is only selected)
+    "exclude": [],           # programs (window classes) whose copies are not kept
+}
+HISTORIES = ("own", "klipper")
+MAX_ITEMS_RANGE = (10, 5000)
+
+
+def clipboard_settings(table: dict) -> dict:
+    """The [clipboard] table with every value checked; wrong ones are the default."""
+    out = dict(CLIPBOARD_DEFAULTS)
+    for key, default in CLIPBOARD_DEFAULTS.items():
+        value = table.get(key)
+        if value is None:
+            continue
+        if isinstance(default, bool):
+            if isinstance(value, bool):
+                out[key] = value
+        elif isinstance(default, (int, float)):
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                out[key] = type(default)(value)
+        elif isinstance(default, list):
+            if isinstance(value, list):
+                out[key] = [str(v).strip().lower() for v in value if str(v).strip()]
+        elif isinstance(value, str):
+            out[key] = value.strip().lower()
+    if out["history"] not in HISTORIES:
+        out["history"] = "own"
+    out["max_items"] = min(max(out["max_items"], MAX_ITEMS_RANGE[0]), MAX_ITEMS_RANGE[1])
+    out["max_size_mb"] = min(max(out["max_size_mb"], 0.1), 100.0)
     return out
 
 
@@ -184,6 +226,7 @@ class Config:
         self.rank_by_use = True
         self.language = "auto"  # of the interface: "auto", "en" or "es"
         self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
+        self.clipboard = dict(CLIPBOARD_DEFAULTS)  # [clipboard], py-abbr's history
         self.disabled_groups: list[str] = []
         self.abbrs: dict[str, dict] = {}  # by lowercase key; without disabled groups
         self.aliases: dict[str, str] = {}  # lowercase alias -> lowercase key
@@ -219,6 +262,7 @@ class Config:
         self.language = str(settings.get("language", "auto"))
         set_language(self.language)  # the texts of this process follow it
         self.window = window_settings(data.get("window", {}), settings)
+        self.clipboard = clipboard_settings(data.get("clipboard", {}))
         self.disabled_groups = [str(g) for g in settings.get("disabled_groups", [])]
         off = {g.lower() for g in self.disabled_groups}
         abbrs, disabled = {}, {}

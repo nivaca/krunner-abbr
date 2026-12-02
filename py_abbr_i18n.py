@@ -166,6 +166,44 @@ ES = {
     "#{} in the history": "n.º {} del historial",
     "{} lines": "{} líneas",
     "Clipboard history": "Historial del portapapeles",
+    "pinned": "fijada", "selection": "selección",
+    "pin": "fijar", "delete": "borrar", "Pin or unpin": "Fijar o soltar",
+    "Delete from the history": "Borrar del historial",
+    "Pinned": "Fijada", "Unpinned": "Suelta",
+    # Clipboard tab
+    "Clipboard": "Portapapeles", "History:": "Historial:", "py-abbr's own": "El de py-abbr",
+    "Klipper's (Plasma)": "El de Klipper (Plasma)",
+    "With py-abbr's own history, the window (which must be running: start it with the "
+    "session) keeps what you copy, and <code>clip …</code> lists it in the window and in "
+    "KRunner. Turn Klipper off then (in the system tray settings), so that only one program "
+    "keeps the clipboard.":
+        "Con el historial de py-abbr, la ventana (que debe estar corriendo: iníciela con la "
+        "sesión) guarda lo que se copia, y <code>clip …</code> lo lista en la ventana y en "
+        "KRunner. Desactive entonces Klipper (en la configuración de la bandeja), para que un "
+        "solo programa guarde el portapapeles.",
+    "Keep:": "Guardar:", " entries": " entradas", "At most:": "Como máximo:",
+    "The pinned entries are always kept. Bigger copies are not kept.":
+        "Las entradas fijadas se guardan siempre. Lo copiado más grande no se guarda.",
+    "Keep pictures too": "Guardar también imágenes", "Pictures:": "Imágenes:",
+    "Put the last entry back when the clipboard empties":
+        "Devolver la última entrada cuando el portapapeles se vacía",
+    "Contents:": "Contenido:",
+    "When the program that copied something closes, the clipboard empties; with this, "
+    "py-abbr puts back what you copied last.":
+        "Cuando se cierra el programa que copió algo, el portapapeles se vacía; con esto, "
+        "py-abbr devuelve lo último que se copió.",
+    "Keep also what is only selected": "Guardar también lo que solo se selecciona",
+    "Selection:": "Selección:", "Not from:": "Menos de:",
+    "e.g. org.keepassxc.KeePassXC": "p. ej. org.keepassxc.KeePassXC",
+    "Programs (their window class or desktop file name, comma-separated) whose copies are "
+    "not kept. What a password manager marks as secret is never kept.":
+        "Programas (su clase de ventana o el nombre de su archivo .desktop, separados por "
+        "comas) cuyas copias no se guardan. Lo que un gestor de contraseñas marca como "
+        "secreto no se guarda nunca.",
+    "Clear History": "Vaciar el historial",
+    "Delete the clipboard history? The pinned entries stay.":
+        "¿Borrar el historial del portapapeles? Las entradas fijadas se quedan.",
+    "Pin (history)": "Fijar (historial)", "Delete (history)": "Borrar (historial)",
     "No clipboard history matches": "Nada del historial coincide",
     "The clipboard history is empty": "El historial del portapapeles está vacío",
     "via alias {}": "por el alias {}",

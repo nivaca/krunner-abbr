@@ -433,6 +433,45 @@ class Window(unittest.TestCase):
         self.assertEqual(ended, [True])
         self.assertFalse(self.window.idle_timer.isActive())
 
+    def own_history(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+        import py_abbr_clipboard as clip
+
+        root = Path(tempfile.mkdtemp(prefix="py-abbr-wclip-"))
+        self.addCleanup(shutil.rmtree, root)
+        self.engine.history = clip.History(root / "h.sqlite3", root / "images")
+        return self.engine.history
+
+    def test_history_in_the_window(self):
+        history = self.own_history()
+        history.add_text("older")
+        history.add_text("newer")
+        self.window.popup("", "clip ")  # what py-abbr app --clip does
+        self.assertEqual(self.window.line.text(), "clip ")
+        self.assertEqual([r.title for r in self.window.results], ["newer", "older"])
+        self.assertIn("Ctrl+P pin", self.window.hint.text())
+        self.assertIn("Shift+Del delete", self.window.hint.text())
+        self.key(Qt.Key.Key_P, Qt.KeyboardModifier.ControlModifier)  # pin "newer"
+        self.assertTrue(history.items()[0]["pinned"])
+        self.window.list.setCurrentRow(1)
+        self.key(Qt.Key.Key_Delete, Qt.KeyboardModifier.ShiftModifier)
+        self.assertEqual([i["text"] for i in history.items()], ["newer"])
+        self.type("sig")  # not the history: its keys go
+        self.assertNotIn("Ctrl+P pin", self.window.hint.text())
+
+    def test_picture_in_the_history(self):
+        import struct
+
+        history = self.own_history()
+        png = (b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", 4, 3)
+               + b"\x08\x06\0\0\0rest")
+        history.add_image(png, "image/png")
+        self.type("clip")
+        self.assertIn("<img", self.window.preview.toHtml())
+        self.assertTrue(self.window.results[0].props["image"].endswith(".png"))
+
     def test_kwin_script_for_wayland(self):
         js = W.place_js("io.github.nivaca.AbbrApp", True, 500)
         self.assertIn('"io.github.nivaca.abbrapp"', js)
