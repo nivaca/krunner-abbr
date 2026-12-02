@@ -5,7 +5,7 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.6.1 — sin publicar todavía
+## 4.6.1 — 2026-12-02
 
 - **Una búsqueda más amplia.** También se buscan las palabras del texto
   de cada abreviatura, después del nombre, la descripción y las palabras
