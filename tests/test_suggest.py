@@ -19,6 +19,8 @@ except ImportError:  # sin Qt: estas pruebas se saltan
 
 @unittest.skipUnless(QT, "no Qt binding")
 class Suggest(unittest.TestCase):
+    def setUp(self):
+        support.desktop("")  # nothing real: neither clipboard nor browser
     def test_personal_hints(self):
         self.assertEqual(sg.personal_hints("isod = \"{date}\""), [])
         hints = sg.personal_hints("Ana <ana@example.org>, +57 300 123 4567")
