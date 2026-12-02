@@ -60,9 +60,12 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   off by default): what is selected is copied, and what is copied is
   selected.
 - **fcitx5's Quick Phrase** (`quick_phrase` in `[settings]`, off by
-  default): the abbreviations without placeholders are written for it,
-  so its key (Super+`) and the name write them in any program that uses
-  fcitx5, terminals included, without the clipboard.
+  default): its key (Super+`) and the name write the abbreviations in any
+  program that uses fcitx5, terminals included, without the clipboard.
+  The fixed ones go in a file of phrases; for the others a small add-on
+  (it needs fcitx5-lua) asks the running app, so dates and the clipboard
+  are current, and what has to run first is run and pasted by py-abbr.
+  Typed text goes after a colon: `tr:hello`.
 - **`char`: characters by name.** `char alpha` gives α, `char e acute`
   é; also `char U+00E9`, and a pasted character shows its name.
 - **Ctrl+Shift+Enter pastes as plain text** (`key_plain`), also a

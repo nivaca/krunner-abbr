@@ -824,6 +824,14 @@ class Launcher(QWidget):
         if keep:
             self.flash(tr("Copied: {}").format(plain_title(result)))
 
+    def quick_phrase(self):
+        """What answers fcitx5's add-on (made the first time it asks)."""
+        from py_abbr_quickphrase import Live
+
+        if getattr(self, "live", None) is None:
+            self.live = Live(self.engine)
+        return self.live
+
     def chosen_rows(self) -> list[int]:
         """The rows chosen (Shift+arrows, Ctrl+click), in the order of the list."""
         return sorted(self.list.row(item) for item in self.list.selectedItems())
@@ -1175,11 +1183,24 @@ def sync_watcher(window: Launcher) -> None:
 
 
 def sync_quick_phrase(window: Launcher) -> None:
-    """The fixed abbreviations in fcitx5's Quick Phrase, as quick_phrase says."""
-    from py_abbr_quickphrase import sync
+    """py-abbr in fcitx5's Quick Phrase, as quick_phrase says; once, what is missing for
+    the abbreviations that change (fcitx5-lua, or a restart of fcitx5)."""
+    from py_abbr_quickphrase import addon_loaded, lua_available, sync
 
     window.engine.cfg.reload_if_changed()
     sync(window.engine.cfg)
+    if not window.engine.cfg.quick_phrase or getattr(window, "quick_phrase_told", False):
+        return
+    window.quick_phrase_told = True
+    if not lua_available():
+        notify(tr("fcitx5's Quick Phrase"),
+               tr("The fixed abbreviations are there. For the others (dates, clipboard, "
+                  "commands), install fcitx5-lua and restart fcitx5."), "dialog-information")
+    elif not addon_loaded():
+        notify(tr("fcitx5's Quick Phrase"),
+               tr("Restart fcitx5 once (log out and in, or run fcitx5 -rd), so it loads "
+                  "py-abbr's add-on: then all the abbreviations are there."),
+               "dialog-information")
 
 
 def watch_config(window: Launcher) -> QFileSystemWatcher:
@@ -1313,6 +1334,16 @@ class AppBus(dbus.service.Object):
     @dbus.service.method(APP_SERVICE)
     def Quit(self):
         QApplication.quit()
+
+    @dbus.service.method(APP_SERVICE, in_signature="s", out_signature="s")
+    def QuickPhrase(self, typed: str):
+        """fcitx5's add-on asks what to offer for what was typed in Quick Phrase."""
+        return self.window.quick_phrase().answer(str(typed))
+
+    @dbus.service.method(APP_SERVICE, in_signature="s", out_signature="b")
+    def QuickPhraseRun(self, token: str):
+        """fcitx5's add-on: the entry chosen has to run (a command, a prompt)."""
+        return self.window.quick_phrase().run(str(token))
 
     @dbus.service.method(APP_SERVICE, in_signature="s")
     def ReportFocus(self, ids: str):

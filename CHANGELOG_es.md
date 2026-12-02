@@ -66,10 +66,13 @@ Las versiones publicadas están en
   `[clipboard]`, apagado de entrada): lo seleccionado se copia, y lo
   copiado queda seleccionado.
 - **La Frase rápida de fcitx5** (`quick_phrase` en `[settings]`,
-  apagada de entrada): las abreviaturas sin marcadores se escriben para
-  ella, de modo que su tecla (Super+`) y el nombre las escriben en
-  cualquier programa que use fcitx5, también las terminales, sin el
-  portapapeles.
+  apagada de entrada): su tecla (Super+`) y el nombre escriben las
+  abreviaturas en cualquier programa que use fcitx5, también las
+  terminales, sin el portapapeles. Las fijas van en un archivo de frases;
+  para las demás, un complemento pequeño (pide fcitx5-lua) le pregunta a
+  la ventana en marcha, así que las fechas y el portapapeles están al día,
+  y lo que hay que correr primero lo corre y lo pega py-abbr. El texto
+  escrito va tras dos puntos: `tr:hello`.
 - **`char`: caracteres por su nombre.** `char alpha` da α, `char e
   acute` da é; también `char U+00E9`, y un carácter pegado muestra su
   nombre.

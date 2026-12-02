@@ -434,8 +434,9 @@ class SettingsDialog(QDialog):
         form.addRow("fcitx5:", self.quick_phrase_check)
         form.addRow("", self._hint(
             "Where you write with fcitx5, its Quick Phrase key (Super+` or Super+;) and "
-            "the name write the abbreviation. Only abbreviations without placeholders go "
-            "there: dates or the clipboard would get old in a file."
+            "the name write the abbreviation. The fixed ones are in a file; the others "
+            "(dates, clipboard, commands) need fcitx5-lua and the window app running. "
+            "Typed text goes after a colon: <code>tr:hello</code>."
         ))
         self.disabled_groups_edit = QLineEdit(placeholderText="e.g. LaTeX, Symbols")
         self.disabled_groups_edit.textChanged.connect(self._general_changed)

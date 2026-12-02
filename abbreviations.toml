@@ -106,7 +106,8 @@ cmd_timeout = 2.0      # seconds allowed for {cmd:...} placeholders
 notify = true          # notification after every copy (run-on-Enter results and errors always notify)
 rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/py-abbr)
 restore_clipboard = true
-quick_phrase = false   # true: the fixed abbreviations also in fcitx5's Quick Phrase (Super+`) # after pasting, what was on the clipboard is put back
+quick_phrase = false   # true: the abbreviations also in fcitx5's Quick Phrase (Super+`);
+                       # the ones that change need fcitx5-lua and the window app running # after pasting, what was on the clipboard is put back
 fuzzy = true           # also names with the typed letters in order: "mcrns" finds macrons
 language = "auto"      # of the interface: "auto" (as the system), "en" or "es"
 disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]

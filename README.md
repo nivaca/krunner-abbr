@@ -527,18 +527,42 @@ quick_phrase = true
 
 py-abbr writes then `~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb` and asks fcitx5
 to read it again, each time the abbreviations change (on saving in the settings
-dialog, and also when you edit the file by hand while the window app runs). Turning it
-off removes the file.
+dialog, and also when you edit the file by hand while the window app runs). That file
+has the abbreviations that are always the same, and they work even when py-abbr is not
+running.
+
+For all the others (dates, the clipboard, filters, commands, prompts) py-abbr installs
+also a small add-on for fcitx5, in `~/.local/share/fcitx5/addon/pyabbr.conf` and
+`~/.local/share/fcitx5/lua/pyabbr/main.lua`. It needs two things:
+
+- the package **fcitx5-lua** (`sudo dnf install fcitx5-lua`), and to restart fcitx5 once
+  after installing it, so it loads the add-on (log out and in, or run `fcitx5 -rd`);
+  py-abbr tells you with a notification what is missing;
+- the window app running (`py-abbr app --hidden`, as it starts with the session), since
+  the add-on asks it, over D-Bus, what to offer for what you write.
+
+Then, while you write in Quick Phrase, the list has the same results as the window,
+computed at that moment: `isod` gives today's date. What has to run first (a command
+marked lazy, an abbreviation with questions, one that opens a page) shows a ▸; choosing
+it writes nothing at once: py-abbr runs it, asks you if it must, and pastes the result
+where you were writing, as Ctrl+Enter does in the window.
+
+In Quick Phrase the space chooses the first entry, so the text for an abbreviation that
+takes one goes after a colon: `tr:hello` is what `tr hello` is in the window.
+
+Turning `quick_phrase` off removes the file and the add-on.
 
 - The key of Quick Phrase is fcitx5's: by default Super+` or Super+;. You can change it
   in fcitx5's settings, under Addons, Quick Phrase.
 - fcitx5 lists every name that starts with what you write: `si` shows `sig` and the
   others. Upper case counts there, so a name with capitals goes also in lower case
   (`GPL` and `gpl`).
-- Only the abbreviations that are always the same go there: no dates, clipboard,
-  commands, prompts or typed text, since in a file they would get old. An abbreviation
-  that includes another fixed one with `{abbr:…}` goes. Aliases go too; names with
-  spaces don't.
+- In the file go only the abbreviations that are always the same (also one that
+  includes another fixed one with `{abbr:…}`), and their aliases; names with spaces
+  don't go. The add-on gives the rest.
+- fcitx5 waits for py-abbr's answer at each key, at most 0.3 seconds: a `{cmd:…}` that
+  is slower than that gives nothing in Quick Phrase (mark it `lazy = true`, then it runs
+  when chosen).
 - Formatted abbreviations (`format = "markdown"`) are written as they are in the file,
   with the Markdown signs.
 - Be careful in a terminal with an abbreviation of several lines: a line break there may

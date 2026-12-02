@@ -529,10 +529,26 @@ like a date or the clipboard, is left out, because in a file it would
 get old.  It works in terminals too, where pasting was always the weak
 point, since fcitx5 writes the text as if typed.
 
+But a file was not enough: I wanted every abbreviation there, `isod`
+first of all.  fcitx5-lua lets a Lua script offer phrases while one
+writes in Quick Phrase, and see every text before fcitx5 writes it.  So
+py-abbr installs a small add-on of about a hundred lines, which asks
+the running window app over D-Bus (with `busctl`, the one tool at hand
+from Lua) what to offer for what was typed, and the app answers with the
+same results as its window.  What must run first, such as a command or
+a form, is offered with an invisible mark; when the add-on sees that
+mark about to be written, it writes nothing and asks py-abbr to run the
+abbreviation, which pastes the result.  The space chooses in Quick
+Phrase, so typed text goes after a colon.  Two small troubles came on
+the way: the settings dialog and the app both rewrote the file at the
+same moment, with the same temporary name, and one of them failed;
+and `busctl` writes its JSON without spaces, where Python's has them,
+so the add-on now reads both.
+
 Testing
 -------
 
-The program has 188 tests in `tests/`.  They check the filters, the
+The program has 195 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -552,4 +568,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 72 files, around 19,200 lines, 14,700 of them in Python.
+program now has 73 files, around 19,700 lines, 15,000 of them in Python.

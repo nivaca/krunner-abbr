@@ -238,11 +238,23 @@ ES = {
     "Offer the fixed abbreviations in fcitx5's Quick Phrase":
         "Ofrecer las abreviaturas fijas en la Frase rápida de fcitx5",
     "Where you write with fcitx5, its Quick Phrase key (Super+` or Super+;) and the name "
-    "write the abbreviation. Only abbreviations without placeholders go there: dates or "
-    "the clipboard would get old in a file.":
+    "write the abbreviation. The fixed ones are in a file; the others (dates, clipboard, "
+    "commands) need fcitx5-lua and the window app running. Typed text goes after a colon: "
+    "<code>tr:hello</code>.":
         "Donde se escriba con fcitx5, la tecla de la Frase rápida (Super+` o Super+;) y el "
-        "nombre escriben la abreviatura. Solo van las que no tienen marcadores: las fechas "
-        "o el portapapeles quedarían viejos en un archivo.",
+        "nombre escriben la abreviatura. Las fijas van en un archivo; las demás (fechas, "
+        "portapapeles, órdenes) piden fcitx5-lua y la ventana en marcha. El texto escrito "
+        "va tras dos puntos: <code>tr:hello</code>.",
+    "fcitx5's Quick Phrase": "La Frase rápida de fcitx5",
+    "The fixed abbreviations are there. For the others (dates, clipboard, commands), "
+    "install fcitx5-lua and restart fcitx5.":
+        "Las abreviaturas fijas ya están. Para las demás (fechas, portapapeles, órdenes), "
+        "instale fcitx5-lua y reinicie fcitx5.",
+    "Restart fcitx5 once (log out and in, or run fcitx5 -rd), so it loads py-abbr's "
+    "add-on: then all the abbreviations are there.":
+        "Reinicie fcitx5 una vez (salga de la sesión y vuelva a entrar, o corra fcitx5 -rd) "
+        "para que cargue el complemento de py-abbr: entonces estarán todas las "
+        "abreviaturas.",
     "Type the name of a character after “char”: alpha, e acute, em dash…":
         "Escriba el nombre de un carácter después de «char», en inglés: alpha, e acute, "
         "em dash…",
