@@ -23,7 +23,7 @@ Anthropic that is not distributed with py-abbr, or Anthropic's Python
 library `anthropic` (MIT licence), which is optional.  No code was copied
 from other projects.  The colours of two themes are KDE's own, from its
 Breeze colour schemes (LGPL 2.0 or later), and those of Nord and
-Solarized (MIT) come through py-pdftools; twelve more are those of
+Solarized (MIT) come through py-pdftools; seventeen more are those of
 doom-themes, the themes of Doom Emacs (MIT).  The importer reads the file
 format of espanso, the text expander of Federico Terzi (GPL 3), but it
 only converts the files; nothing of espanso's code was taken or studied
@@ -633,13 +633,16 @@ any error (no command, no key, no answer in time) comes as another one.
 The eight colour themes were few for someone who chooses colours with
 care, and in Emacs I use the themes of Doom.  So twelve of them came to
 py-abbr: One and One Light, Vibrant, Dracula, the two Gruvbox, Tokyo
-Night, Palenight, Material, Zenburn, Nord Light and Tomorrow Day.  Each
+Night, Palenight, Material, Zenburn, Nord Light and Tomorrow Day; and
+then five more, Nord Aurora, the three Ayu and Moonlight.  Each
 Doom theme names its colours (`bg`, `fg`, `blue`, `dark-blue`…), and a
 small script read them from the files of doom-themes and put them in
 the roles of Qt: the background of the text is `bg`, the window is
 `bg-alt`, the selection is `dark-blue` in the dark themes and `blue` in
 the light ones; the buttons and the shadows are blends of `bg` and `fg`.
-All of them reached the contrast of 4.5 to 1 with their own colours,
+Whether a theme is dark I decided from its background, not from what
+the file says: doom-vibrant calls itself light, and Moonlight says
+nothing.  All of them reached the contrast of 4.5 to 1 with their own colours,
 also in the selection, so nothing had to be changed.  Monokai Pro I left
 out, since the original is a commercial theme.  The menu of colours got
 a line before them, and it now chooses the theme by its name, not by its

@@ -48,7 +48,7 @@ El motor usa GLib para sus temporizadores e hilos, y la ventana, Qt, cuyo bucle 
 
 ### Temas de color
 
-Los temas son paletas de Qt: el del sistema, Breeze y Breeze Dark (de KDE), Nord, Solarized claro y oscuro, Sepia y Alto contraste, de py-pdftools, y doce de doom-themes, los de Doom Emacs. Valen para toda la aplicación, y una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1.
+Los temas son paletas de Qt: el del sistema, Breeze y Breeze Dark (de KDE), Nord, Solarized claro y oscuro, Sepia y Alto contraste, de py-pdftools, y diecisiete de Doom Emacs (doom-themes). Valen para toda la aplicación, y una prueba revisa que el texto de cada uno se lea con un contraste de 4,5 a 1.
 
 ### La interfaz en español
 

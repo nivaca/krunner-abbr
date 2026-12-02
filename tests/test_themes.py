@@ -87,6 +87,10 @@ class Apply(unittest.TestCase):
         self.assertEqual(themes.PALETTES["doom-one-light"]["Highlight"], "#4078f2")
         self.assertIn("doom-one", themes.DARK_THEMES)
         self.assertNotIn("doom-one-light", themes.DARK_THEMES)
+        # oscuro o claro según el fondo: Moonlight no lo dice, y doom-vibrant dice light
+        self.assertTrue({"doom-moonlight", "doom-vibrant"} <= themes.DARK_THEMES)
+        self.assertNotIn("doom-ayu-light", themes.DARK_THEMES)
+        self.assertEqual(themes.PALETTES["doom-ayu-mirage"]["Base"], "#1f2430")
 
     def test_the_menu_of_the_settings(self):
         import py_abbr_settings as settings

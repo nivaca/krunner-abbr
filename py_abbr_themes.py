@@ -17,7 +17,9 @@ para que la configuración pueda leer THEMES sin Qt.
 THEMES = ("system", "breeze", "breeze-dark", "nord", "solarized-light", "solarized-dark",
           "sepia", "contrast", "doom-one", "doom-one-light", "doom-vibrant", "doom-dracula",
           "doom-gruvbox", "doom-gruvbox-light", "doom-tokyo-night", "doom-palenight",
-          "doom-material", "doom-zenburn", "doom-nord-light", "doom-tomorrow-day")
+          "doom-material", "doom-zenburn", "doom-nord-light", "doom-tomorrow-day",
+          "doom-nord-aurora", "doom-ayu-dark", "doom-ayu-mirage", "doom-ayu-light",
+          "doom-moonlight")
 # los nombres en el diálogo, en este orden
 THEME_NAMES = {"system": "As the system", "breeze": "Breeze", "breeze-dark": "Breeze Dark",
                "nord": "Nord", "solarized-light": "Solarized Light",
@@ -29,10 +31,14 @@ THEME_NAMES = {"system": "As the system", "breeze": "Breeze", "breeze-dark": "Br
                "doom-tokyo-night": "Doom Tokyo Night", "doom-palenight": "Doom Palenight",
                "doom-material": "Doom Material", "doom-zenburn": "Doom Zenburn",
                "doom-nord-light": "Doom Nord Light",
-               "doom-tomorrow-day": "Doom Tomorrow Day"}
+               "doom-tomorrow-day": "Doom Tomorrow Day",
+               "doom-nord-aurora": "Doom Nord Aurora", "doom-ayu-dark": "Doom Ayu Dark",
+               "doom-ayu-mirage": "Doom Ayu Mirage", "doom-ayu-light": "Doom Ayu Light",
+               "doom-moonlight": "Doom Moonlight"}
 DARK_THEMES = {"breeze-dark", "nord", "solarized-dark", "contrast", "doom-one",
                "doom-vibrant", "doom-dracula", "doom-gruvbox", "doom-tokyo-night",
-               "doom-palenight", "doom-material", "doom-zenburn"}
+               "doom-palenight", "doom-material", "doom-zenburn", "doom-nord-aurora",
+               "doom-ayu-dark", "doom-ayu-mirage", "doom-moonlight"}
 # light y dark eran los valores de la 4.0 y 4.1: hoy son Breeze y Breeze Dark
 OLD_NAMES = {"light": "breeze", "dark": "breeze-dark"}
 
@@ -182,6 +188,41 @@ PALETTES = {
         "Link": "#4271ae", "LinkVisited": "#c678dd", "PlaceholderText": "#9d9d9d",
         "Light": "#ffffff", "Midlight": "#ffffff", "Mid": "#d2d2d2", "Dark": "#bbbbbb",
         "Shadow": "#9d9d9d"},
+    "doom-nord-aurora": {"Window": "#272c36", "WindowText": "#eceff4", "Base": "#2e3440",
+        "AlternateBase": "#363b47", "Text": "#eceff4", "Button": "#414752",
+        "ButtonText": "#eceff4", "BrightText": "#bf616a", "Highlight": "#5e81ac",
+        "HighlightedText": "#000000", "ToolTipBase": "#414752", "ToolTipText": "#eceff4",
+        "Link": "#81a1c1", "LinkVisited": "#b48ead", "PlaceholderText": "#969ba3",
+        "Light": "#5e636d", "Midlight": "#4e545f", "Mid": "#414752", "Dark": "#1e222a",
+        "Shadow": "#000000"},
+    "doom-ayu-dark": {"Window": "#0d1017", "WindowText": "#bfbdb6", "Base": "#0d1017",
+        "AlternateBase": "#14171d", "Text": "#bfbdb6", "Button": "#1f2127",
+        "ButtonText": "#bfbdb6", "BrightText": "#f07178", "Highlight": "#59c2ff",
+        "HighlightedText": "#000000", "ToolTipBase": "#1f2127", "ToolTipText": "#bfbdb6",
+        "Link": "#59c2ff", "LinkVisited": "#d2a6ff", "PlaceholderText": "#6f6f6e",
+        "Light": "#3a3b3f", "Midlight": "#2b2d32", "Mid": "#1f2127", "Dark": "#080a0f",
+        "Shadow": "#000000"},
+    "doom-ayu-mirage": {"Window": "#1f2430", "WindowText": "#cbccc6", "Base": "#1f2430",
+        "AlternateBase": "#262b36", "Text": "#cbccc6", "Button": "#30353f",
+        "ButtonText": "#cbccc6", "BrightText": "#f28779", "Highlight": "#73d0ff",
+        "HighlightedText": "#000000", "ToolTipBase": "#30353f", "ToolTipText": "#cbccc6",
+        "Link": "#73d0ff", "LinkVisited": "#d4bfff", "PlaceholderText": "#7e8082",
+        "Light": "#4a4e56", "Midlight": "#3c414a", "Mid": "#30353f", "Dark": "#14171f",
+        "Shadow": "#000000"},
+    "doom-ayu-light": {"Window": "#fafafa", "WindowText": "#575f66", "Base": "#fafafa",
+        "AlternateBase": "#f3f4f4", "Text": "#575f66", "Button": "#eaeaeb",
+        "ButtonText": "#575f66", "BrightText": "#f07171", "Highlight": "#399ee6",
+        "HighlightedText": "#000000", "ToolTipBase": "#eaeaeb", "ToolTipText": "#575f66",
+        "Link": "#399ee6", "LinkVisited": "#a37acc", "PlaceholderText": "#a0a5a9",
+        "Light": "#ffffff", "Midlight": "#fcfcfc", "Mid": "#d1d3d5", "Dark": "#bcbfc2",
+        "Shadow": "#a0a5a9"},
+    "doom-moonlight": {"Window": "#191a2a", "WindowText": "#c8d3f5", "Base": "#212337",
+        "AlternateBase": "#282a3f", "Text": "#c8d3f5", "Button": "#32354a",
+        "ButtonText": "#c8d3f5", "BrightText": "#ff757f", "Highlight": "#4976eb",
+        "HighlightedText": "#000000", "ToolTipBase": "#32354a", "ToolTipText": "#c8d3f5",
+        "Link": "#82aaff", "LinkVisited": "#c099ff", "PlaceholderText": "#7d84a0",
+        "Light": "#4b4f66", "Midlight": "#3d4157", "Mid": "#32354a", "Dark": "#151724",
+        "Shadow": "#000000"},
 }
 # the text of what can't be used
 DISABLED = {"breeze": "#a0a6ab", "breeze-dark": "#6e7378", "nord": "#6c7790",
@@ -191,7 +232,9 @@ DISABLED = {"breeze": "#a0a6ab", "breeze-dark": "#6e7378", "nord": "#6c7790",
             "doom-gruvbox-light": "#9c977f", "doom-tokyo-night": "#5a5e75",
             "doom-palenight": "#828c95", "doom-material": "#808e92",
             "doom-zenburn": "#868686", "doom-nord-light": "#989ea9",
-            "doom-tomorrow-day": "#afafae"}
+            "doom-tomorrow-day": "#afafae", "doom-nord-aurora": "#848891",
+            "doom-ayu-dark": "#5d5e5f", "doom-ayu-mirage": "#6c7074",
+            "doom-ayu-light": "#b1b4b7", "doom-moonlight": "#6c728c"}
 # con alto contraste, cada campo lleva un borde blanco, y el que tiene el foco uno amarillo
 CONTRAST_STYLE = (
     "QLineEdit, QComboBox, QAbstractSpinBox, QAbstractItemView, QPlainTextEdit "

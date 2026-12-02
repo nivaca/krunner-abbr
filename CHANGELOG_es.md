@@ -7,9 +7,10 @@ Las versiones publicadas están en
 
 ## 4.6.0 — sin publicar todavía
 
-- **Doce temas de color más**, de los temas de Doom Emacs (doom-themes):
+- **Diecisiete temas de color más**, de los temas de Doom Emacs (doom-themes):
   Doom One y One Light, Vibrant, Dracula, Gruvbox y Gruvbox Light, Tokyo
-  Night, Palenight, Material, Zenburn, Nord Light y Tomorrow Day. Sus
+  Night, Palenight, Material, Zenburn, Nord Light, Tomorrow Day, Nord
+  Aurora, Ayu Dark, Mirage y Light, y Moonlight. Sus
   colores son los de doom-themes, y todos pasan la misma prueba de
   contraste que los demás. Están en el menú Colores de la pestaña
   Apariencia, después de una raya, y en `color_scheme`.
