@@ -45,6 +45,9 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   `py-abbr.kksrc` (in `/usr/share/py-abbr/` with the package), gives
   Meta+Alt+Space to the window and Meta+V to the clipboard history at
   once, through System Settings → Shortcuts → Import.
+- **The settings dialog opens on the tab used last**, while the app
+  runs (after a new start, on General), and on the abbreviations when
+  it is opened on one (Alt+E, Ctrl+N).
 - **`tools/examples.py`** lists the abbreviations suggested for the
   examples on GitHub ("Suggest for the Examples…"), says what to look at
   in each, adds the chosen ones to `abbreviations.toml`, and closes their

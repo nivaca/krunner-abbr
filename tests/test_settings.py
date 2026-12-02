@@ -27,6 +27,7 @@ class Settings(unittest.TestCase):
         for name in ("question", "warning", "critical", "information"):
             setattr(QMessageBox, name, staticmethod(self.answer))
         settings.subprocess.Popen = lambda *a, **k: None  # no KRunner restart
+        settings.SETTINGS_TAB_FILE.unlink(missing_ok=True)  # each test opens on General
 
     def tearDown(self):
         support.CONFIG.write_text(self.original)
@@ -37,6 +38,21 @@ class Settings(unittest.TestCase):
     def answer(self, *args):
         self.asked.append(args[1:3])
         return QMessageBox.StandardButton.Yes
+
+    def test_the_last_tab(self):
+        dialog = settings.SettingsDialog()
+        self.assertEqual(dialog.tabs.currentIndex(), 0)  # General, the first time
+        dialog.tabs.setCurrentIndex(3)  # Look
+        dialog.close()
+        self.assertEqual(settings.SettingsDialog().tabs.currentIndex(), 3)
+        # opened on an abbreviation (Alt+E, Ctrl+N): the tab of the abbreviations
+        dialog = settings.SettingsDialog()
+        dialog.select_key("sig")
+        self.assertEqual(dialog.tabs.currentIndex(), settings.ABBR_TAB)
+        # nonsense in the file, or a new start of the app: General
+        settings.SETTINGS_TAB_FILE.write_text("99")
+        self.assertEqual(settings.SettingsDialog().tabs.currentIndex(), 0)
+        self.assertTrue(str(settings.SETTINGS_TAB_FILE).startswith(str(support.WORK)))
 
     def test_load_edit_save(self):
         before = tomllib.loads(self.original)["abbr"]

@@ -21,6 +21,9 @@ WORK = Path(tempfile.mkdtemp(prefix="py-abbr-test-"))
 for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
     os.environ[name] = str(WORK / name.lower())
 (WORK / "xdg_config_home" / "py-abbr").mkdir(parents=True)
+# la carpeta de la sesión, propia y cerrada como la de verdad (Qt quiere 0700)
+os.environ["XDG_RUNTIME_DIR"] = str(WORK / "xdg_runtime_dir")
+(WORK / "xdg_runtime_dir").mkdir(mode=0o700)
 CONFIG = WORK / "xdg_config_home" / "py-abbr" / "abbreviations.toml"
 shutil.copy(ROOT / "abbreviations.toml", CONFIG)
 # siempre fuera de pantalla: con QT_QPA_PLATFORM=wayland del escritorio, las ventanas de

@@ -766,7 +766,7 @@ in `/usr/share/py-abbr/`.
 Testing
 -------
 
-The program has 238 tests in `tests/`.  They check the filters, the
+The program has 239 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

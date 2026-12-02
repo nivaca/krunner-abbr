@@ -206,6 +206,10 @@ def as_list(value) -> list[str]:
 
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "py-abbr"
 USAGE_FILE = STATE_DIR / "usage.json"
+# lo que dura lo que dura la sesión del programa: en la carpeta de la sesión (se vacía al
+# salir de ella), y el programa lo borra al arrancar
+RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR") or STATE_DIR) / "py-abbr"
+SETTINGS_TAB_FILE = RUNTIME_DIR / "settings-tab"  # the last tab of the settings dialog
 ADDED_FILE = STATE_DIR / "added.json"  # when each abbreviation appeared
 DIALOG_FILE = STATE_DIR / "dialog.json"  # what the settings dialog remembers (the order)
 USAGE_HALF_LIFE = 30  # days for a use to count half as much

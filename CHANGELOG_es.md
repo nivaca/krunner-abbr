@@ -47,6 +47,9 @@ Las versiones publicadas están en
   `py-abbr.kksrc` (en `/usr/share/py-abbr/` con el paquete), da
   Meta+Alt+Espacio a la ventana y Meta+V al historial del portapapeles de
   una vez, con Preferencias del sistema → Atajos → Importar.
+- **El diálogo de configuración abre en la última pestaña usada**
+  mientras el programa corre (tras un arranque nuevo, en General), y en
+  las abreviaturas cuando se abre sobre una (Alt+E, Ctrl+N).
 - **`tools/examples.py`** muestra las abreviaturas propuestas en GitHub
   para los ejemplos («Suggest for the Examples…»), dice qué mirar en cada
   una, añade las elegidas a `abbreviations.toml` y, una vez publicadas,

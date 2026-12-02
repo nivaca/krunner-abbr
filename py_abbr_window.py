@@ -21,7 +21,8 @@ from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, autostart_broken, call_r
                          set_autostart)
 from py_abbr_clipboard import Watcher, describe
 from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, WINDOW_DEFAULTS,
-                            WINDOW_KEYS, Config, Searches, Usage, ensure_config)
+                            SETTINGS_TAB_FILE, WINDOW_KEYS, Config, Searches, Usage,
+                            ensure_config)
 from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
 from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
 from py_abbr_filters import deaccent, markdown_to_html, one_line
@@ -1685,6 +1686,8 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
         return
 
     ensure_config()
+    # una sesión nueva del programa: el diálogo de configuración abre otra vez en General
+    SETTINGS_TAB_FILE.unlink(missing_ok=True)
     # un arranque con la sesión que ya no sirve (el de krunner-abbr, o uno con un
     # Python que se borró) se escribe de nuevo
     if autostart_broken():

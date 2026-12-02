@@ -1137,7 +1137,9 @@ are also a good documentation of the syntax. Some of them:
 ## The settings dialog
 
 `ex settings`, or `./py_abbr_settings.py` (needs PyQt6 or PySide6). Put the mouse over
-an option (its name or its field) to read what it does.
+an option (its name or its field) to read what it does. It opens on the tab you used
+last, as long as the app runs (after a new start, on General); opened on an
+abbreviation (Alt+E, Ctrl+N), on the tab of the abbreviations.
 
 - **General:** the language (English or Spanish), suggestions, command timeout, how to
   ask Claude, notifications, ranking by use, fuzzy search, disabled groups.

@@ -33,7 +33,7 @@ from py_abbr_qt.QtWidgets import (
 from py_abbr_config import (
     CLIPBOARD_DEFAULTS, COLOR_SCHEMES, CONFIG_FILE, DEFAULT_PREFIX, EXAMPLE_CONFIG,
     DENSITIES, MAX_AGE_DAYS, MAX_ITEMS_RANGE, OPACITY_RANGE, PASTE_DELAY_RANGE, PREVIEW_FONTS,
-    PREVIEW_LINES_RANGE, RECENT_RANGE, ROWS_RANGE, STATE_DIR, Added, DIALOG_FILE, Usage, clipboard_settings,
+    PREVIEW_LINES_RANGE, RECENT_RANGE, ROWS_RANGE, SETTINGS_TAB_FILE, STATE_DIR, Added, DIALOG_FILE, Usage, clipboard_settings,
     WIDTH_RANGE, WINDOW_DEFAULTS, WINDOW_KEYS, as_list, migrate_old_folders, toml_key, toml_str, window_settings,
 )
 from py_abbr_filters import FILTERS, deaccent, markdown_to_html, one_line
@@ -411,6 +411,26 @@ class EntryDelegate(QStyledItemDelegate):
 
 
 
+ABBR_TAB = 1  # the tab of the abbreviations
+
+
+def last_tab(count: int) -> int:
+    """The tab used last since the program started (0, General, if none)."""
+    try:
+        index = int(SETTINGS_TAB_FILE.read_text().strip())
+    except (OSError, ValueError):
+        return 0
+    return index if 0 <= index < count else 0
+
+
+def remember_tab(index: int) -> None:
+    try:
+        SETTINGS_TAB_FILE.parent.mkdir(parents=True, exist_ok=True)
+        SETTINGS_TAB_FILE.write_text(str(index))
+    except OSError:  # no importa: la próxima vez abre en General
+        pass
+
+
 class SettingsDialog(QDialog):
     def __init__(self):
         super().__init__()
@@ -452,6 +472,11 @@ class SettingsDialog(QDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
         self.buttons.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.save)
+
+        # la última pestaña usada desde que arrancó el programa
+        self.tabs = tabs
+        tabs.setCurrentIndex(last_tab(tabs.count()))
+        tabs.currentChanged.connect(remember_tab)
 
         layout = QVBoxLayout(self)
         layout.addWidget(tabs)
@@ -1366,6 +1391,7 @@ class SettingsDialog(QDialog):
 
     def select_key(self, key: str) -> None:
         """Show abbreviation key (case-insensitive), if it exists."""
+        self.tabs.setCurrentIndex(ABBR_TAB)
         for e in self.entries:
             if e["key"].lower() == key.lower():
                 self.filter_edit.clear()
@@ -1655,6 +1681,7 @@ class SettingsDialog(QDialog):
     def new_entry(self, name: str, text: str) -> None:
         """A new abbreviation called name with text; if name exists, show that one."""
         name = name.strip()
+        self.tabs.setCurrentIndex(ABBR_TAB)
         if name and any(e["key"].lower() == name.lower() for e in self.entries):
             self.select_key(name)
             return
