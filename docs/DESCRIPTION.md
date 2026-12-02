@@ -351,10 +351,19 @@ looks at who has the key and leaves alone one that already opens the
 history; a key that belongs to something else is not taken.
 `--use-klipper` undoes it all.
 
+Checking my own desktop for this, I found that the entry that starts
+the window with the session named a Python that no longer existed: one
+of uv's temporary builds, from a day when the window ran with `uv run`
+and its settings were saved.  At the next login the window would not
+have started, and nothing would have kept the clipboard.  Now the
+entries that py-abbr writes say `py-abbr app` when it is the package,
+and never name a Python inside a cache or a temporary folder; and the
+window, when it starts, writes again an entry that no longer works.
+
 Testing
 -------
 
-The program has 141 tests in `tests/`.  They check the filters, the
+The program has 143 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

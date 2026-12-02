@@ -14,8 +14,8 @@ import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 
-from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, AUTOSTART, autostart_enabled,
-                         call_running, set_autostart)
+from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, autostart_broken, call_running,
+                         set_autostart)
 from py_abbr_clipboard import Watcher
 from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, RECENT, WINDOW_DEFAULTS,
                             WINDOW_KEYS, Config, Usage, ensure_config)
@@ -957,8 +957,9 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
         return
 
     ensure_config()
-    # un arranque con la sesión hecho por krunner-abbr apunta al archivo de antes
-    if autostart_enabled() and "krunner_abbr" in AUTOSTART.read_text():
+    # un arranque con la sesión que ya no sirve (el de krunner-abbr, o uno con un
+    # Python que se borró) se escribe de nuevo
+    if autostart_broken():
         set_autostart(True)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("py-abbr")

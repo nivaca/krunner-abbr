@@ -136,5 +136,41 @@ class KlipperTest(unittest.TestCase):
         self.assertIn("--replace-klipper", said[0][1])
 
 
+class AutostartTest(unittest.TestCase):
+    """The autostart entry and the Meta+V one never name a Python that goes away."""
+
+    def setUp(self):
+        import py_abbr_app as app
+
+        self.app = app
+        self.addCleanup(app.AUTOSTART.unlink, missing_ok=True)
+        self.python = app.sys.executable
+        self.addCleanup(setattr, app.sys, "executable", self.python)
+
+    def test_a_uv_build_python_is_not_written(self):
+        app = self.app
+        app.sys.executable = str(Path.home() / ".cache/uv/builds-v0/.tmpX/bin/python")
+        line = app.launcher("--hidden")
+        self.assertNotIn(".cache", line)
+        self.assertTrue(line.endswith("py_abbr_app.py --hidden"))
+        app.sys.executable = self.python  # a lasting one stays as it is
+        self.assertTrue(app.launcher("--clip").startswith(self.python))
+        self.assertIn("py_abbr_app.py --clip", k.exec_line())
+
+    def test_a_broken_entry_is_found(self):
+        app = self.app
+        self.assertFalse(app.autostart_broken())  # none at all
+        app.set_autostart(True)
+        self.assertFalse(app.autostart_broken())
+        app.AUTOSTART.write_text("[Desktop Entry]\nExec=/gone/bin/python "
+                                 "/x/py_abbr_app.py --hidden\n")
+        self.assertTrue(app.autostart_broken())
+        app.AUTOSTART.write_text("[Desktop Entry]\nExec=/usr/bin/python3 "
+                                 "/x/krunner_abbr_app.py --hidden\n")
+        self.assertTrue(app.autostart_broken())
+        app.AUTOSTART.write_text("[Desktop Entry]\nExec=py-abbr app --hidden\n")
+        self.assertFalse(app.autostart_broken())
+
+
 if __name__ == "__main__":
     unittest.main()

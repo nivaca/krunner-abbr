@@ -15,6 +15,13 @@ Las versiones publicadas están en
   deshace. `install.sh` pregunta si hacerlo (`--replace-klipper` y
   `--keep-klipper` responden antes); con el RPM, la ventana lo dice una
   vez, en una notificación, cuando Klipper también guarda el portapapeles.
+- **Corregido:** la entrada que arranca la ventana con la sesión podía
+  nombrar un Python pasajero (una de las compilaciones temporales de uv,
+  cuando la ventana se había abierto con `uv run`); borrado ese Python, la
+  ventana ya no arrancaba y nadie guardaba el portapapeles. Ahora la
+  entrada dice `py-abbr app` con el paquete, y nunca un Python de una
+  carpeta de caché o temporal; la ventana reescribe al arrancar una entrada
+  que ya no sirve.
 - Las versiones se publican solo en GitHub, ya no en Codeberg, y cada una
   se deposita también en Zenodo (`tools/zenodo.py`).
 

@@ -14,6 +14,12 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   asks whether to do it (`--replace-klipper` and `--keep-klipper` answer
   before); with the RPM, the window says it once, in a notification, when
   Klipper is also keeping the clipboard.
+- **Fixed:** the entry that starts the window with the session could name
+  a passing Python (one of uv's temporary builds, when the window had been
+  started with `uv run`); once that Python was gone, the window no longer
+  started, and nothing kept the clipboard. Now the entry says `py-abbr
+  app` with the package, and never a Python in a cache or temporary
+  folder; the window writes a broken entry again when it starts.
 - Releases are published on GitHub only, no longer on Codeberg, and each
   one is deposited on Zenodo too (`tools/zenodo.py`).
 

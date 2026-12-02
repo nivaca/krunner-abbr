@@ -11,7 +11,10 @@ esconda la ventana y termina, sin cargar Qt ni el motor. Si no corre, la arranca
 
 import argparse
 import os
+import shlex
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 if sys.version_info < (3, 14):
@@ -40,15 +43,51 @@ def autostart_enabled() -> bool:
     return AUTOSTART.is_file()
 
 
+PACKAGE_DIR = Path("/usr/share/py-abbr")  # where the RPM puts the program
+
+
+def passing_python(python: str) -> bool:
+    """Whether python lives in a folder that goes away (a uv build, a temporary folder):
+    a .desktop file must not name it."""
+    folders = (Path.home() / ".cache", Path(tempfile.gettempdir()))
+    return any(Path(python).is_relative_to(f) for f in folders) or not Path(python).exists()
+
+
+def launcher(*args: str) -> str:
+    """The command line that runs this program with args, for a .desktop file: `py-abbr
+    app` from the package; from the source, this Python and this file, or python3 if this
+    Python is a passing one."""
+    if Path(__file__).resolve().parent == PACKAGE_DIR and shutil.which("py-abbr"):
+        cmd = ["py-abbr", "app"]
+    else:
+        python = sys.executable
+        if passing_python(python):
+            python = shutil.which("python3") or "/usr/bin/python3"
+        # sin resolver los enlaces: ~/Dropbox sigue siendo ~/Dropbox
+        cmd = [python, os.path.abspath(__file__)]
+    return " ".join(f'"{a}"' if " " in a else a for a in (*cmd, *args))
+
+
+def autostart_broken() -> bool:
+    """Whether the autostart entry names a Python that is gone, or the files of the
+    old name (krunner-abbr): then it is written again."""
+    if not AUTOSTART.is_file():
+        return False
+    text = AUTOSTART.read_text(errors="replace")
+    exec_line = next((l[5:] for l in text.splitlines() if l.startswith("Exec=")), "")
+    try:
+        program = shlex.split(exec_line)[0]
+    except (ValueError, IndexError):
+        return True
+    return "krunner_abbr" in text or (program.startswith("/") and not Path(program).exists())
+
+
 def set_autostart(on: bool) -> None:
     """Start the app with the session, hidden (only the tray icon), or stop doing so."""
     if not on:
         AUTOSTART.unlink(missing_ok=True)
         return
-    # el mismo Python y el mismo archivo que corren ahora: sirve con el RPM y sin él
-    # (sin resolver los enlaces: ~/Dropbox sigue siendo ~/Dropbox)
-    exec_line = " ".join(f'"{a}"' if " " in a else a
-                         for a in (sys.executable, os.path.abspath(__file__), "--hidden"))
+    exec_line = launcher("--hidden")
     AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
     AUTOSTART.write_text(f"""[Desktop Entry]
 Type=Application

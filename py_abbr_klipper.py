@@ -57,10 +57,11 @@ def tray_script(enable: bool) -> str:
 
 
 def exec_line() -> str:
-    """The command that opens the history: the same Python and folder as now (as the
-    autostart entry), so it serves with the RPM and from the source."""
-    app = Path(__file__).with_name("py_abbr_app.py")
-    return " ".join(f'"{a}"' if " " in a else a for a in (sys.executable, str(app), "--clip"))
+    """The command that opens the history, as the autostart entry's: `py-abbr app --clip`
+    with the RPM, this folder's py_abbr_app.py from the source."""
+    from py_abbr_app import launcher
+
+    return launcher("--clip")
 
 
 def write_clip_desktop() -> None:
