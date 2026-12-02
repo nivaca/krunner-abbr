@@ -673,10 +673,15 @@ chosen result and what Enter does with it; F1 shows all of them.  When
 nothing matches, a grey line in the list says what to try, where before
 the list was blank and the reason was in the preview.
 
+Last, the settings got a way out of the computer: two buttons save the
+settings and the abbreviations to a file I choose, and load one back.
+Loading asks whether to take everything, only the settings or only the
+abbreviations, and, as a backup does, it is written only when I save.
+
 Testing
 -------
 
-The program has 223 tests in `tests/`.  They check the filters, the
+The program has 224 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

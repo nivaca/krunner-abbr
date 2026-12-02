@@ -1125,7 +1125,16 @@ Saving writes the whole file again and keeps the previous version as
 `abbreviations.toml.bak`. It keeps also a dated copy in `~/.local/state/py-abbr/backups/`
 (the last 20, and only when the file changed). **Restore a Backup…**, in the tab
 General, loads one of them in the dialog; it is written only when you save, so you can
-look at it first. Be careful: the comments that you wrote by hand in the file
+look at it first.
+
+**Save to a File…** and **Load from a File…**, in the same tab, keep your settings
+and abbreviations in a file of your choice: to have a copy apart, or to take them to
+another computer. Loading a file asks whether to take everything, only the settings
+(your abbreviations stay) or only the abbreviations (your settings stay); as with a
+backup, nothing is written until you save. The global shortcuts (they are in Plasma)
+and the start with the session are not in the file.
+
+Be careful: the comments that you wrote by hand in the file
 are lost when the dialog saves it (the comments at the start, with the reference, are
 written again).
 

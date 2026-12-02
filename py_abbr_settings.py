@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 from pathlib import Path
@@ -22,7 +23,8 @@ from collections import Counter
 from py_abbr_qt.QtCore import Qt, QTimer
 from py_abbr_qt.QtGui import QAction, QFont, QIcon, QKeySequence, QPalette
 from py_abbr_qt.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFontComboBox,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
+    QFontComboBox,
     QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QKeySequenceEdit, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
     QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTabWidget, QToolButton, QVBoxLayout, QWidget,
@@ -549,6 +551,20 @@ class SettingsDialog(QDialog):
         self._tip(form,
             "Every save keeps a dated copy of the file (the last 20). Restoring one loads "
             "it here; it is written only when you save.")
+        # guardar y cargar todo en un archivo propio: otro equipo, o una copia aparte
+        row = QHBoxLayout()
+        export = QPushButton(QIcon.fromTheme("document-save-as"), "Save to a File…")
+        export.clicked.connect(lambda: self.export_config())
+        load = QPushButton(QIcon.fromTheme("document-open"), "Load from a File…")
+        load.clicked.connect(lambda: self.import_config())
+        row.addWidget(export)
+        row.addWidget(load)
+        form.addRow("Settings file:", row)
+        self._tip(form,
+            "Save the settings and the abbreviations, as they are here now, to a file of "
+            "your choice (to keep, or for another computer). Loading one asks whether to "
+            "take everything, only the settings or only the abbreviations; it is written "
+            "only when you save. The global shortcuts and the autostart are not in it.")
         return w
 
     def _build_krunner_tab(self) -> QWidget:
@@ -700,6 +716,66 @@ class SettingsDialog(QDialog):
             return
         self.load(copies[labels.index(label)])
         self.set_dirty(True)  # se escribe solo al guardar
+
+    def export_config(self, path: str | Path | None = None) -> Path | None:
+        """Write the settings and abbreviations shown now to a file; the file, or None."""
+        if path is None:
+            default = Path.home() / f"py-abbr-{time.strftime('%Y-%m-%d')}.toml"
+            path, _ = QFileDialog.getSaveFileName(self, tr("Save to a File"), str(default),
+                                                  tr("TOML files (*.toml)"))
+            if not path:
+                return None
+        path = Path(path)
+        text = dump_config(self.current_settings(), self.entries)
+        tomllib.loads(text)  # que se pueda volver a leer
+        try:
+            path.write_text(text)
+        except OSError as e:
+            QMessageBox.warning(self, tr("Save to a File"), str(e))
+            return None
+        return path
+
+    def import_config(self, path: str | Path | None = None, part: str | None = None) -> bool:
+        """Load a saved file into the dialog: "all", "settings" or "abbreviations" (asked
+        when None). Nothing is written until Save; whether something was loaded."""
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(self, tr("Load from a File"), str(Path.home()),
+                                                  tr("TOML files (*.toml)"))
+            if not path:
+                return False
+        path = Path(path)
+        try:
+            settings, entries = load_config(path)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            QMessageBox.critical(self, tr("Cannot read configuration"), f"{path}\n\n{e}")
+            return False
+        if part is None:
+            box = QMessageBox(QMessageBox.Icon.Question, tr("Load from a File"),
+                              tr("What should be taken from {}? ({} abbreviations)")
+                              .format(path.name, len(entries)), parent=self)
+            buttons = {box.addButton(tr("Everything"), QMessageBox.ButtonRole.AcceptRole): "all",
+                       box.addButton(tr("Only the Settings"), QMessageBox.ButtonRole.AcceptRole):
+                           "settings",
+                       box.addButton(tr("Only the Abbreviations"),
+                                     QMessageBox.ButtonRole.AcceptRole): "abbreviations"}
+            box.addButton(QMessageBox.StandardButton.Cancel)
+            box.exec()
+            part = buttons.get(box.clickedButton())
+            if part is None:
+                return False
+        # se arma el archivo que resulta, y el diálogo lo carga como una copia de seguridad
+        if part == "settings":
+            settings, entries = settings, self.entries
+        elif part == "abbreviations":
+            settings = self.current_settings()
+        mixed = Path(tempfile.mkdtemp(prefix="py-abbr-")) / "abbreviations.toml"
+        mixed.write_text(dump_config(settings, entries))
+        try:
+            self.load(mixed)
+        finally:
+            shutil.rmtree(mixed.parent, ignore_errors=True)
+        self.set_dirty(True)
+        return True
 
     def clear_history(self) -> None:
         """Delete py-abbr's clipboard history, but the pinned entries (asked first)."""
@@ -1284,12 +1360,9 @@ class SettingsDialog(QDialog):
         self.list.setCurrentItem(self.entry_item(e))
         return msg
 
-    def save(self) -> bool:
-        error = self.validate()
-        if error:
-            QMessageBox.warning(self, tr("Cannot save"), error)
-            return False
-        settings = {
+    def current_settings(self) -> dict:
+        """Everything but the abbreviations, as the dialog has it now."""
+        return {
             "prefix": self.prefix_edit.text().strip(),
             "min_prefix_chars": self.min_prefix_spin.value(),
             "cmd_timeout": round(self.timeout_spin.value(), 1),
@@ -1306,6 +1379,13 @@ class SettingsDialog(QDialog):
                                 if g.strip()],
             "paste_keys": self.paste_keys,
         }
+
+    def save(self) -> bool:
+        error = self.validate()
+        if error:
+            QMessageBox.warning(self, tr("Cannot save"), error)
+            return False
+        settings = self.current_settings()
         text = dump_config(settings, self.entries)
         tomllib.loads(text)  # never write a file the runner can't read
         self.path.parent.mkdir(parents=True, exist_ok=True)

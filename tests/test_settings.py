@@ -229,6 +229,43 @@ class Settings(unittest.TestCase):
             settings.BACKUPS_DIR = original
             settings.QInputDialog.getItem = get_item
 
+    def test_save_and_load_a_file(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        folder = Path(tempfile.mkdtemp(prefix="py-abbr-export-"))
+        self.addCleanup(shutil.rmtree, folder)
+        dialog = settings.SettingsDialog()
+        dialog.fuzzy_check.setChecked(False)
+        count = len(dialog.entries)
+        saved = dialog.export_config(folder / "mine.toml")
+        data = tomllib.loads(saved.read_text())
+        self.assertFalse(data["settings"]["fuzzy"])
+        self.assertIn("sig", data["abbr"])
+        # elsewhere: other settings, one abbreviation fewer
+        dialog.fuzzy_check.setChecked(True)
+        dialog.select_key("sig")
+        dialog.remove_entry()
+        self.assertTrue(dialog.import_config(saved, "settings"))  # the list stays
+        self.assertFalse(dialog.fuzzy_check.isChecked())
+        self.assertEqual(len(dialog.entries), count - 1)
+        self.assertTrue(dialog.dirty)  # not written until saved
+        dialog.fuzzy_check.setChecked(True)
+        self.assertTrue(dialog.import_config(saved, "abbreviations"))  # the settings stay
+        self.assertTrue(dialog.fuzzy_check.isChecked())
+        self.assertEqual(len(dialog.entries), count)
+        self.assertTrue(dialog.import_config(saved, "all"))
+        self.assertFalse(dialog.fuzzy_check.isChecked())
+        (folder / "bad.toml").write_text("[abbr\n")
+        critical = settings.QMessageBox.critical
+        settings.QMessageBox.critical = staticmethod(lambda *a: None)
+        try:
+            self.assertFalse(dialog.import_config(folder / "bad.toml", "all"))
+        finally:
+            settings.QMessageBox.critical = critical
+        self.assertEqual(list(folder.glob("py-abbr-*")), [])
+
     def test_window_options(self):
         import py_abbr_app as app
 

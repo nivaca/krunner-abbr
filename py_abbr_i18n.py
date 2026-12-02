@@ -288,6 +288,21 @@ ES = {
     "selected": "Selección y portapapeles a la par: lo seleccionado se copia, y lo copiado "
     "queda seleccionado",
     "Restore a Backup…": "Restaurar una copia de seguridad…", "Backups:": "Copias:",
+    "Save to a File…": "Guardar en un archivo…", "Load from a File…": "Cargar de un archivo…",
+    "Save to a File": "Guardar en un archivo", "Load from a File": "Cargar de un archivo",
+    "Settings file:": "Archivo de ajustes:", "TOML files (*.toml)": "Archivos TOML (*.toml)",
+    "Save the settings and the abbreviations, as they are here now, to a file of your choice "
+    "(to keep, or for another computer). Loading one asks whether to take everything, only the "
+    "settings or only the abbreviations; it is written only when you save. The global "
+    "shortcuts and the autostart are not in it.":
+        "Guarda los ajustes y las abreviaturas, tal como están aquí ahora, en el archivo que "
+        "elija (para conservarlo, o para otro equipo). Al cargar uno se pregunta si tomar todo, "
+        "solo los ajustes o solo las abreviaturas; se escribe solo al guardar. Los atajos "
+        "globales y el arranque con la sesión no van en él.",
+    "What should be taken from {}? ({} abbreviations)":
+        "¿Qué se toma de {}? ({} abreviaturas)",
+    "Everything": "Todo", "Only the Settings": "Solo los ajustes",
+    "Only the Abbreviations": "Solo las abreviaturas",
     "Every save keeps a dated copy of the file (the last 20). Restoring one loads it here; "
     "it is written only when you save.":
         "Cada guardado deja una copia del archivo con su fecha (las últimas 20). Restaurar "

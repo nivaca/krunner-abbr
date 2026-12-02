@@ -28,6 +28,10 @@ Las versiones publicadas están en
 - **Cuando nada coincide**, una línea gris en la lista dice qué probar.
 - **La primera tecla se busca enseguida**; las siguientes, como antes,
   cuando se deja de escribir 30 ms.
+- **Guardar en un archivo… y Cargar de un archivo…** en la pestaña General
+  del diálogo de configuración: los ajustes y las abreviaturas en el
+  archivo que se elija, y de vuelta; al cargar se pregunta si tomar todo,
+  solo los ajustes o solo las abreviaturas.
 
 ## 4.5.0 — 2026-12-02
 
