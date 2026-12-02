@@ -5,7 +5,7 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.5.0 — sin publicar todavía
+## 4.5.0 — 2026-12-02
 
 - **Preguntarle a Claude.** Una abreviatura con `ai = "una instrucción"`
   le manda un texto a Claude al pulsar Intro, y pega o copia la

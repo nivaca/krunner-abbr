@@ -4,7 +4,7 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.5.0 — not released yet
+## 4.5.0 — 2026-12-02
 
 - **Asking Claude.** An abbreviation with `ai = "an instruction"` sends
   a text to Claude when you press Enter, and pastes or copies the

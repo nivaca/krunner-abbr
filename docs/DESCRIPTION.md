@@ -578,6 +578,13 @@ before have no date, and I did not invent one.  And the number of
 recent abbreviations that the window shows when it opens, which was
 fixed at five, became a setting.
 
+The dialog itself had grown.  Every option had its explanation in grey
+under it, and the tab General, with the new options for Claude, became
+taller than the window: Qt then shrank its rows, and the explanations
+lost their last lines.  The tabs scroll now, and the explanations went
+into tips, shown when the mouse is over the name or the field of an
+option, so the options stand close together again.
+
 20. Asking Claude
 -----------------
 
@@ -622,7 +629,7 @@ any error (no command, no key, no answer in time) comes as another one.
 Testing
 -------
 
-The program has 215 tests in `tests/`.  They check the filters, the
+The program has 217 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -642,4 +649,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 77 files, around 21,100 lines, 16,100 of them in Python.
+program now has 77 files, around 21,300 lines, 16,100 of them in Python.
