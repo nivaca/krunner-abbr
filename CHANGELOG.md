@@ -25,10 +25,10 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 - **When nothing matches**, a grey line in the list says what to try.
 - **The first key is searched at once**; the next ones, as before, when
   typing stops for 30 ms.
-- **Save to a File… and Load from a File…** in the tab General of the
-  settings dialog: the settings and abbreviations in a file of your
-  choice, and back; loading asks whether to take everything, only the
-  settings or only the abbreviations.
+- **Save to a File… and Load from a File…**, beside Restore… in the row
+  Backups of the tab General of the settings dialog: the settings and
+  abbreviations in a file of your choice, and back; loading asks whether
+  to take everything, only the settings or only the abbreviations.
 
 ## 4.5.0 — 2026-12-02
 

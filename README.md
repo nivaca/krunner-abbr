@@ -1123,11 +1123,11 @@ an option (its name or its field) to read what it does.
 
 Saving writes the whole file again and keeps the previous version as
 `abbreviations.toml.bak`. It keeps also a dated copy in `~/.local/state/py-abbr/backups/`
-(the last 20, and only when the file changed). **Restore a Backup…**, in the tab
-General, loads one of them in the dialog; it is written only when you save, so you can
+(the last 20, and only when the file changed). **Restore…**, in the row Backups of
+the tab General, loads one of them in the dialog; it is written only when you save, so you can
 look at it first.
 
-**Save to a File…** and **Load from a File…**, in the same tab, keep your settings
+**Save to a File…** and **Load from a File…**, in the same row, keep your settings
 and abbreviations in a file of your choice: to have a copy apart, or to take them to
 another computer. Loading a file asks whether to take everything, only the settings
 (your abbreviations stay) or only the abbreviations (your settings stay); as with a
@@ -1241,7 +1241,7 @@ paste or the question it was doing). It can not go with `--hidden`.
 | `~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb` | Your fixed abbreviations for fcitx5's Quick Phrase, only with `quick_phrase = true`. |
 | `~/.local/state/py-abbr/added.json` | When each abbreviation appeared, for the order "Newest first" of the settings dialog. The ones that were there before 4.5.0 have no date and come last. |
 | `~/.local/state/py-abbr/dialog.json` | The order chosen for the list of the settings dialog. |
-| `~/.local/state/py-abbr/backups/` | The dated copies of your file, the last 20 (settings dialog, Restore a Backup…). |
+| `~/.local/state/py-abbr/backups/` | The dated copies of your file, the last 20 (settings dialog, Backups: Restore…). |
 | `~/.cache/py-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |
 | `~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service` | The registration in D-Bus. |

@@ -287,18 +287,22 @@ ES = {
     "Selection and clipboard in step: what is selected is copied, and what is copied is "
     "selected": "Selección y portapapeles a la par: lo seleccionado se copia, y lo copiado "
     "queda seleccionado",
-    "Restore a Backup…": "Restaurar una copia de seguridad…", "Backups:": "Copias:",
+    "Backups:": "Copias:",
     "Save to a File…": "Guardar en un archivo…", "Load from a File…": "Cargar de un archivo…",
     "Save to a File": "Guardar en un archivo", "Load from a File": "Cargar de un archivo",
-    "Settings file:": "Archivo de ajustes:", "TOML files (*.toml)": "Archivos TOML (*.toml)",
-    "Save the settings and the abbreviations, as they are here now, to a file of your choice "
-    "(to keep, or for another computer). Loading one asks whether to take everything, only the "
-    "settings or only the abbreviations; it is written only when you save. The global "
-    "shortcuts and the autostart are not in it.":
-        "Guarda los ajustes y las abreviaturas, tal como están aquí ahora, en el archivo que "
-        "elija (para conservarlo, o para otro equipo). Al cargar uno se pregunta si tomar todo, "
-        "solo los ajustes o solo las abreviaturas; se escribe solo al guardar. Los atajos "
-        "globales y el arranque con la sesión no van en él.",
+    "TOML files (*.toml)": "Archivos TOML (*.toml)",
+    "Restore…": "Restaurar…",
+    "Restore: every save keeps a dated copy of the file (the last 20); restoring one loads it "
+    "here. Save to a File: the settings and the abbreviations, as they are here now, in a file "
+    "of your choice (to keep, or for another computer). Load from a File asks whether to take "
+    "everything, only the settings or only the abbreviations. What is loaded is written only "
+    "when you save; the global shortcuts and the autostart are not in the files.":
+        "Restaurar: cada vez que se guarda queda una copia del archivo con fecha (las últimas "
+        "20); al restaurar una, se carga aquí. Guardar en un archivo: los ajustes y las "
+        "abreviaturas, tal como están aquí ahora, en el archivo que elija (para conservarlo, o "
+        "para otro equipo). Cargar de un archivo pregunta si tomar todo, solo los ajustes o "
+        "solo las abreviaturas. Lo que se carga se escribe solo al guardar; los atajos globales "
+        "y el arranque con la sesión no van en los archivos.",
     "What should be taken from {}? ({} abbreviations)":
         "¿Qué se toma de {}? ({} abreviaturas)",
     "Everything": "Todo", "Only the Settings": "Solo los ajustes",

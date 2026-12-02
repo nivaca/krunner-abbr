@@ -545,26 +545,24 @@ class SettingsDialog(QDialog):
             "Abbreviations in these groups (comma-separated) are not offered in KRunner "
             "nor in the window; other abbreviations can still include them with "
             "<code>{abbr:name}</code>.")
-        restore = QPushButton(QIcon.fromTheme("document-revert"), "Restore a Backup…")
-        restore.clicked.connect(self.restore_backup)
-        form.addRow("Backups:", restore)
-        self._tip(form,
-            "Every save keeps a dated copy of the file (the last 20). Restoring one loads "
-            "it here; it is written only when you save.")
-        # guardar y cargar todo en un archivo propio: otro equipo, o una copia aparte
+        # en una fila: las copias automáticas, y guardar o cargar un archivo propio
         row = QHBoxLayout()
+        restore = QPushButton(QIcon.fromTheme("document-revert"), "Restore…")
+        restore.clicked.connect(self.restore_backup)
         export = QPushButton(QIcon.fromTheme("document-save-as"), "Save to a File…")
         export.clicked.connect(lambda: self.export_config())
         load = QPushButton(QIcon.fromTheme("document-open"), "Load from a File…")
         load.clicked.connect(lambda: self.import_config())
-        row.addWidget(export)
-        row.addWidget(load)
-        form.addRow("Settings file:", row)
+        for button in (restore, export, load):
+            row.addWidget(button)
+        form.addRow("Backups:", row)
         self._tip(form,
-            "Save the settings and the abbreviations, as they are here now, to a file of "
-            "your choice (to keep, or for another computer). Loading one asks whether to "
-            "take everything, only the settings or only the abbreviations; it is written "
-            "only when you save. The global shortcuts and the autostart are not in it.")
+            "Restore: every save keeps a dated copy of the file (the last 20); restoring one "
+            "loads it here. Save to a File: the settings and the abbreviations, as they are "
+            "here now, in a file of your choice (to keep, or for another computer). Load from "
+            "a File asks whether to take everything, only the settings or only the "
+            "abbreviations. What is loaded is written only when you save; the global "
+            "shortcuts and the autostart are not in the files.")
         return w
 
     def _build_krunner_tab(self) -> QWidget:
