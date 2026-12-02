@@ -696,7 +696,8 @@ magnifier and a shorter hint, and the box a little more room inside.
 Both the shadow and the fade can be turned off in the tab Look.
 
 At the same time the window began to show the last ten abbreviations
-used when it opens, not five, so that the list fills the window.
+used when it opens, not five, and to have room for ten results, not
+eight, so that the list fills the window.
 
 24. Searching the text
 ---------------------

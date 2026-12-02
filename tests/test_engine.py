@@ -25,6 +25,7 @@ class WindowSettings(unittest.TestCase):
 
         self.assertEqual(window_settings({}), WINDOW_DEFAULTS)
         self.assertEqual(WINDOW_DEFAULTS["recent_count"], 10)  # the last ten, on opening
+        self.assertEqual(WINDOW_DEFAULTS["rows"], 10)  # and room for all of them
         checked = window_settings({"width": 5000, "rows": 1, "color_scheme": "pink",
                                    "preview": "yes", "font_size": 2, "font": " Noto Serif "})
         self.assertEqual((checked["width"], checked["rows"]), (1600, 3))

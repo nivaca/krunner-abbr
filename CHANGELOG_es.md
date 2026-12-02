@@ -19,9 +19,9 @@ Las versiones publicadas están en
   la línea de búsqueda, un texto de ayuda más corto y más aire adentro.
   `shadow` y `animate` en `[window]` (la pestaña Apariencia) los quitan.
 - **La ventana muestra las 10 últimas abreviaturas usadas** al abrirse
-  (`recent_count` vale ahora 10 por omisión, no 5), así que la lista del
-  comienzo llena la ventana de siempre. Un `recent_count` escrito en el
-  archivo queda como está.
+  (`recent_count` vale ahora 10 por omisión, no 5), y tiene sitio para 10
+  resultados sin desplazarse (`rows`, ahora 10, no 8). Un `recent_count`
+  o un `rows` escritos en el archivo quedan como están.
 
 ## 4.6.0 — 2026-12-02
 

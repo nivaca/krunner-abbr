@@ -634,7 +634,7 @@ font = ""
 font_size = 0
 color_scheme = "system"
 width = 680
-rows = 8
+rows = 10
 preview = true
 hide_on_blur = true
 tray_icon = true
@@ -673,7 +673,7 @@ animate = true
 | `font_size` | `0` | The size in points. `0` is the size of the system. The search line is 30% bigger. |
 | `color_scheme` | `"system"` | The color theme of the windows: `"system"`, `"breeze"`, `"breeze-dark"`, `"nord"`, `"solarized-light"`, `"solarized-dark"`, `"sepia"`, `"contrast"`, or one of the themes of Doom Emacs (from [doom-themes](https://github.com/doomemacs/themes)): `"doom-one"`, `"doom-one-light"`, `"doom-vibrant"`, `"doom-dracula"`, `"doom-gruvbox"`, `"doom-gruvbox-light"`, `"doom-tokyo-night"`, `"doom-palenight"`, `"doom-material"`, `"doom-zenburn"`, `"doom-nord-light"`, `"doom-tomorrow-day"`, `"doom-nord-aurora"`, `"doom-ayu-dark"`, `"doom-ayu-mirage"`, `"doom-ayu-light"` or `"doom-moonlight"`. The old values `"light"` and `"dark"` are read as Breeze and Breeze Dark. |
 | `width` | `680` | Width of the window in pixels, from 400 to 1600. |
-| `rows` | `8` | How many results are seen without scrolling, from 3 to 20; with fewer results the list is shorter. |
+| `rows` | `10` | How many results are seen without scrolling, from 3 to 20; with fewer results the list is shorter. |
 | `preview` | `true` | The whole result under the list. |
 | `hide_on_blur` | `true` | The window closes when another window gets the focus. |
 | `tray_icon` | `true` | The icon in the system tray. |

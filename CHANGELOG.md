@@ -18,8 +18,9 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   and more room inside. `shadow` and `animate` in `[window]` (the tab
   Look) turn them off.
 - **The window shows the last 10 abbreviations used** when it opens
-  (`recent_count` is 10 by default now, not 5), so the opening list fills
-  the usual window. A `recent_count` written in your file stays as it is.
+  (`recent_count` is 10 by default now, not 5), and has room for 10
+  results without scrolling (`rows`, 10 now, not 8). A `recent_count` or
+  `rows` written in your file stays as it is.
 
 ## 4.6.0 — 2026-12-02
 

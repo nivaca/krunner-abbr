@@ -40,7 +40,7 @@ WINDOW_DEFAULTS = {
     "font_size": 0.0,         # points; 0 = the size of the system
     "color_scheme": "system",  # a theme of py_abbr_themes.THEMES
     "width": 680,             # pixels
-    "rows": 8,                # results visible without scrolling
+    "rows": 10,               # results visible without scrolling
     "preview": True,          # the whole result under the list
     "hide_on_blur": True,     # close when another window gets the focus
     "tray_icon": True,        # the icon in the system tray
