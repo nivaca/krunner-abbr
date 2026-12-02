@@ -4,7 +4,7 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.6.0 — not released yet
+## 4.6.0 — 2026-12-02
 
 - **Seventeen more colour themes**, from the themes of Doom Emacs
   (doom-themes): Doom One and One Light, Vibrant, Dracula, Gruvbox and
