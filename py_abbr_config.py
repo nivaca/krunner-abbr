@@ -60,6 +60,7 @@ WINDOW_DEFAULTS = {
     "numbers": True,           # the numbers of Alt+1…9
     "icons": True,             # the icon of each result
     "alternate_rows": False,   # every other row shaded
+    "group_headers": True,     # the name of each group above its first result
     "key_hints": True,         # the line of keys at the bottom
     "preview_lines": 6,        # the height of the preview
     "preview_font": "mono",    # plain text in the preview: "mono" or "window" (its font)
@@ -249,6 +250,7 @@ class Config:
         self.notify = True
         self.paste_keys: dict[str, str] = dict(TERMINAL_PASTE_KEYS)
         self.rank_by_use = True
+        self.fuzzy = True  # names with the typed letters in order ("mcrns": macrons)
         self.language = "auto"  # of the interface: "auto", "en" or "es"
         self.window = dict(WINDOW_DEFAULTS)  # [window], for the window without KRunner
         self.clipboard = dict(CLIPBOARD_DEFAULTS)  # [clipboard], py-abbr's history
@@ -284,6 +286,7 @@ class Config:
         self.paste_keys.update({app.lower(): str(keys).lower()
                                 for app, keys in data.get("paste_keys", {}).items()})
         self.rank_by_use = bool(settings.get("rank_by_use", True))
+        self.fuzzy = bool(settings.get("fuzzy", True))
         self.language = str(settings.get("language", "auto"))
         set_language(self.language)  # the texts of this process follow it
         self.window = window_settings(data.get("window", {}), settings)

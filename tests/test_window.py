@@ -114,6 +114,43 @@ class Window(unittest.TestCase):
         self.assertEqual(self.window.palette().color(W.QPalette.ColorRole.Window),
                          W.QApplication.palette().color(W.QPalette.ColorRole.Window))
 
+    def test_group_headers(self):
+        ids = self.type("#")  # everything, by group, "General" last
+        groups = [W.group_of(r) for r in self.window.results]
+        self.assertEqual(groups, sorted(groups, key=lambda g: (g == W.DEFAULT_GROUP, g.lower())))
+        headers = list(self.window.headers.values())
+        self.assertEqual(headers[-1], "General")
+        self.assertIn("Lookup", headers)
+        self.assertNotIn("", headers)
+        self.assertEqual(len(ids), len(self.window.results))
+        ids = self.type("#look")  # only Lookup, still with its header
+        self.assertTrue(ids)
+        self.assertEqual({W.group_of(r) for r in self.window.results}, {"Lookup"})
+        self.assertEqual(self.window.headers, {0: "Lookup"})
+        self.assertEqual(self.window.needle(), "")
+        self.type("#look doi")
+        self.assertEqual(self.window.needle(), "doi")
+        # the header makes its row taller; the others stay as they were
+        index = self.window.list.model().index
+        delegate = self.window.list.itemDelegate()
+        option = W.QStyleOptionViewItem()
+        option.fontMetrics = self.window.list.fontMetrics()
+        option.font = self.window.list.font()
+        self.type("#")
+        first = delegate.sizeHint(option, index(0, 0)).height()
+        second = delegate.sizeHint(option, index(1, 0)).height()
+        self.assertGreater(first, second)
+        self.window.list.grab()  # headers paint
+        original = support.CONFIG.read_text()
+        try:
+            self.with_window(group_headers=False)
+            self.type("#")
+            self.assertEqual(self.window.headers, {})
+        finally:
+            support.CONFIG.write_text(original)
+            self.window.engine.cfg.reload_if_changed()
+            self.window.apply_settings()
+
     def test_look_settings(self):
         original = support.CONFIG.read_text()
         try:
@@ -496,6 +533,41 @@ class Window(unittest.TestCase):
         self.type("clip")
         self.assertIn("<img", self.window.preview.toHtml())
         self.assertTrue(self.window.results[0].props["image"].endswith(".png"))
+
+    def test_drag_a_result(self):
+        dropped = []
+
+        class Drag:  # QDrag.exec would wait for the mouse
+            def __init__(self, source):
+                pass
+
+            def setMimeData(self, mime):
+                self.mime = mime
+
+            def setPixmap(self, pixmap):
+                pass
+
+            def exec(self, action):
+                dropped.append(self.mime)
+                return W.Qt.DropAction.CopyAction
+
+        original = W.QDrag
+        W.QDrag = Drag
+        try:
+            self.type("mdsig")
+            before = self.window.engine.usage.load().get("mdsig", {}).get("count", 0)
+            self.assertTrue(self.window.drag(0))
+            self.assertIn("**Best regards**", dropped[0].text())
+            self.assertIn("<b>Best regards</b>", dropped[0].html())
+            self.assertEqual(self.window.engine.usage.load()["mdsig"]["count"], before + 1)
+            self.type("askdoi")  # computed on Enter: not dragged, and the window says so
+            self.assertFalse(self.window.drag(0))
+            self.assertIn("Enter", self.window.hint.text())
+        finally:
+            W.QDrag = original
+        mime = W.mime_of({"text": "https://example.org", "url": "https://example.org"})
+        self.assertEqual(mime.urls()[0].toString(), "https://example.org")
+        self.assertTrue(self.window.list.dragEnabled())
 
     def test_kwin_script_for_wayland(self):
         js = W.place_js("io.github.nivaca.AbbrApp", True, 500)

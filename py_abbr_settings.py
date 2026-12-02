@@ -163,6 +163,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         f"cmd_timeout = {settings['cmd_timeout']}",
         f"notify = {'true' if settings['notify'] else 'false'}",
         f"rank_by_use = {'true' if settings.get('rank_by_use', True) else 'false'}",
+        f"fuzzy = {'true' if settings.get('fuzzy', True) else 'false'}",
         f"language = {toml_str(settings.get('language', 'auto'))}",
         "disabled_groups = [" + ", ".join(toml_str(g) for g in settings.get("disabled_groups", [])) + "]",
     ]
@@ -297,6 +298,10 @@ class SettingsDialog(QDialog):
         self.warnings: dict[QLineEdit, QAction] = {}  # the warning icon in each field
         self.dirty = False
         self.loading = False
+        # los atajos globales: un campo para la ventana (False) y otro para el historial
+        self.shortcut_fields: dict[bool, tuple] = {}
+        self.loaded_keys: dict[bool, int] = {}
+        self.plasma = None
 
         tabs = QTabWidget()
         tabs.addTab(self._build_general_tab(), QIcon.fromTheme("configure"), "General")
@@ -377,6 +382,9 @@ class SettingsDialog(QDialog):
         self.rank_check = QCheckBox("Rank abbreviations you use often and recently higher")
         self.rank_check.toggled.connect(self._general_changed)
         form.addRow("Ranking:", self.rank_check)
+        self.fuzzy_check = QCheckBox("Also find names with the letters in order (mcrns: macrons)")
+        self.fuzzy_check.toggled.connect(self._general_changed)
+        form.addRow("Fuzzy:", self.fuzzy_check)
         self.disabled_groups_edit = QLineEdit(placeholderText="e.g. LaTeX, Symbols")
         self.disabled_groups_edit.textChanged.connect(self._general_changed)
         form.addRow("Disabled groups:", self.disabled_groups_edit)
@@ -414,6 +422,7 @@ class SettingsDialog(QDialog):
         self.history_combo.addItem("py-abbr's own", "own")
         self.history_combo.addItem("Klipper's (Plasma)", "klipper")
         form.addRow("History:", self.history_combo)
+        form.addRow("Shortcut:", self._shortcut_field(clip=True))
         form.addRow("", self._hint(
             "With py-abbr's own history, the window (which must be running: start it with "
             "the session) keeps what you copy, and <code>clip …</code> lists it in the "
@@ -567,6 +576,8 @@ class SettingsDialog(QDialog):
         form.addRow("Show:", row)
         self.hints_check = QCheckBox("The line of keys at the bottom")
         form.addRow("", self.hints_check)
+        self.headers_check = QCheckBox("The name of each group above its abbreviations")
+        form.addRow("", self.headers_check)
 
         self.preview_lines_spin = QSpinBox(minimum=PREVIEW_LINES_RANGE[0],
                                            maximum=PREVIEW_LINES_RANGE[1], suffix=" lines")
@@ -592,7 +603,8 @@ class SettingsDialog(QDialog):
         form.addRow("Frame:", row)
 
         for check in (self.system_font_check, self.numbers_check, self.icons_check,
-                      self.alternate_check, self.hints_check, self.round_check,
+                      self.alternate_check, self.hints_check, self.headers_check,
+                      self.round_check,
                       self.border_check):
             check.toggled.connect(self._general_changed)
         for spin in (self.font_size_spin, self.preview_lines_spin, self.opacity_spin):
@@ -602,6 +614,73 @@ class SettingsDialog(QDialog):
         self.font_combo.currentFontChanged.connect(self._general_changed)
         return w
 
+    def _shortcut_field(self, clip: bool) -> QWidget:
+        """A global key for the window or the history; in Plasma, set when saving."""
+        box = QWidget()
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        edit = QKeySequenceEdit()
+        if hasattr(edit, "setMaximumSequenceLength"):  # Qt 6.5
+            edit.setMaximumSequenceLength(1)
+        edit.keySequenceChanged.connect(self._general_changed)
+        clear = QPushButton(QIcon.fromTheme("edit-clear"), "Clear")
+        clear.clicked.connect(edit.clear)
+        row.addWidget(edit, 1)
+        row.addWidget(clear)
+        layout.addLayout(row)
+        note = self._hint(
+            "Outside Plasma, give the command <code>py-abbr app --clip</code> a shortcut in "
+            "the keyboard settings of your desktop." if clip else
+            "Outside Plasma, give the command <code>py-abbr app</code> a shortcut in the "
+            "keyboard settings of your desktop.")
+        layout.addWidget(note)
+        # la tecla leída al abrir, para cambiarla solo si cambió
+        self.shortcut_fields[clip] = (edit, clear, note)
+        return box
+
+    def _load_shortcuts(self) -> None:
+        """The keys set now in Plasma; without Plasma the fields are off, with a note."""
+        from py_abbr_klipper import session_plasma, shortcut_of
+
+        self.plasma = session_plasma()
+        for clip, (edit, clear, note) in self.shortcut_fields.items():
+            key = 0
+            if self.plasma is not None:
+                try:
+                    key = shortcut_of(self.plasma, clip)
+                except Exception:  # kglobalaccel sin responder: como sin Plasma
+                    self.plasma = None
+            edit.setKeySequence(QKeySequence(key) if key else QKeySequence())
+            self.loaded_keys[clip] = key
+            for widget in (edit, clear):
+                widget.setEnabled(self.plasma is not None)
+            note.setVisible(self.plasma is None)
+
+    def _save_shortcuts(self) -> None:
+        """Set the keys that changed; tell which program has a key already."""
+        from py_abbr_klipper import set_shortcut
+
+        if self.plasma is None:
+            return
+        for clip, (edit, _, _) in self.shortcut_fields.items():
+            sequence = edit.keySequence()
+            key = sequence[0].toCombined() if sequence.count() else 0
+            if key == self.loaded_keys.get(clip):
+                continue
+            try:
+                others = set_shortcut(self.plasma, clip, key)
+            except Exception as e:
+                QMessageBox.warning(self, tr("Shortcut"), str(e))
+                continue
+            if others:
+                QMessageBox.warning(self, tr("Shortcut"), tr(
+                    "{} is already used by {}. Choose another key, or free it in System "
+                    "Settings, Shortcuts.").format(sequence.toString(
+                        QKeySequence.SequenceFormat.NativeText), ", ".join(others)))
+                continue
+            self.loaded_keys[clip] = key
+
     def _build_window_tab(self) -> QWidget:
         """The options of the window without KRunner ([window] in the file)."""
         w = QWidget()
@@ -609,10 +688,10 @@ class SettingsDialog(QDialog):
         form.addRow(self._hint(
             "These options are only for the window without KRunner. It opens with the "
             "command <code>py-abbr app</code> (or <code>py_abbr_app.py</code> in "
-            "the folder of the program): give it a global shortcut in the keyboard "
-            "settings of your desktop. The same command hides it again. The window takes "
-            "the changes at once, when you save."
+            "the folder of the program), and the same command hides it again. The window "
+            "takes the changes at once, when you save."
         ))
+        form.addRow("Shortcut:", self._shortcut_field(clip=False))
 
         self.width_spin = QSpinBox(minimum=WIDTH_RANGE[0], maximum=WIDTH_RANGE[1],
                                    singleStep=20, suffix=" px")
@@ -678,6 +757,7 @@ class SettingsDialog(QDialog):
         self.numbers_check.setChecked(window["numbers"])
         self.icons_check.setChecked(window["icons"])
         self.alternate_check.setChecked(window["alternate_rows"])
+        self.headers_check.setChecked(window["group_headers"])
         self.hints_check.setChecked(window["key_hints"])
         self.preview_lines_spin.setValue(window["preview_lines"])
         self.preview_font_combo.setCurrentIndex(PREVIEW_FONTS.index(window["preview_font"]))
@@ -705,6 +785,7 @@ class SettingsDialog(QDialog):
             "numbers": self.numbers_check.isChecked(),
             "icons": self.icons_check.isChecked(),
             "alternate_rows": self.alternate_check.isChecked(),
+            "group_headers": self.headers_check.isChecked(),
             "key_hints": self.hints_check.isChecked(),
             "preview_lines": self.preview_lines_spin.value(),
             "preview_font": self.preview_font_combo.currentData(),
@@ -887,11 +968,13 @@ class SettingsDialog(QDialog):
         self.timeout_spin.setValue(float(settings.get("cmd_timeout", CMD_TIMEOUT)))
         self.notify_check.setChecked(bool(settings.get("notify", True)))
         self.rank_check.setChecked(bool(settings.get("rank_by_use", True)))
+        self.fuzzy_check.setChecked(bool(settings.get("fuzzy", True)))
         language = settings.get("language", "auto")
         self.language_combo.setCurrentIndex(LANGUAGES.index(language)
                                             if language in LANGUAGES else 0)
         self._load_window(settings.get("window") or window_settings({}))
         self._load_clipboard(settings.get("clipboard") or clipboard_settings({}))
+        self._load_shortcuts()
         self.disabled_groups_edit.setText(", ".join(as_list(settings.get("disabled_groups", []))))
         self.loading = False
         self.removed.clear()
@@ -931,6 +1014,7 @@ class SettingsDialog(QDialog):
             "cmd_timeout": round(self.timeout_spin.value(), 1),
             "notify": self.notify_check.isChecked(),
             "rank_by_use": self.rank_check.isChecked(),
+            "fuzzy": self.fuzzy_check.isChecked(),
             "language": self.language_combo.currentData(),
             "window": self._window_settings(),
             "clipboard": self._clipboard_settings(),
@@ -946,6 +1030,7 @@ class SettingsDialog(QDialog):
         tmp = self.path.with_suffix(".toml.tmp")
         tmp.write_text(text)
         os.replace(tmp, self.path)
+        self._save_shortcuts()  # not in the file either: Plasma keeps them
         try:  # not in the file: a .desktop in the autostart folder
             if self.autostart_check.isChecked() != autostart_enabled():
                 set_autostart(self.autostart_check.isChecked())

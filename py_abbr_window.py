@@ -25,16 +25,18 @@ from py_abbr_filters import deaccent, markdown_to_html
 from py_abbr_i18n import install_qt_translations, language, tr
 from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CLIP_ID, CLIP_WORD, FILTER_ID,
                            PASTE_ID, open_settings, run_builtin)
-from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QKeyCombination, QPointF, QRect,
-                                    QRectF, QSize, Qt, QTimer)
-from py_abbr_qt.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplication,
-                                   QIcon, QKeySequence, QPainter, QPalette, QPen, QPixmap)
+from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QKeyCombination, QMimeData,
+                                    QPointF, QRect, QRectF, QSize, Qt, QTimer, QUrl)
+from py_abbr_qt.QtGui import (QColor, QDrag, QFont, QFontDatabase, QFontMetrics,
+                                   QGuiApplication, QIcon, QImage, QKeySequence, QPainter,
+                                   QPalette, QPen, QPixmap)
 from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QListWidget,
                                        QListWidgetItem, QMenu, QStyle, QStyledItemDelegate,
                                        QStyleOptionViewItem, QSystemTrayIcon, QTextEdit,
                                        QVBoxLayout, QWidget)
 from py_abbr_template import split_cursor, uses_arg
 from py_abbr_themes import apply_theme
+from py_abbr_welcome import first_start, show_welcome
 
 KEYWORD = DEFAULT_PREFIX  # internal: the window adds it before what is typed
 # lo que hace cada tecla configurable, para la línea de teclas bajo la lista
@@ -61,6 +63,7 @@ DEFAULT_GROUP = "py-abbr"
 # ids that are only hints ("copy some text first"): Enter does nothing with them
 HINT_IDS = {CASE_ID, CLIP_ID, FILTER_ID}
 ROW_ROLE = Qt.ItemDataRole.UserRole  # el número del resultado en Launcher.results
+GROUP_MARK = "#"  # "#lat foo": search only the groups whose name starts with "lat"
 
 
 class AppConfig(Config):
@@ -90,11 +93,56 @@ def plain_title(result: Result) -> str:
     return html.unescape(result.title.replace("<br>", " ⏎ "))
 
 
-def details(result: Result) -> str:
-    """The second line: the subtext, and the group when it is not the usual one."""
+def details(result: Result, headed: bool = False) -> str:
+    """The second line: the subtext, and the group when it is not the usual one (and
+    no header above shows it already)."""
     group = result.props.get("category", "")
     return " · ".join(filter(None, [result.props.get("subtext", ""),
-                                    "" if group == DEFAULT_GROUP else group]))
+                                    "" if headed or group == DEFAULT_GROUP else group]))
+
+
+def group_of(result: Result) -> str:
+    return result.props.get("category", "")
+
+
+def group_label(group: str) -> str:
+    """The header of a group; the abbreviations without one are under "General"."""
+    return tr("General") if group == DEFAULT_GROUP else group
+
+
+def group_query(typed: str) -> tuple[str, str] | None:
+    """("lat", "foo") for "#lat foo"; None when the text doesn't start with #."""
+    typed = typed.strip()
+    if not typed.startswith(GROUP_MARK):
+        return None
+    head, _, rest = typed[len(GROUP_MARK):].partition(" ")
+    return deaccent(head).lower(), rest.strip()
+
+
+def in_group(result: Result, wanted: str) -> bool:
+    """Whether the group of result starts with wanted (no case, accents or spaces)."""
+    names = {group_of(result), group_label(group_of(result))}
+    return any(deaccent(n).lower().replace(" ", "").startswith(wanted) for n in names)
+
+
+def by_group(results: list[Result]) -> list[Result]:
+    """The results together by group, each group where its best result was."""
+    order: dict[str, int] = {}
+    for result in results:
+        order.setdefault(group_of(result), len(order))
+    return sorted(results, key=lambda r: order[group_of(r)])  # estable: dentro, igual
+
+
+def headers_for(results: list[Result], always: bool = False) -> dict[int, str]:
+    """{row: header} for the first row of each group; nothing when all are in one group
+    (unless always)."""
+    if not always and len({group_of(r) for r in results}) < 2:
+        return {}
+    headers, last = {}, None
+    for row, result in enumerate(results):
+        if group_of(result) != last:
+            headers[row] = group_label(last := group_of(result))
+    return headers
 
 
 def row_height(font_height: int, density: str = "normal") -> int:
@@ -220,9 +268,34 @@ class Delegate(QStyledItemDelegate):
                 QIcon.fromTheme(name, QIcon.fromTheme("edit-paste"))
         return self.icons[key]
 
+    def header_height(self, option) -> int:
+        return QFontMetrics(self.header_font(option.font)).height() + 8
+
+    @staticmethod
+    def header_font(font: QFont) -> QFont:
+        small = QFont(font)
+        small.setPointSizeF(max(6.0, font.pointSizeF() * 0.85))
+        small.setBold(True)
+        return small
+
     def sizeHint(self, option, index):
-        return QSize(self.launcher.width() - 40,
-                     row_height(option.fontMetrics.height(), self.launcher.window_cfg["density"]))
+        height = row_height(option.fontMetrics.height(), self.launcher.window_cfg["density"])
+        # la primera fila de cada grupo lleva encima su encabezado
+        if index.row() in self.launcher.headers:
+            height += self.header_height(option)
+        return QSize(self.launcher.width() - 40, height)
+
+    def paint_header(self, painter, option, text: str) -> int:
+        """The name of a group above its first row; returns the height it takes."""
+        height = self.header_height(option)
+        painter.save()
+        painter.setFont(self.header_font(option.font))
+        painter.setPen(option.palette.color(QPalette.ColorRole.PlaceholderText))
+        band = QRect(option.rect.left() + 8, option.rect.top() + 2,
+                     option.rect.width() - 16, height - 4)
+        painter.drawText(band, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom, text)
+        painter.restore()
+        return height
 
     @staticmethod
     def draw_marked(painter, rect, text: str, needle: str, font: QFont) -> None:
@@ -249,11 +322,16 @@ class Delegate(QStyledItemDelegate):
         result = self.launcher.result_at(index.row())
         if result is None:
             return super().paint(painter, option, index)
+        header = self.launcher.headers.get(index.row())
+        if header is not None:  # el encabezado arriba; la fila, debajo
+            option = QStyleOptionViewItem(option)
+            option.rect = option.rect.adjusted(0, self.paint_header(painter, option, header), 0, 0)
         widget = option.widget
         style = widget.style() if widget else QApplication.style()
         # el fondo (selección, hover) lo pinta el estilo
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
+        opt.rect = option.rect  # sin la franja del encabezado
         opt.text, opt.icon = "", QIcon()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)
 
@@ -299,8 +377,41 @@ class Delegate(QStyledItemDelegate):
         small.setPointSizeF(max(6.0, option.font.pointSizeF() * 0.85))
         if not selected:  # gris, salvo sobre la selección
             painter.setPen(palette.color(QPalette.ColorRole.PlaceholderText))
-        self.draw_marked(painter, bottom, details(result), needle, small)
+        self.draw_marked(painter, bottom, details(result, bool(self.launcher.headers)),
+                         needle, small)
         painter.restore()
+
+
+def mime_of(payload: dict) -> QMimeData:
+    """What a drag carries: plain text, and HTML, a link or a picture when there are."""
+    mime = QMimeData()
+    if payload.get("image"):  # un fichero de imagen: como fichero y como imagen
+        mime.setUrls([QUrl.fromLocalFile(payload["image"])])
+        mime.setImageData(QImage(payload["image"]))
+        return mime
+    mime.setText(payload["text"])
+    if payload.get("html"):
+        mime.setHtml(payload["html"])
+    if payload.get("url"):
+        url = QUrl.fromUserInput(payload["url"])
+        if url.isValid():
+            mime.setUrls([url])
+    return mime
+
+
+class ResultList(QListWidget):
+    """The list of results; a result can be dragged out to another program."""
+
+    def __init__(self, launcher: "Launcher"):
+        super().__init__()
+        self.launcher = launcher
+        self.setDragEnabled(True)
+        self.setDragDropMode(QListWidget.DragDropMode.DragOnly)
+        self.setDefaultDropAction(Qt.DropAction.CopyAction)
+
+    def startDrag(self, actions) -> None:
+        # Qt arrastraría el elemento vacío de la lista: se arrastra el resultado
+        self.launcher.drag(self.currentRow())
 
 
 class Launcher(QWidget):
@@ -311,6 +422,7 @@ class Launcher(QWidget):
                          | Qt.WindowType.WindowStaysOnTopHint)
         self.engine = engine
         self.results: list[Result] = []
+        self.headers: dict[int, str] = {}  # row: name of the group that starts there
         self.was_active = False  # para esconderla al perder el foco, no antes
         self.setWindowTitle("py-abbr")
         self.setWindowIcon(app_icon())
@@ -357,10 +469,10 @@ class Launcher(QWidget):
         self.line = QLineEdit(clearButtonEnabled=True)  # its hint: apply_settings
         layout.addWidget(self.line)
 
-        self.list = QListWidget()
+        self.list = ResultList(self)
         self.list.setItemDelegate(Delegate(self))
         self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # the focus stays in the line
-        self.list.setUniformItemSizes(True)
+        self.list.setUniformItemSizes(False)  # las filas con encabezado son más altas
         layout.addWidget(self.list)
 
         self.preview = QTextEdit(readOnly=True)  # rich text for Markdown and HTML
@@ -583,13 +695,28 @@ class Launcher(QWidget):
             self.fill(recent)
             return
         self.collapse(False)
+        groups = group_query(self.line.text())
         try:
-            results = self.engine.match(query_for(self.line.text()))
+            results = self.engine.match(query_for(groups[1] if groups else self.line.text()))
         except Exception as e:  # never leave the window empty without a reason
             results = [Result("", str(e) or type(e).__name__, "dialog-error", 0, 0.0,
                               {"subtext": "error", "actions": []})]
+            groups = None
         # como KRunner: primero la categoría, luego la relevancia
-        self.fill(sorted(results, key=lambda r: (-r.category, -r.relevance)))
+        results = sorted(results, key=lambda r: (-r.category, -r.relevance))
+        headed = self.engine.cfg.window["group_headers"]
+        if groups is not None:
+            # "#lat foo": solo las abreviaturas de esos grupos
+            wanted, rest = groups
+            results = [r for r in results if "\x1f" in r.id and in_group(r, wanted)]
+            if not rest:  # todas: por grupo, y "General" al final
+                results.sort(key=lambda r: (group_of(r) == DEFAULT_GROUP,
+                                            group_of(r).lower(), plain_title(r).lower()))
+            self.fill(results, headers_for(results, always=True) if headed else {})
+            return
+        if headed:
+            results = by_group(results)
+        self.fill(results, headers_for(results) if headed else {})
 
     def in_history(self) -> bool:
         """Whether the results are the clipboard history ("clip …")."""
@@ -611,8 +738,9 @@ class Launcher(QWidget):
                   if "\x1f" in r.id}
         return [by_key[k] for k in keys if k in by_key]
 
-    def fill(self, results: list[Result]) -> None:
+    def fill(self, results: list[Result], headers: dict[int, str] | None = None) -> None:
         self.results = results
+        self.headers = headers or {}
         if not self.flash_timer.isActive():
             self.show_keys()
         self.list.setUpdatesEnabled(False)  # one repaint, not one per row
@@ -685,6 +813,25 @@ class Launcher(QWidget):
         if keep:
             self.flash(tr("Copied: {}").format(plain_title(result)))
 
+    def drag(self, row: int) -> bool:
+        """Drag result row (to a document, a browser, a file manager); whether it was
+        dropped somewhere. Like a copy, it counts as a use of the abbreviation."""
+        result = self.result_at(row)
+        if result is None:
+            return False
+        payload = self.engine.drag_payload(result.id)
+        if payload is None:  # nothing yet (computed on Enter) or a hint
+            self.flash(tr("This result can't be dragged: press Enter"))
+            return False
+        drag = QDrag(self.list)
+        drag.setMimeData(mime_of(payload))
+        icon = self.list.itemDelegate().icon(result.icon, payload.get("image", ""))
+        drag.setPixmap(icon.pixmap(32, 32))
+        dropped = drag.exec(Qt.DropAction.CopyAction) == Qt.DropAction.CopyAction
+        if dropped and payload.get("key"):
+            self.engine.usage.record(payload["key"])
+        return dropped
+
     def flash(self, text: str) -> None:
         """Say text in the line of keys for a moment."""
         self.hint.setText(QFontMetrics(self.hint.font()).elidedText(
@@ -694,6 +841,8 @@ class Launcher(QWidget):
     def needle(self) -> str:
         """What is marked in bold in the results: the first word typed (not filters)."""
         words = self.line.text().split()
+        if words and words[0].startswith(GROUP_MARK):  # "#lat foo": se busca foo
+            words = words[1:]
         # las órdenes (case, clip) no son lo buscado: sus resultados no las llevan
         if not words or words[0].startswith("|") or words[0].lower() in (CASE_WORD, CLIP_WORD):
             return ""
@@ -789,6 +938,12 @@ class Launcher(QWidget):
             self.history_action(name, row)
         else:
             self.activate(row, action=name.removeprefix("key_"))
+
+    def welcome(self) -> None:
+        """The first steps (a modal dialog); then the window, to try them."""
+        self.hide()
+        show_welcome()
+        self.popup()
 
     def open_settings(self) -> None:
         """Close the window and open the settings dialog (Ctrl+,)."""
@@ -946,6 +1101,7 @@ def make_tray(window: Launcher) -> QSystemTrayIcon:
         ("edit-find", "Open", lambda: window.popup()),
         (None, None, None),
         ("configure", "Settings…", window.open_settings),
+        ("help-hint", "First Steps…", window.welcome),
         ("help-contents", "Help", lambda: run_builtin(cfg, "help")),
         ("view-list-details", "py-abbr List", lambda: run_builtin(cfg, "list")),
         (None, None, None),
@@ -986,6 +1142,10 @@ class AppBus(dbus.service.Object):
         """The window on the clipboard history (py-abbr app --clip)."""
         self.window.popup(str(token), CLIP_WORD + " ")
 
+    @dbus.service.method(APP_SERVICE)
+    def Welcome(self):
+        QTimer.singleShot(0, self.window.welcome)  # D-Bus answers before the dialog
+
     @dbus.service.method(APP_SERVICE, in_signature="s")
     def Toggle(self, token: str):
         self.window.toggle(str(token))
@@ -1001,7 +1161,7 @@ class AppBus(dbus.service.Object):
 
 
 def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
-        clip: bool = False) -> None:
+        clip: bool = False, welcome: bool = False) -> None:
     """Start the app: own the D-Bus name, build the window, run Qt's loop.
 
     With no_tray, a program of its own, beside one that may be running: a D-Bus name of
@@ -1043,7 +1203,10 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
     if not no_tray:
         app.aboutToQuit.connect(lambda: kwin_unload(PLACE_WATCH))
     AppBus(name, window)
+    # the first time (or with --welcome), the guide first, then the window
+    if welcome or (not hidden and first_start()):
+        QTimer.singleShot(0, window.welcome)
     # escondida, se abre con la combinación de teclas (o con el icono, si lo hay)
-    if not hidden:
+    elif not hidden:
         window.popup(token, CLIP_WORD + " " if clip else "")
     sys.exit(app.exec())

@@ -9,7 +9,7 @@
 
 [project]
 name = "py-abbr"
-version = "4.3.0"  # the same as __version__ in py_abbr.py (a test checks it)
+version = "4.4.0"  # the same as __version__ in py_abbr.py (a test checks it)
 description = "Abbreviation expander for Linux: a window of its own and a KRunner plugin"
 readme = "README.md"
 license = "GPL-3.0-or-later"

@@ -1,4 +1,4 @@
-# py-abbr 4.3.0: descripción
+# py-abbr 4.4.0: descripción
 
 ## Análisis
 
@@ -6,7 +6,7 @@ py-abbr expande abreviaturas. Se escribe un nombre corto, por ejemplo `isod`, y 
 
 Nació de una necesidad diaria del autor, que escribe textos en LaTeX, en latín y en español y repetía a mano las mismas fechas, firmas, órdenes de citación y comillas. De ahí salieron los requisitos. Las abreviaturas tenían que estar en un solo archivo de texto que se pudiera editar a mano o con un diálogo, y no ser solo texto fijo: fechas en cualquier formato e idioma, el texto escrito después del nombre, el contenido del portapapeles, preguntas que se contestan en un formulario, órdenes de la terminal y otras abreviaturas incluidas. Hacían falta también transformaciones del texto (mayúsculas, título en inglés o en español, números romanos, vocales largas del latín, las comillas de cada idioma) y que estas pudieran aplicarse por sí solas al portapapeles.
 
-Pegar debía funcionar en Wayland sin instalar nada aparte y teniendo en cuenta que las terminales pegan con otras teclas. Con la versión 3.0.0 se sumó otro requisito: usar las mismas abreviaturas sin KRunner, con la misma configuración, y que esa ventana abriera rápido.
+Pegar debía funcionar en Wayland sin instalar nada aparte y teniendo en cuenta que las terminales pegan con otras teclas. Con la versión 3.0.0 se sumó otro requisito: usar las mismas abreviaturas sin KRunner, con la misma configuración, y que esa ventana abriera rápido. La 4.4.0 tomó cinco ideas de otros gestores del portapapeles y expansores de texto: encontrar un nombre aunque falten letras, ver los grupos en la ventana, fijar los atajos globales desde el propio programa, guiar el primer arranque y arrastrar un resultado a otro programa.
 
 py-abbr es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior. Hasta la versión 3.0.0 se llamó krunner-abbr, porque al principio era solo un complemento de KRunner; desde la 4.0.0 se llama py-abbr, y en el primer arranque mueve por sí solo la configuración de las carpetas del nombre viejo a las del nuevo. Lo escribió Nicolas Vaughan, profesor asociado de Literatura de la Facultad de Artes y Humanidades de la Universidad de los Andes (Bogotá, Colombia), entre octubre y diciembre de 2026.
 
@@ -22,11 +22,15 @@ La ventana es solo la línea de búsqueda mientras no se escribe nada, como KRun
 
 En pantalla el programa se llama py-abbr: en el menú (con la descripción «Abbreviation expander»), la ventana, la bandeja, las notificaciones, el diálogo de configuración y la lista de complementos de KRunner. Intro copia y Ctrl+Intro copia, cierra la ventana y pega, al cabo de un tiempo que se puede fijar (medio segundo); estas teclas y las demás (Ctrl+, abre la configuración) se cambian en la pestaña Keys. La ventana abre arriba, como KRunner, o en el centro; en Plasma con Wayland la ubica un script de KWin. La palabra clave de KRunner está en la última pestaña, KRunner.
 
+### Búsqueda, grupos y atajos
+
+La búsqueda aproximada acepta, desde tres letras, los nombres que tienen esas letras en orden, siempre que la primera coincida; sin esa regla, tres letras encontraban media lista. Los nombres de los grupos no son filas aparte, porque moverían los números que usan las teclas: se pintan en un espacio extra encima de la primera fila de cada grupo. Los atajos globales no van en el archivo sino en el servicio de atajos de Plasma; el diálogo los lee donde estén y, al cambiarlos, los deja en una entrada propia de py-abbr. Los primeros pasos aparecen solo si no hay archivo de usos, es decir, para quien nunca usó el programa.
+
 Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON con la cuenta de uso y el permiso del portal de escritorio para pegar. Hay una sola instancia de la ventana: tiene un nombre en D-Bus, y la orden que se lanza con la combinación de teclas solo le pide que se muestre o se esconda.
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 12 300 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 13 200 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -62,7 +66,7 @@ Antes de optimizar se midió. La lista completa tardaba 14 ms, casi todos en lee
 
 ## Validación
 
-Hay 145 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 156 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real; los atajos se prueban con un Plasma de mentira, nunca con el de la sesión. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 

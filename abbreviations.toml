@@ -104,6 +104,7 @@ min_prefix_chars = 2   # also suggest abbreviations starting with what you typed
 cmd_timeout = 2.0      # seconds allowed for {cmd:...} placeholders
 notify = true          # notification after every copy (run-on-Enter results and errors always notify)
 rank_by_use = true     # frequent and recent abbreviations first (counts in ~/.local/state/py-abbr)
+fuzzy = true           # also names with the typed letters in order: "mcrns" finds macrons
 language = "auto"      # of the interface: "auto" (as the system), "en" or "es"
 disabled_groups = []   # groups not offered in KRunner nor in the window, e.g. ["LaTeX"]
 
@@ -134,6 +135,7 @@ density = "normal"     # "compact" (one line per result), "normal" or "roomy"
 numbers = true         # the numbers of Alt+1…9
 icons = true           # the icon of each result
 alternate_rows = false # every other row shaded
+group_headers = true   # the name of each group above its abbreviations
 key_hints = true       # the line of keys at the bottom
 preview_lines = 6      # the height of the preview, 2 to 20
 preview_font = "mono"  # plain text in the preview: "mono" or "window" (its font)

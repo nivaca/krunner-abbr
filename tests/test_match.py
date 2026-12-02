@@ -44,6 +44,20 @@ class Matching(unittest.TestCase):
         self.assertTrue(one_edit_apart("sig", "sign"))
         self.assertFalse(one_edit_apart("sig", "abc"))
 
+    def test_fuzzy(self):
+        from py_abbr_match import fuzzy_gap, match_reason
+
+        self.assertEqual(fuzzy_gap("isd", "isod"), 1)
+        self.assertEqual(fuzzy_gap("lpsm", "lipsum"), 2)
+        self.assertIsNone(fuzzy_gap("sdi", "isod"))  # the first letter must agree
+        self.assertIsNone(fuzzy_gap("idos", "isod"))  # in order
+        keys = [k for k, _, _ in self.found("ex mcrns")]  # not a typo: two letters missing
+        self.assertIn("macrons", keys)
+        abbr = self.cfg.abbrs["macrons"]
+        self.assertEqual(match_reason(self.cfg, abbr, "ex mcrns"), "the letters of “mcrns”")
+        self.cfg.fuzzy = False
+        self.assertNotIn("macrons", [k for k, _, _ in self.found("ex mcrns")])
+
     def test_paste_and_chains(self):
         self.assertEqual(split_paste(self.cfg, "ex sig|paste"), ("ex sig", True))
         self.assertEqual(split_paste(self.cfg, "ex |paste"), ("ex |paste", False))

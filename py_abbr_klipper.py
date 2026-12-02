@@ -25,6 +25,8 @@ CLIPBOARD_APPLET = "org.kde.plasma.clipboard"  # Klipper's entry of the system t
 APPLICATIONS = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) \
     / "applications"
 CLIP_DESKTOP = APPLICATIONS / "io.github.nivaca.AbbrClip.desktop"
+WINDOW_DESKTOP = APPLICATIONS / "io.github.nivaca.AbbrKey.desktop"  # the window's shortcut
+MENU_ENTRY = "io.github.nivaca.AbbrApp.desktop"  # "py-abbr" in the application menu
 # action ids of kglobalaccel: component, action, their friendly names
 KLIPPER_ACTION = ["plasmashell", "show-on-mouse-pos", "plasmashell",
                   "Show Clipboard Items at Mouse Position"]
@@ -64,31 +66,111 @@ def exec_line() -> str:
     return launcher("--clip")
 
 
-def write_clip_desktop() -> None:
-    """The .desktop file that kglobalaccel starts on Meta+V (a "command" shortcut)."""
-    CLIP_DESKTOP.parent.mkdir(parents=True, exist_ok=True)
-    CLIP_DESKTOP.write_text(f"""[Desktop Entry]
+def write_desktop(clip: bool) -> Path:
+    """The hidden .desktop file that kglobalaccel starts on the shortcut of the history
+    (Meta+V) or of the window (a "command" shortcut)."""
+    from py_abbr_app import launcher
+
+    path = CLIP_DESKTOP if clip else WINDOW_DESKTOP
+    name, icon = (("py-abbr clipboard history", "edit-paste") if clip
+                  else ("py-abbr window", "io.github.nivaca.AbbrApp"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"""[Desktop Entry]
 Type=Application
-Name=py-abbr clipboard history
-Icon=edit-paste
-Exec={exec_line()}
+Name={name}
+Icon={icon}
+Exec={launcher("--clip") if clip else launcher()}
 NoDisplay=true
 StartupNotify=false
 X-KDE-GlobalAccel-CommandShortcut=true
 """)
+    return path
 
 
-def opens_history(component: str) -> bool:
-    """Whether the shortcut component (a .desktop file) already runs `py-abbr app --clip`
-    (one made by hand in System Settings, say)."""
+def write_clip_desktop() -> None:
+    write_desktop(True)
+
+
+def own_action(clip: bool) -> list[str]:
+    """kglobalaccel's id of py-abbr's own shortcut: component, action, friendly names."""
+    if clip:
+        return OWN_ACTION
+    return [WINDOW_DESKTOP.name, "_launch", "py-abbr window", "py-abbr window"]
+
+
+def runs_command(component: str, clip: bool) -> bool:
+    """Whether the shortcut component (a .desktop file) runs `py-abbr app --clip` (clip)
+    or `py-abbr app` (one made by hand in System Settings, say)."""
     if not component.endswith(".desktop"):
         return False
     for folder in (APPLICATIONS, Path("/usr/share/applications")):
         path = folder / component
         if path.exists():
             text = path.read_text(errors="replace")
-            return "--clip" in text and ("py-abbr" in text or "py_abbr_app" in text)
+            exec_ = re.search(r"^Exec=(.*)$", text, re.M)
+            command = exec_[1] if exec_ else ""
+            # "py-abbr app" o la ruta de py_abbr_app.py; sin --hidden (el autoarranque)
+            ours = re.search(r"py-abbr app\b|py_abbr_app\.py", command)
+            if not ours or "--hidden" in command:
+                return False
+            return ("--clip" in command) == clip
     return False
+
+
+def opens_history(component: str) -> bool:
+    return runs_command(component, True)
+
+
+def same_command(clip: bool) -> list[str]:
+    """The shortcut components that open the same thing: py-abbr's own, the menu entry,
+    and the .desktop files made by hand."""
+    found = [own_action(clip)[0]]
+    names = sorted(p.name for p in APPLICATIONS.glob("*.desktop")) if APPLICATIONS.is_dir() else []
+    for name in [MENU_ENTRY] + names:
+        if name not in found and runs_command(name, clip):
+            found.append(name)
+    return found
+
+
+def shortcut_of(plasma: "Plasma", clip: bool) -> int:
+    """The key that opens the history (clip) or the window now, wherever it was set; 0
+    when none does."""
+    for component in same_command(clip):
+        if keys := plasma.shortcut(component):
+            return keys[0]
+    return 0
+
+
+def set_shortcut(plasma: "Plasma", clip: bool, key: int) -> list[str]:
+    """Give key (0: none) to the history (clip) or the window. The other entries that
+    open the same lose their keys, so there is only one. Returns the components that
+    have key for something else: then nothing changes."""
+    mine = same_command(clip)
+    if key:
+        others = [o for o in plasma.owners(key) if o.split("/")[0] not in mine]
+        if others:
+            return others
+    for component in mine[1:]:  # las hechas a mano, sin teclas
+        if plasma.shortcut(component):
+            plasma.accel("setForeignShortcutKeys", [component, "_launch", "", ""], plasma.keys())
+    write_desktop(clip)
+    plasma.accel("doRegister", own_action(clip))
+    plasma.accel("setForeignShortcutKeys", own_action(clip),
+                 plasma.keys(key) if key else plasma.keys())
+    return []
+
+
+def session_plasma() -> "Plasma | None":
+    """Plasma on the session bus, or None (another desktop, no D-Bus, or the tests)."""
+    if os.environ.get("PY_ABBR_NO_PLASMA"):
+        return None
+    try:
+        import dbus
+
+        plasma = Plasma(dbus.SessionBus())
+        return plasma if plasma.running() else None
+    except Exception:  # sin dbus-python o sin bus
+        return None
 
 
 def set_history(value: str, path: Path | None = None) -> None:
@@ -137,6 +219,14 @@ class Plasma:
         # cada combinación son cuatro teclas seguidas (QKeySequence); aquí, una sola
         return d.Array([d.Struct((d.Array([k, 0, 0, 0], signature="i"),), signature="ai")
                         for k in keys], signature="(ai)")
+
+    def klipper_running(self) -> bool:
+        return bool(self.bus.name_has_owner("org.kde.klipper"))
+
+    def shortcut(self, component: str) -> list[int]:
+        """The keys of the _launch action of component (none if it has no shortcut)."""
+        keys = self.accel("shortcut", [component, "_launch", "", ""])
+        return [int(k) for k in keys if int(k)]
 
     def owners(self, key: int) -> list[str]:
         """The components that have key now (kglobalaccel's getGlobalShortcutsByKey)."""

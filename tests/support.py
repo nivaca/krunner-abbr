@@ -28,6 +28,7 @@ shutil.copy(ROOT / "abbreviations.toml", CONFIG)
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LANGUAGE"] = "en"  # the tests read the English texts (test_i18n sets Spanish)
 os.environ.pop("XDG_ACTIVATION_TOKEN", None)
+os.environ["PY_ABBR_NO_PLASMA"] = "1"  # never the real shortcuts of the session
 
 # los módulos que importan algo de py_abbr_desktop con "from … import"
 USERS = ("py_abbr_desktop", "py_abbr_template", "py_abbr_match",

@@ -46,6 +46,9 @@ class FakePlasma:
             self.registered.remove(action[0])
             self.shortcuts.pop(action[0], None)
 
+    def shortcut(self, component):
+        return list(self.shortcuts.get(component, []))
+
     def owners(self, key):
         return [f"{c}/_launch" for c, keys in self.shortcuts.items() if key in keys]
 
@@ -58,14 +61,15 @@ class KlipperTest(unittest.TestCase):
         self.config.write_text('[settings]\nprefix = "ex"\n\n[clipboard]\nhistory = "klipper"\n'
                                'max_items = 50\n\n[abbr]\nem = "—"\n')
         self.autostart = []
-        originals = (k.CONFIG_FILE, k.CLIP_DESKTOP, k.APPLICATIONS)
+        originals = (k.CONFIG_FILE, k.CLIP_DESKTOP, k.APPLICATIONS, k.WINDOW_DESKTOP)
         k.APPLICATIONS = self.root / "applications"
         k.CLIP_DESKTOP = k.APPLICATIONS / "io.github.nivaca.AbbrClip.desktop"
+        k.WINDOW_DESKTOP = k.APPLICATIONS / "io.github.nivaca.AbbrKey.desktop"
         k.CONFIG_FILE = self.config
         self.addCleanup(self.restore, originals)
 
     def restore(self, originals):
-        k.CONFIG_FILE, k.CLIP_DESKTOP, k.APPLICATIONS = originals
+        k.CONFIG_FILE, k.CLIP_DESKTOP, k.APPLICATIONS, k.WINDOW_DESKTOP = originals
 
     def history(self):
         return tomllib.loads(self.config.read_text())["clipboard"]
@@ -115,6 +119,39 @@ class KlipperTest(unittest.TestCase):
         k.set_history("own", self.config)
         self.assertEqual(tomllib.loads(self.config.read_text())["clipboard"],
                          {"history": "own", "images": False})
+
+    def test_shortcuts_set_from_the_settings(self):
+        meta_enter = 0x10000000 | 0x01000005
+        ctrl_space = 0x04000000 | 0x20
+        k.APPLICATIONS.mkdir(parents=True)
+        # una hecha a mano en Preferencias del sistema, otra que no es de py-abbr
+        (k.APPLICATIONS / "net.local.py-abbr-3.desktop").write_text(
+            "[Desktop Entry]\nName=py-abbr\nExec=py-abbr app\n")
+        (k.APPLICATIONS / "net.local.py-abbr-4.desktop").write_text(
+            "[Desktop Entry]\nName=start\nExec=py-abbr app --hidden\n")
+        plasma = FakePlasma(meta_v=None)
+        plasma.shortcuts["net.local.py-abbr-3.desktop"] = [meta_enter]
+        plasma.shortcuts["org.kde.krunner.desktop"] = [ctrl_space]
+        self.assertEqual(k.shortcut_of(plasma, clip=False), meta_enter)
+        self.assertEqual(k.shortcut_of(plasma, clip=True), 0)
+        # otra tecla: la de py-abbr la toma, la hecha a mano la suelta
+        meta_a = 0x10000000 | 0x41
+        self.assertEqual(k.set_shortcut(plasma, False, meta_a), [])
+        self.assertEqual(plasma.shortcuts["net.local.py-abbr-3.desktop"], [])
+        self.assertEqual(plasma.shortcuts[k.WINDOW_DESKTOP.name], [meta_a])
+        self.assertIn("Exec=", k.WINDOW_DESKTOP.read_text())
+        self.assertNotIn("--clip", k.WINDOW_DESKTOP.read_text())
+        self.assertEqual(k.shortcut_of(plasma, clip=False), meta_a)
+        # a key of another program is not taken
+        self.assertEqual(k.set_shortcut(plasma, False, ctrl_space),
+                         ["org.kde.krunner.desktop/_launch"])
+        self.assertEqual(plasma.shortcuts[k.WINDOW_DESKTOP.name], [meta_a])
+        # the history, and then no key at all
+        self.assertEqual(k.set_shortcut(plasma, True, k.META_V), [])
+        self.assertIn("--clip", k.CLIP_DESKTOP.read_text())
+        self.assertEqual(k.shortcut_of(plasma, clip=True), k.META_V)
+        k.set_shortcut(plasma, False, 0)
+        self.assertEqual(k.shortcut_of(plasma, clip=False), 0)
 
     def test_tray_script(self):
         self.assertIn('"org.kde.plasma.clipboard"', k.tray_script(False))

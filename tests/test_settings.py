@@ -144,6 +144,46 @@ class Settings(unittest.TestCase):
         self.assertEqual(len(dialog.entries), count + 1)
         dialog.close()
 
+    def test_global_shortcuts(self):
+        import py_abbr_klipper as k
+        from py_abbr_qt.QtGui import QKeySequence
+
+        dialog = settings.SettingsDialog()  # without Plasma (the tests): fields off
+        edit, clear, note = dialog.shortcut_fields[False]
+        self.assertFalse(edit.isEnabled())
+        self.assertFalse(note.isHidden())
+        calls = []
+
+        class Plasma:  # only what the dialog asks
+            pass
+        originals = (k.session_plasma, k.shortcut_of, k.set_shortcut)
+        k.session_plasma = lambda: Plasma()
+        k.shortcut_of = lambda plasma, clip: k.META_V if clip else 0
+        k.set_shortcut = lambda plasma, clip, key: calls.append((clip, key)) or (
+            ["org.kde.krunner.desktop/_launch"] if key == 0x04000000 | 0x20 else [])
+        try:
+            dialog = settings.SettingsDialog()
+            edit, _, note = dialog.shortcut_fields[False]
+            clip_edit = dialog.shortcut_fields[True][0]
+            self.assertTrue(edit.isEnabled())
+            self.assertTrue(note.isHidden())
+            self.assertEqual(clip_edit.keySequence(), QKeySequence(k.META_V))
+            self.assertFalse(dialog.dirty)
+            edit.setKeySequence(QKeySequence("Meta+A"))
+            self.assertTrue(dialog.dirty)
+            self.assertTrue(dialog.save())
+            self.assertEqual(calls, [(False, QKeySequence("Meta+A")[0].toCombined())])
+            calls.clear()
+            self.assertTrue(dialog.save())  # unchanged: nothing set again
+            self.assertEqual(calls, [])
+            edit.setKeySequence(QKeySequence("Ctrl+Space"))  # KRunner's: told, not set
+            self.asked.clear()
+            dialog.save()
+            self.assertEqual(len(self.asked), 1)
+            self.assertIn("krunner", self.asked[0][1])
+        finally:
+            k.session_plasma, k.shortcut_of, k.set_shortcut = originals
+
     def test_form(self):
         def fill():
             dialog = next(w for w in QApplication.topLevelWidgets()

@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in eight stages.
+by hand.  Here I explain how it was made, in fifteen stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -386,10 +386,56 @@ opacity of a window on Wayland, so there KWin does it, in the same
 script that places it; and the round corners are real now, because the
 window is transparent and only its frame is painted.
 
+15. Searching, groups, shortcuts and a first start
+--------------------------------------------------
+
+After the look, I read the clipboard managers and text expanders in my
+folder of other projects again, this time for what they do better than
+py-abbr in daily use, and made a list of twenty ideas.  I took five,
+the ones about finding things and about the first contact with the
+program.
+
+The first is a fuzzy search, from clipse and from espanso's search bar.
+py-abbr already found a name with one typo; now, from three letters, it
+also finds the names that have the typed letters in order, with others
+between them, so `mcrns` finds `macrons`.  The first letter must agree,
+because without that rule three letters matched half of the list.  These
+come last, the closest first.
+
+The second is the groups.  KRunner shows each group of results under its
+name, and the window did not.  A header row in the list would have
+moved all the numbers that the keys use (Alt+1 to Alt+9, the arrows,
+the menu), so the header is painted in some extra space above the first
+row of each group, and the rows keep their numbers.  `#` lists the
+abbreviations by group, as CopyQ shows its tabs, and `#lat` narrows
+the list to the groups that start so.
+
+The third came from Beeftext, which lets you choose its shortcut in its
+own preferences.  py-abbr asked for a trip to System Settings, and my
+own shortcuts were on entries I had made there by hand.  Since the
+Klipper command already spoke with Plasma's service of global
+shortcuts, the settings dialog has now a field for the window and one
+for the history.  They read the key wherever it was set, and when it
+changes they move it to py-abbr's own entry and take it from the
+others that run the same command, so that only one has it.  A key that
+another program has is never taken.
+
+The fourth is a small dialog for the first start, as espanso has: the
+shortcut, starting with the session and, in Plasma, replacing Klipper.
+It appears only for someone who never used py-abbr (there is no file of
+uses yet), so the people who update don't see it.  At first it offered
+Klipper's replacement only when the configuration did not say "own";
+but "own" is the default, so it never offered it, and the right test is
+whether Klipper is running.
+
+The fifth is dragging a result out of the window, as CopyQ does: the
+text, formatted text for the formatted abbreviations, a link for the
+ones that open an address, and the file for a picture of the history.
+
 Testing
 -------
 
-The program has 145 tests in `tests/`.  They check the filters, the
+The program has 156 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -409,4 +455,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 66 files, around 15,400 lines, 12,300 of them in Python.
+program now has 68 files, around 17,300 lines, 13,200 of them in Python.

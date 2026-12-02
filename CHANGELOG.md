@@ -4,6 +4,36 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.4.0 — not released yet
+
+- **Fuzzy search.** From 3 letters, the names that have the typed letters
+  in the same order, with others between them, are found too: `mcrns`
+  finds `macrons`. They come after all the other matches, the closest
+  first, with "the letters of …" under them. `fuzzy = false` in
+  `[settings]` (or the tab General) turns it off.
+- **Groups in the window.** `#` lists all the abbreviations by group, each
+  under its name; `#lat` only the groups that start so, and `#lat sig`
+  searches in them. When the results of a search come from more than one
+  group, they are together under the name of their group, as in KRunner.
+  `group_headers` in `[window]` (tab Look) turns the names off.
+- **The global shortcuts in the settings dialog** (Plasma): a field
+  Shortcut in the tab Window opens the window, and one in the tab
+  Clipboard opens the history. They show the keys set now, also ones set
+  by hand in System Settings, which move to py-abbr's own entry when they
+  change. Keys that another program has are not taken: the dialog says
+  which program it is.
+- **First steps:** the first time the window opens, for someone who never
+  used py-abbr, a small dialog offers the shortcut, starting with the
+  session and (in Plasma, when Klipper runs) replacing Klipper.
+  `py-abbr app --welcome` and the tray menu show it again.
+- **Drag a result** out of the window, to a document, a mail, the browser
+  (as a link, for `action = "open"`) or, for a picture of the history, to
+  the file manager. Formatted abbreviations go as formatted text.
+- **Fixed:** an abbreviation with an error had no group in the window.
+
+The ideas come from clipse, espanso, CopyQ and Beeftext
+(docs/THIRD-PARTY.md).
+
 ## 4.3.0 — 2026-12-01
 
 - **`py-abbr app --replace-klipper`** makes py-abbr's clipboard history

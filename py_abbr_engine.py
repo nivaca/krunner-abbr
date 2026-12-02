@@ -244,7 +244,7 @@ class Engine:
             except Exception as e:
                 results.append((
                     match_id, f"{abbr['key']}: {e}", "dialog-error", shown_category, 0.1,
-                    {"subtext": tr("abbreviation error"), "actions": ["edit"]},
+                    {"subtext": tr("abbreviation error"), "category": group, "actions": ["edit"]},
                 ))
                 continue
             self.shown[match_id] = text
@@ -436,6 +436,38 @@ class Engine:
         self.busy += 1
         GLib.timeout_add(int(self.paste_delay * 1000),
                          lambda: threading.Thread(target=work, daemon=True).start() and False)
+
+    def drag_payload(self, match_id: str) -> dict | None:
+        """What dragging a result carries: text, and html, url or image (a file) when it
+        has them; None for what has nothing to drag yet (hints, commands, results
+        computed only on Enter)."""
+        bare = match_id.removeprefix(PASTE_ID)
+        if not bare or bare.startswith(BUILTIN_ID):
+            return None
+        if bare.startswith(CLIP_ID + "h"):  # el historial propio: texto o imagen
+            item = self.history_item(bare)
+            if item is None:
+                return None
+            if item["kind"] == "image":
+                return {"text": "", "image": str(self.history.image_path(item)),
+                        "mime": item["mime"]}
+            return {"text": item["text"]}
+        if bare.startswith((CASE_ID, CLIP_ID, FILTER_ID)):
+            text = self.shown.get(bare)
+            return {"text": text} if text else None
+        key = bare.split("\x1f", 1)[0]
+        abbr = self.cfg.abbrs.get(key.lower())
+        text = self.shown.get(bare)
+        if abbr is None or text is None or is_lazy(abbr):
+            return None
+        text = split_cursor(text)[0]
+        payload = {"text": text, "key": abbr["key"]}
+        fmt = abbr.get("format", "")
+        if fmt in ("markdown", "html"):
+            payload["html"] = markdown_to_html(text) if fmt == "markdown" else text
+        if abbr.get("action") == "open":  # una dirección: se suelta como enlace
+            payload["url"] = text.strip()
+        return payload
 
     def run(self, match_id: str, action_id: str = "") -> None:
         # Enter copies; it also pastes when the query had |paste

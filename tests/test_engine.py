@@ -61,6 +61,21 @@ class EngineTest(unittest.TestCase):
         self.engine.match("ex upper")
         self.assertEqual(self.desk.reads, 2)
 
+    def test_drag_payload(self):
+        def payload(query):
+            first = self.engine.match(query)[0]
+            return self.engine.drag_payload(first.id)
+
+        self.assertEqual(payload("ex isod")["key"], "isod")
+        self.assertNotIn("html", payload("ex isod"))
+        md = payload("ex mdsig")
+        self.assertIn("<b>Best regards</b>", md["html"])
+        self.assertIn("**Best regards**", md["text"])
+        self.assertTrue(payload("ex logeion amo")["url"].startswith("https://"))
+        self.assertIsNone(payload("ex askdoi"))  # asks first: nothing to drag yet
+        self.assertIsNone(payload("ex settings"))  # a command
+        self.assertEqual(payload("ex |upper abc")["text"], "ABC")
+
     def test_case_and_filters(self):
         self.assertIn(CASE_ID + "upper\x1f", self.ids("ex case"))
         result = self.engine.match("ex |upper abc")[0]

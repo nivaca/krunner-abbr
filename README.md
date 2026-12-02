@@ -317,10 +317,19 @@ The first time, this starts the program and shows the window. After that, the sa
 command shows the window again, or hides it if it is open. So the best is to give the
 command a global shortcut:
 
-- **Plasma:** System Settings → Keyboard → Shortcuts → Add New → Application, and choose
-  "py-abbr" (after `./install.sh`, or with the package, it is in the menu). Then give it the keys you want.
+- **Plasma:** in the settings dialog, tab **Window**, click in the field **Shortcut**,
+  press the keys and save. A shortcut that you gave before in System Settings is shown
+  there, and moves to py-abbr's own entry when you change it, so that only one opens the
+  window. If another program has those keys, nothing changes, and the dialog says which.
 - **GNOME:** Settings → Keyboard → Keyboard Shortcuts → Custom Shortcuts, with the
   command `py-abbr app` (or the full path of `py_abbr_app.py`).
+
+The very first time (when you never used py-abbr before), a small dialog **First
+steps** comes before the window. It offers three things: the shortcut, starting with the
+session, and (in Plasma, when Klipper keeps the clipboard) keeping the clipboard history
+in py-abbr instead. **Skip** leaves all as it is; it does not come again by itself, but
+`py-abbr app --welcome`, or **First Steps…** in the menu of the tray icon, shows it
+again.
 
 In the window you do not write the keyword: write `isod`, `sig Ana`, `|upper text`,
 `case text`, `clip word`, `settings` or `help` directly. Like KRunner, the window is only
@@ -328,6 +337,12 @@ the search line while nothing is written, and the results open below it when you
 to write (to see all the abbreviations, write `list`). Under the list you see the whole
 result before copying it; for the abbreviations that ask something or run on Enter, you
 see the template.
+
+`#` alone lists all the abbreviations by group, each group under its name (the ones
+without a group come last, under "General"). `#lat` lists only the groups whose name
+starts with "lat", and `#lat sig` searches `sig` only in them. In a normal search, when
+the results come from more than one group, they are also together under the name of
+their group, as in KRunner (`group_headers = false` in `[window]` turns the names off).
 
 | Key | What it does |
 |---|---|
@@ -348,7 +363,12 @@ Enter, Ctrl+Enter, Ctrl+C, Alt+T, Alt+E, Ctrl+N and Ctrl+, can be changed in the
 Esc, Tab, the arrows and Alt+1 … Alt+9 are fixed.
 
 With the mouse: a click chooses a result, a double click copies it, the middle button
-pastes it, and the right button opens a menu with all these actions. Alt+click and drag,
+pastes it, and the right button opens a menu with all these actions. A result can also
+be dragged to another program: to a document, to a mail, to the browser (an abbreviation
+with `action = "open"` is dropped as a link), or a picture of the history to the file
+manager. Formatted abbreviations are dropped formatted, where the program takes it. The
+abbreviations that ask something, or that run on Enter, can't be dragged (they have no
+result yet). Alt+click and drag,
 anywhere on the window, moves it (the window has no title bar); the next time it opens,
 it is again in its usual place. The letters you
 typed are in bold in the results, so you see why each one is there. For abbreviations
@@ -364,6 +384,7 @@ the program with `py_abbr_app.py --quit`.
 
 The settings dialog has a tab **Window** only for this window. There you choose:
 
+- the global shortcut that opens it (in Plasma; see above),
 - the font and its size (or the ones of the system),
 - the colors: as the system, or a theme: Breeze, Breeze Dark (the colors of KDE), Nord,
   Solarized Light, Solarized Dark, Sepia or High contrast. The theme is for the window,
@@ -406,6 +427,9 @@ directly on the history:
 
     py-abbr app --clip              # with the Fedora package
     ./py_abbr_app.py --clip         # from the folder
+
+In Plasma the field **Shortcut** of the tab **Clipboard**, in the settings dialog, does
+it for you, as the one of the tab Window does for the window.
 
 In the history, Enter copies an entry, Ctrl+Enter pastes it, Ctrl+P pins it (a pinned
 entry is never dropped, and comes first), and Shift+Delete deletes it. The right button
@@ -469,6 +493,7 @@ min_prefix_chars = 2
 cmd_timeout = 2.0
 notify = true
 rank_by_use = true
+fuzzy = true
 language = "auto"
 disabled_groups = []
 ```
@@ -480,6 +505,7 @@ disabled_groups = []
 | `cmd_timeout` | `2.0` | Seconds that a `{cmd:…}` or `sh(…)` can take while you write. Commands run on every key you press, so they must be fast. On Enter (for `lazy` abbreviations and prompts) they can take up to 20 seconds. |
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
+| `fuzzy` | `true` | Also the names that have the letters you wrote, in the same order, with others between them: `mcrns` finds `macrons`. From 3 letters, after all the other matches. |
 | `language` | `"auto"` | The language of the interface: `"auto"` (Spanish if your system is in Spanish, if not English), `"en"` or `"es"`. It changes the window, the settings dialog, the results in KRunner and the notifications; the help and list pages and this README are only in English. |
 | `disabled_groups` | `[]` | Groups that are not offered in KRunner nor in the window, for example `["LaTeX"]`. |
 
@@ -514,6 +540,7 @@ density = "normal"
 numbers = true
 icons = true
 alternate_rows = false
+group_headers = true
 key_hints = true
 preview_lines = 6
 preview_font = "mono"
@@ -539,6 +566,7 @@ border = true
 | `numbers` | `true` | The numbers of Alt+1…9, at the left. |
 | `icons` | `true` | The icon of each result. |
 | `alternate_rows` | `false` | Every other row shaded. |
+| `group_headers` | `true` | The name of the group above its abbreviations, when the results come from more than one group, and always after `#`. |
 | `key_hints` | `true` | The line of keys at the bottom of the window. |
 | `preview_lines` | `6` | The height of the preview, from 2 to 20 lines. |
 | `preview_font` | `"mono"` | The font of plain text in the preview: `"mono"` or `"window"` (the font of the window). Formatted text always uses the font of the window. |
@@ -842,6 +870,10 @@ formatted text.
 - **Groups.** `group = "LaTeX"` puts the abbreviation under this heading in KRunner and
   in `ex list`. `disabled_groups = ["LaTeX"]` hides the whole group from KRunner; other
   abbreviations can still include them with `{abbr:…}`.
+- **Fuzzy.** With `fuzzy = true` (the default), from 3 letters also the names that have
+  your letters in the same order, with others between, are found: `ex mcrns` finds
+  `macrons`, with "the letters of “mcrns”" under it. The first letter must be the same.
+  They come last, the closest first.
 - **Case.** With `propagate_case = true`, `ex Sig` gives the result with capital and
   `ex SIG` all in capitals.
 
@@ -878,14 +910,17 @@ are also a good documentation of the syntax. Some of them:
 `ex settings`, or `./py_abbr_settings.py` (needs PyQt6 or PySide6).
 
 - **General:** the language (English or Spanish), suggestions, command timeout,
-  notifications, ranking by use, disabled groups.
+  notifications, ranking by use, fuzzy search, disabled groups.
 - **Abbreviations:** the list on the left (with a filter), and on the right all the
   fields of the selected one, a menu "Insert Placeholder" with all the placeholders and
   filters, a field for testing the argument, and a preview that is updated while you
   write. For the abbreviations that ask something or that are `lazy`, the button
   **Run Now** opens the form and shows the result.
-- **Window:** the options of the window without KRunner (see above).
+- **Window:** the options of the window without KRunner, with its global shortcut (see
+  above).
+- **Look:** the font, the colors, and how the list looks.
 - **Keys:** the keys of the window.
+- **Clipboard:** the clipboard history, and the shortcut that opens it.
 - **KRunner:** the trigger keyword, the only option that is only for KRunner.
 
 Saving writes the whole file again and keeps the previous version as
@@ -964,6 +999,7 @@ The tests run with `python3 tools/test.py`: every test file in a process of its 
 the same time. They use a copy of the example configuration and never touch your clipboard.
 
     ./py_abbr_app.py [--hidden | --show | --clip | --no-tray | --quit]   # the window
+    ./py_abbr_app.py --welcome      # the first steps again
     ./py_abbr_app.py --replace-klipper | --use-klipper   # the clipboard history in Plasma
 
 `--no-tray` starts, this time, a program of its own: it does not pass to the one that is

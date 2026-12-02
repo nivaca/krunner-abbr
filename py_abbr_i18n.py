@@ -204,6 +204,9 @@ ES = {
     "Delete the clipboard history? The pinned entries stay.":
         "¿Borrar el historial del portapapeles? Las entradas fijadas se quedan.",
     "Pin (history)": "Fijar (historial)", "Delete (history)": "Borrar (historial)",
+    "the letters of “{}”": "las letras de «{}»", "Fuzzy:": "Aproximada:",
+    "Also find names with the letters in order (mcrns: macrons)":
+        "Encontrar también nombres con las letras en orden (mcrns: macrons)",
     # Look tab
     "Look": "Apariencia", "List:": "Lista:", "Show:": "Mostrar:", "Frame:": "Marco:",
     "Opacity:": "Opacidad:", " lines": " líneas", "Monospace": "Monoespaciada",
@@ -212,6 +215,29 @@ ES = {
     "Roomy: two lines, more space": "Holgada: dos líneas, con más espacio",
     "The numbers of Alt+1…9": "Los números de Alt+1…9", "The icons": "Los iconos",
     "Every other row shaded": "Filas alternas sombreadas",
+    "Shortcut:": "Atajo:", "Shortcut": "Atajo", "Clear": "Borrar",
+    "This result can't be dragged: press Enter":
+        "Este resultado no se puede arrastrar: pulse Intro",
+    # first steps
+    "Welcome to py-abbr": "Bienvenido a py-abbr", "First Steps…": "Primeros pasos…",
+    "<p>py-abbr expands abbreviations. In its window, write the name of one (try "
+    "<code>isod</code>, today's date) and press Enter: the result is copied. Ctrl+Enter "
+    "pastes it where you were writing.</p><p>Write <code>help</code> in the window for "
+    "everything else. Three things to set now, if you want:</p>":
+        "<p>py-abbr expande abreviaturas. En su ventana, escriba el nombre de una (pruebe "
+        "<code>isod</code>, la fecha de hoy) y pulse Intro: el resultado queda copiado. "
+        "Ctrl+Intro lo pega donde estaba escribiendo.</p><p>Escriba <code>help</code> en "
+        "la ventana para todo lo demás. Tres cosas que puede dejar listas ya:</p>",
+    "Press the keys that will open the window.": "Pulse las teclas que abrirán la ventana.",
+    "Start py-abbr with the session": "Arrancar py-abbr con la sesión",
+    "Keep the clipboard history in py-abbr, in place of Klipper (Meta+V opens it)":
+        "Guardar el historial del portapapeles en py-abbr, en lugar de Klipper (Meta+V lo "
+        "abre)",
+    "Clipboard:": "Portapapeles:", "Done": "Hecho", "Skip": "Omitir",
+    "{} is already used by {}. Choose another key, or free it in System Settings, Shortcuts.":
+        "{} ya lo usa {}. Elija otra tecla, o libérela en Preferencias del sistema, Atajos.",
+    "The name of each group above its abbreviations":
+        "El nombre de cada grupo encima de sus abreviaturas",
     "The line of keys at the bottom": "La línea de teclas de abajo",
     "The font of the window": "La fuente de la ventana",
     "The font is for plain text; formatted text (Markdown, HTML) uses the font of the "
@@ -312,13 +338,20 @@ ES = {
     # Window
     "These options are only for the window without KRunner. It opens with the command "
     "<code>py-abbr app</code> (or <code>py_abbr_app.py</code> in the folder of the "
-    "program): give it a global shortcut in the keyboard settings of your desktop. The same "
-    "command hides it again. The window takes the changes at once, when you save.":
+    "program), and the same command hides it again. The window takes the changes at once, "
+    "when you save.":
         "Estas opciones son solo para la ventana sin KRunner. Se abre con la orden "
         "<code>py-abbr app</code> (o <code>py_abbr_app.py</code> en la carpeta del "
-        "programa): asígnele un atajo global en la configuración del teclado del escritorio. "
-        "La misma orden la vuelve a esconder. La ventana toma los cambios al instante, al "
-        "guardar.",
+        "programa), y la misma orden la vuelve a esconder. La ventana toma los cambios al "
+        "instante, al guardar.",
+    "Outside Plasma, give the command <code>py-abbr app</code> a shortcut in the keyboard "
+    "settings of your desktop.":
+        "Fuera de Plasma, asigne un atajo a la orden <code>py-abbr app</code> en la "
+        "configuración del teclado del escritorio.",
+    "Outside Plasma, give the command <code>py-abbr app --clip</code> a shortcut in the "
+    "keyboard settings of your desktop.":
+        "Fuera de Plasma, asigne un atajo a la orden <code>py-abbr app --clip</code> en la "
+        "configuración del teclado del escritorio.",
     "The font of the system": "La letra del sistema",
     "System size": "Tamaño del sistema",
     "Font:": "Letra:",

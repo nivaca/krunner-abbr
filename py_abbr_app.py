@@ -127,6 +127,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--clip", action="store_true",
                     help="open the window on the clipboard history (a shortcut such as "
                          "Meta+V)")
+    ap.add_argument("--welcome", action="store_true",
+                    help="show the first steps again: a shortcut, start with the session, "
+                         "the clipboard history")
     ap.add_argument("--quit", action="store_true", help="quit the running app")
     klipper = ap.add_mutually_exclusive_group()
     klipper.add_argument("--replace-klipper", action="store_true",
@@ -157,7 +160,9 @@ def main(argv: list[str] | None = None) -> None:
             return
         # --no-tray no le pasa nada al que corre: es otro programa
         if bus.name_has_owner(APP_SERVICE) and not args.no_tray:
-            if args.clip:
+            if args.welcome:
+                call_running("Welcome", bus=bus)
+            elif args.clip:
                 call_running("ShowClip", token, bus=bus)
             elif not args.hidden:
                 call_running("Show" if args.show else "Toggle", token, bus=bus)
@@ -170,7 +175,8 @@ def main(argv: list[str] | None = None) -> None:
     import py_abbr_window
 
     locale.setlocale(locale.LC_ALL, "")
-    py_abbr_window.run(args.hidden, args.show, token, no_tray=args.no_tray, clip=args.clip)
+    py_abbr_window.run(args.hidden, args.show, token, no_tray=args.no_tray, clip=args.clip,
+                       welcome=args.welcome)
 
 
 if __name__ == "__main__":

@@ -51,6 +51,7 @@ LOW = 30
 HIGH = 70  # the keyword alone: abbreviations whose `when` matches the clipboard
 LOWEST = 0  # matched by description or keywords
 TYPO_MIN_CHARS = 4  # typed names this long also find names one typo away
+FUZZY_MIN_CHARS = 3  # with fuzzy, typed names this long find names with the letters in order
 LAZY_TIMEOUT = 20.0  # seconds for abbreviations computed only when Enter is pressed
 
 
@@ -237,6 +238,28 @@ def one_edit_apart(a: str, b: str) -> bool:
     return short[i:] == long[i + 1:]
 
 
+def fuzzy_gap(typed: str, name: str) -> int | None:
+    """How spread the letters of typed are in name, when they are all there in order
+    and the first ones agree ("isd" in "isod": 1); None if not. Smaller is closer."""
+    if not typed or not name or typed[0] != name[0] or len(typed) > len(name):
+        return None
+    # cada letra, en la primera posición libre después de la anterior
+    pos, gap = 0, 0
+    for ch in typed:
+        found = name.find(ch, pos)
+        if found < 0:
+            return None
+        gap += found - pos
+        pos = found + 1
+    return gap
+
+
+def fuzzy_match(typed: str, abbr: dict) -> int | None:
+    """The smallest gap of typed in the names of abbr (see fuzzy_gap)."""
+    gaps = [g for g in (fuzzy_gap(typed, n) for n in names_of(abbr)) if g is not None]
+    return min(gaps) if gaps else None
+
+
 def keyword_alone(cfg: Config, query: str) -> bool:
     """True if query is only the keyword: the list of every abbreviation."""
     return bool(cfg.prefix) and strip_trigger(query.strip(), cfg.prefix) == ""
@@ -277,6 +300,13 @@ def find_matches(cfg: Config, query: str,
                 listed = any(a is abbr for a, _, _ in matches)
                 if not listed and any(one_edit_apart(key, n) for n in names_of(abbr)):
                     matches.append((abbr, "", LOWEST))
+        # then names with the letters in order: "ex mcrns" finds macrons (the closest first)
+        if cfg.fuzzy and len(key) >= FUZZY_MIN_CHARS:
+            listed = {id(a) for a, _, _ in matches}
+            near = sorted((gap, k, abbr) for k, abbr in cfg.abbrs.items()
+                          if id(abbr) not in listed
+                          and (gap := fuzzy_match(key, abbr)) is not None)
+            matches += [(abbr, "", LOWEST) for _, _, abbr in near]
         # then words in descriptions and keywords: "ex fecha" finds isod; 3+ letters
         want = deaccent(key)
         if len(want) >= max(3, cfg.min_prefix_chars):
@@ -306,6 +336,8 @@ def match_reason(cfg: Config, abbr: dict, query: str) -> str:
             return tr("via alias {}").format(alias)
     if any(one_edit_apart(key, n) for n in names_of(abbr)):
         return tr("similar to “{}”").format(key)
+    if cfg.fuzzy and fuzzy_match(key, abbr) is not None:
+        return tr("the letters of “{}”").format(key)
     word = re.compile(rf"\b{re.escape(deaccent(key))}", re.I)
     for keyword in as_list(abbr.get("keywords")):
         if word.search(deaccent(keyword)):

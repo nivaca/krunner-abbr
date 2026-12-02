@@ -5,6 +5,39 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.4.0 — sin publicar todavía
+
+- **Búsqueda aproximada.** Desde 3 letras se encuentran también los
+  nombres que tienen las letras escritas en el mismo orden, con otras en
+  medio: `mcrns` encuentra `macrons`. Van después de todas las demás
+  coincidencias, primero las más cercanas, con «las letras de …» debajo.
+  `fuzzy = false` en `[settings]` (o la pestaña General) la apaga.
+- **Grupos en la ventana.** `#` lista todas las abreviaturas por grupo,
+  cada una bajo su nombre; `#lat`, solo los grupos que empiezan así, y
+  `#lat sig` busca en ellos. Cuando los resultados de una búsqueda vienen
+  de más de un grupo, van juntos bajo el nombre de su grupo, como en
+  KRunner. `group_headers` en `[window]` (pestaña Apariencia) quita los
+  nombres.
+- **Los atajos globales en el diálogo de configuración** (Plasma): un
+  campo Atajo en la pestaña Ventana abre la ventana, y otro en la pestaña
+  Portapapeles abre el historial. Muestran las teclas de ahora, también
+  las puestas a mano en Preferencias del sistema, que pasan a la entrada
+  propia de py-abbr cuando cambian. Las teclas que tiene otro programa no
+  se toman: el diálogo dice cuál es.
+- **Primeros pasos:** la primera vez que se abre la ventana, para quien
+  nunca usó py-abbr, un diálogo pequeño ofrece el atajo, arrancar con la
+  sesión y (en Plasma, si Klipper corre) reemplazar a Klipper.
+  `py-abbr app --welcome` y el menú del icono lo vuelven a mostrar.
+- **Arrastrar un resultado** fuera de la ventana: a un documento, a un
+  correo, al navegador (como enlace, con `action = "open"`) o, si es una
+  imagen del historial, al gestor de archivos. Las abreviaturas con
+  formato van como texto con formato.
+- **Corregido:** una abreviatura con un error no tenía grupo en la
+  ventana.
+
+Las ideas vienen de clipse, espanso, CopyQ y Beeftext
+(docs/TERCEROS_es.md).
+
 ## 4.3.0 — 2026-12-01
 
 - **`py-abbr app --replace-klipper`** hace que el historial del

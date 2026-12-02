@@ -473,7 +473,9 @@ clipboard. {keyword} The names are not case-sensitive.</p>
   <li>{t("") if cfg.prefix else "Any abbreviation"} {"alone shows the list of all your abbreviations, with their result." if cfg.prefix else "is found directly, without anything before it."}</li>
   <li>After {cfg.min_prefix_chars or "—"} letters, also the abbreviations that start with them are
       suggested, below the exact one{"" if cfg.min_prefix_chars else " (this is turned off now)"}.
-      From 3 letters, the words of the descriptions and the keywords are searched too, a bit lower.</li>
+      From 3 letters, the words of the descriptions and the keywords are searched too, a bit lower{
+      ", and then the names with your letters in order (" + t("mcrns") + " finds macrons)"
+      if cfg.fuzzy else ""}.</li>
   <li>The text after the abbreviation is its argument: {t("upper hello")} gives
       <code>HELLO</code>. When you don't write anything, most of them take the clipboard.</li>
   <li>Enter copies the result. With {c("|paste")} at the end, {t("isod|paste")}, it also
@@ -649,6 +651,8 @@ converting the new double quotes again.</p>
          '"es". This page is only in English.'),
         ("rank_by_use", c(yes(cfg.rank_by_use)), "The abbreviations you use more, and more "
          "recently, come first. A use of a month ago counts half."),
+        ("fuzzy", c(yes(cfg.fuzzy)), "Also the names with the typed letters in order: mcrns "
+         "finds macrons. They come after the names that start so."),
         ("disabled_groups", c(str(cfg.disabled_groups).replace("'", '"')), "Groups that are not "
          "offered in KRunner nor in the window. They can still be included with {abbr:…}."),
     ]
@@ -690,6 +694,8 @@ converting the new double quotes again.</p>
         ("numbers, icons", c(f'{yes(w["numbers"])}, {yes(w["icons"])}'), "The numbers of "
          "Alt+1…9, and the icons."),
         ("alternate_rows", c(yes(w["alternate_rows"])), "Every other row shaded."),
+        ("group_headers", c(yes(w["group_headers"])), "The name of the group above its "
+         "abbreviations, when the results come from more than one group."),
         ("key_hints", c(yes(w["key_hints"])), "The line of keys at the bottom."),
         ("preview_lines, preview_font", c(f'{w["preview_lines"]}, "{w["preview_font"]}"'),
          'The height of the preview, and the font of its plain text ("mono" or "window").'),
