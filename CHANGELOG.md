@@ -4,6 +4,15 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.7.1 — 2026-12-02
+
+- **A user manual**, in English and in Spanish (`docs/MANUAL_en.pdf`,
+  `docs/MANUAL_es.pdf`): everything the README says, ordered as a manual,
+  with pictures of the window and of each tab of the settings, a table of
+  the keys and an index. The RPM installs both with its documentation.
+- **Pictures** in the README, and `tools/screenshots.py`, that makes them
+  in both languages without a screen, from the bundled examples.
+
 ## 4.7.0 — 2026-12-02
 
 - **Emoji by name.** `emoji star` lists ⭐, 🌟, 🌠 and the other emoji

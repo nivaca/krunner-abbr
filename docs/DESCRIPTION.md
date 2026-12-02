@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-six stages.
+by hand.  Here I explain how it was made, in twenty-seven stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -798,6 +798,29 @@ from Noto Emoji.  So the icon is tried in colour first and, when
 nothing comes out, in black and white; a sequence that has no text
 form gives its first emoji (👍 for 👍🏽), and a flag its two letters.
 
+27. A manual, with pictures
+---------------------------
+
+The README had grown to some 1,300 lines, and it had no pictures.  So I
+wrote a user manual, in English and in Spanish, as I did for
+py-pdftools: LaTeX, built with LuaLaTeX, with the same preamble and an
+index made by makeindex.  It follows the program as one meets it:
+installing it, the first steps, the window, copying and pasting, the
+built-in commands, the clipboard history, and then how abbreviations
+are written, the placeholders, the filters and every tab of the
+settings, with a table of all the keys at the end.  Each has around 65
+pages.  The Spanish one uses the words of the Spanish interface.
+
+The pictures are made by `tools/screenshots.py`, sixteen for each
+language: the window with several things written in it, the form, the
+first steps and each tab of the settings.  It draws them without a
+screen, with the bundled examples in a temporary configuration, a fake
+clipboard history and a home folder that names no one, so nothing of
+mine appears in them.  Without a screen Qt does not know the icon theme,
+so the script gives it Breeze.  The emoji come out in black and white,
+for the reason told in the stage before.  The README shows six of the
+pictures, and the RPM installs both manuals with its documentation.
+
 Testing
 -------
 
@@ -821,4 +844,5 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 82 files, around 23,700 lines, 18,000 of them in Python.
+program now has 121 files, around 29,500 lines, 18,300 of them in Python (and
+the two manuals, 5,400 lines of LaTeX).

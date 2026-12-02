@@ -68,7 +68,7 @@ install -Dm 644 packaging/io.github.nivaca.AbbrApp.svg \
 
 %files
 %license LICENSE
-%doc README.md
+%doc README.md docs/MANUAL_en.pdf docs/MANUAL_es.pdf
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
 # sin Plasma nadie más crea estas carpetas

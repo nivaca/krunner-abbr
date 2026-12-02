@@ -1,0 +1,2681 @@
+\newcommand*{\version}{4.7.1}
+
+\documentclass[12pt,
+              article,
+              oneside
+              ]{memoir}
+
+\usepackage{iftex}
+
+\ifluatex
+  \usepackage{fontspec}
+\fi
+
+\usepackage[
+  % latin,
+  english,
+  % spanish,% <- principal
+  % es-minimal,
+  % es-noshorthands,
+  % es-tabla,
+]{babel}
+
+\ifluatex
+% LuaLaTeX --------------------
+\defaultfontfeatures{Ligatures=TeX, Scale=MatchLowercase}
+\usepackage[MainFeatures={medium,
+  Ligatures=Common,
+  Numbers=OldStyle,
+  SmallCapsFeatures = {LetterSpace=5.0}}]
+{junicodevf}
+%
+% \setsansfont{Libertinus Sans}
+% (sin las ligaduras de TeX: -{}-help no se vuelve una raya)
+\setmonofont[Scale=MatchLowercase, Ligatures=ResetAll]{DejaVu Sans Mono}
+% \setmonofont[Scale=MatchLowercase]{Libertinus Mono}
+% \setmonofont[Scale=MatchLowercase}]{Fira Code}
+\else
+% PDFLaTeX ---------------------
+\usepackage[T1]{fontenc}
+\usepackage[osf]{libertinus}
+\usepackage[scaled=0.9]{FiraMono}
+% \usepackage[scaled=0.9]{cascadia-code}
+% \usepackage[scaled=0.9]{roboto}
+\input glyphtounicode
+\pdfgentounicode=1
+\fi
+
+\usepackage[babel=true, verbose=false, tracking=true, expansion=true, protrusion=true, final, draft=false]{microtype}
+\SetTracking{ encoding = *, shape = sc }{ 30 }
+\SetTracking[context = notracking, ]{encoding = *}{0}
+
+\usepackage[autostyle=false, style=british]{csquotes}
+\usepackage{latexcolors}
+
+\newcommand{\Rojo}{\color[HTML]{8B0000}}
+\newcommand*{\rojo}[1]{\textcolor[HTML]{8B0000}{#1}}
+\newcommand*{\rojoit}[1]{\textit{\textcolor[HTML]{8B0000}{#1}}}
+\newcommand{\Azul}{\color{bluenivaca}}
+\newcommand*{\azul}[1]{\textcolor{bluenivaca}{#1}}
+\newcommand{\Verde}{\color{darkgreen}}
+\newcommand*{\verde}[1]{\textcolor{darkgreen}{#1}}
+\newcommand{\Amarillo}{\color{goldenpoppy}}
+\newcommand*{\amarillo}[1]{\textcolor{goldenpoppy}{#1}}
+\newcommand{\Morado}{\color{byzantium}}
+\newcommand*{\morado}[1]{\textcolor{byzantium}{#1}}
+\newcommand{\Naranja}{\color{orange}}
+\newcommand*{\naranja}[1]{\textcolor{orange}{#1}}
+
+% \usepackage[margin=3cm]{geometry}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\clubpenalty=9999
+\widowpenalty=9999
+\brokenpenalty=5000
+\frenchspacing
+\raggedbottom
+\midsloppy
+\parindent=14pt
+\fboxsep=2pt
+
+\renewcommand\thesection{\arabic{section}}
+\chapterstyle{reparticle}
+
+\usepackage{enumitem}
+\setlist{noitemsep, nosep}
+\setlist[description]{font=\itshape}
+
+\newcommand*{\elipsis}{\,.\,.\,.\,}
+\newcommand*{\elipsisb}{\textup{[\elipsis]}}
+
+\renewenvironment{quote}%
+ {\begin{list}{}%
+              {\setlength\rightmargin{0pt}%
+              \setlength\leftmargin{\parindent}}%
+  \item[]\small\ignorespaces}
+ {\unskip\end{list}}
+
+
+\definecolor{Link}{HTML}{408080}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  filecolor=blue,
+  citecolor = black,
+  urlcolor=Link,
+}
+\urlstyle{tt}
+\usepackage{bookmark}
+
+\setlength{\droptitle}{-2cm}
+
+\title{\bfseries%
+  \texttt{py-abbr} v.\version{} \\
+  User Manual}
+
+\author{%
+  Nicolás Vaughan\\
+  \begin{minipage}[t]{0.8\linewidth}
+    \centering\small%
+    \href{mailto:nicolasvaughan@proton.me}{\texttt{nicolasvaughan@proton.me}}\\
+    \url{https://nicolasvaughan.org}\\
+    \url{https://github.com/nivaca/py-abbr}\\
+  \end{minipage}}
+
+
+\date{2026-12-02}
+
+% Las imágenes de la ventana, en docs/img/
+\graphicspath{{img/}}
+\usepackage{longtable}
+
+% el título y el autor en los metadatos del PDF
+\hypersetup{pdftitle={py-abbr User Manual}, pdfauthor={Nicolás Vaughan}}
+
+% the index (makeindex, with the style manual.ist: see latexmkrc)
+\makeindex
+
+% menús, teclas y las imágenes de la ventana
+\newcommand*{\menu}[1]{\textit{#1}}
+\newcommand*{\then}{\,>\,}
+\newcommand*{\key}[1]{\texttt{#1}}
+\newcommand*{\shot}[3]{%
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=#2\textwidth,height=0.75\textheight,keepaspectratio]{#1}
+    \caption{#3}
+    \label{fig:#1}
+  \end{figure}}
+
+% llaves de los marcadores, para no escribir \{ \} a cada paso
+\newcommand*{\ph}[1]{\texttt{\{#1\}}}
+
+\begin{document}
+\maketitle
+
+\tableofcontents*
+
+% ==================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\noindent
+\texttt{py-abbr} is a small program for Linux that expands
+abbreviations. You write an abbreviation, for example \texttt{isod}, and
+press \key{Enter}. The expansion (here, today's date, \texttt{2026-12-02})
+goes to the clipboard, and if you want it is also pasted in the window
+where you were working.
+
+\index{window}\index{krunner@KRunner}\index{engine}%
+There are two ways to use it, with the same abbreviations and the same
+configuration file:
+\begin{itemize}
+\item in \emph{its own small window}, which opens with a global shortcut,
+  in Plasma, GNOME and other desktops (section~\ref{sec:window});
+\item in \emph{KRunner}, the launcher of KDE Plasma~6, where you write a
+  keyword before the abbreviation: \texttt{ex isod}
+  (section~\ref{sec:krunner}).
+\end{itemize}
+Both share one engine: what an abbreviation gives, how it is found and
+how often you used it are the same in the two.
+
+\index{placeholders}\index{filters}\index{prompts}\index{clipboard history}%
+The idea is simple, but an abbreviation can do quite a lot: dates in any
+format and language, the text of the clipboard, small forms that ask you
+for some data, shell commands, conversions of case and of quotes, helpers
+for Latin and Spanish, links that open in the browser, a question to
+Claude, and more. The program keeps also its own history of the clipboard
+(section~\ref{sec:clipboard}). Everything is in one text file, which you
+can edit by hand or with a settings dialog.
+
+I wrote it for my own work, which is mostly LaTeX, Latin and Spanish
+texts. Many examples come from there, but the program is general.
+
+\shot{window_en}{0.75}{The window, with \texttt{date} written: the
+abbreviations whose name, description or text has that word, each with
+its result now (\texttt{isod} gives today's date) and its number for
+\key{Alt+1}\ldots\key{Alt+9}. Under the list, the whole result of the
+chosen one, and the line of keys.}
+
+\subsection{A new name}
+
+\index{krunner-abbr (old name)}\index{configuration file!old folder}%
+Until version~3.0.0 the program was called \texttt{krunner-abbr},
+because at the beginning it was only a plugin for KRunner. Since 4.0.0 it
+is \texttt{py-abbr}. Nothing changes for you: the first time it starts,
+your configuration moves by itself from \path{~/.config/krunner-abbr} to
+\path{~/.config/py-abbr} (a link with the old name stays there), the RPM
+\texttt{py-abbr} replaces \texttt{krunner-abbr} when you update, and in
+KRunner everything is as before. The old addresses of the repositories
+lead to the new ones. If you installed it with \texttt{install.sh}, run it
+again from its folder; the old registration works until then.
+
+\subsection{How this manual is written}
+
+\index{menus}\index{keys}%
+Menus, tabs, buttons and options are written in italics, with their
+submenus after a \enquote{>}, as \menu{System Settings\then Shortcuts};
+keys are written as \key{Ctrl+Enter}. What you type, and the names of
+files and commands, are in a typewriter font: \texttt{ex isod},
+\path{~/.config/py-abbr/abbreviations.toml}. In KRunner the abbreviations
+go after a keyword, \texttt{ex} by default; in the window they go without
+it. When this manual speaks of both, it writes the KRunner form, and you
+leave out the \texttt{ex} in the window. The pictures show the window in
+English; with the interface in Spanish, the window, the dialogs and the
+notifications are in Spanish too.
+
+\subsection{Licence}
+
+\index{licence}\index{third-party software}%
+\texttt{py-abbr} is free software, under the GNU General Public License,
+version 3 or later (GPL-3.0-or-later). Copyright \textcopyright{} 2026
+Nicolás Vaughan. It is distributed in the hope that it will be useful, but
+without any warranty; the full text is in the file \texttt{LICENSE}, or
+at \url{https://www.gnu.org/licenses/}. The software it uses, and what it
+took from other free projects (the colours of Breeze, Nord and Solarized,
+the themes of doom-themes, and ideas from CopyQ, cliphist, GPaste and
+other clipboard managers), are listed with their authors and licences in
+\texttt{docs/THIRD-PARTY.md}.
+
+% ==================================================================
+\section{Installing it}
+\label{sec:install}
+
+\subsection{What it needs}
+\label{sec:requirements}
+
+\index{requirements}\index{python@Python}\index{plasma@Plasma}\index{gnome@GNOME}%
+\begin{itemize}
+\item For the KRunner plugin: KDE Plasma~6 with KRunner, on Wayland or
+  X11. It was developed on Fedora, with KWin on Wayland. The window works
+  also in other desktops, like GNOME, where Plasma is not needed.
+\item Python~3.14 or later, with \texttt{dbus-python} and PyGObject
+  (\texttt{python3-dbus} and \texttt{python3-gobject} on Fedora). Normally
+  they are installed already with Plasma.
+\item Klipper (the clipboard of Plasma), or else \texttt{wl-clipboard}
+  (\texttt{wl-copy}, \texttt{wl-paste}) or \texttt{xclip}.
+\end{itemize}
+
+\noindent Some functions need other things:
+
+\index{pyqt6@PyQt6}\index{pyside6@PySide6}\index{kdialog@\texttt{kdialog}}\index{ydotool@\texttt{ydotool}}\index{wl-clipboard@\texttt{wl-clipboard}}\index{pyyaml@PyYAML}\index{curl@\texttt{curl}}\index{claude@Claude}\index{environment variables!py_abbr_qt@\texttt{PY\_ABBR\_QT}}%
+\begin{longtable}{@{}>{\raggedright}p{0.34\textwidth}p{0.6\textwidth}@{}}
+\toprule
+What & For what\\
+\midrule
+\endhead
+PyQt6 (\texttt{python3-pyqt6}) or PySide6 (\texttt{python3-pyside6}) &
+The window, the settings dialog, and the form that shows all the
+questions of an abbreviation at once. Without them the questions come one
+by one with \texttt{kdialog}. PyQt6 is tried first. PySide6 is tried in a
+separate process, because it crashes when its \texttt{shiboken6} is of
+another version (for example one installed with pip in \path{~/.local}
+over the one of Fedora). The variable \texttt{PY\_ABBR\_QT=pyside6}
+chooses PySide6, and \texttt{PY\_ABBR\_QT=none} works as if there were no
+Qt.\\
+\texttt{kdialog} & The questions, when there is no Qt for Python.\\
+\texttt{ydotool} (with its service) & Pasting, only if the portal of
+Plasma does not work (section~\ref{sec:paste}).\\
+\texttt{wl-clipboard} & Formatted text (HTML) on the clipboard, and
+\ph{selection}.\\
+PyYAML (\texttt{python3-pyyaml}) & Importing the files of espanso.\\
+\texttt{curl} & Only for the bundled examples that download BibTeX.\\
+Claude Code (\texttt{claude}), or the Anthropic library
+(\texttt{python3-anthropic}) & Asking Claude (section~\ref{sec:ai}).\\
+\texttt{cldr-emoji-annotation} & The names of the emoji, for
+\texttt{emoji} (section~\ref{sec:emoji}).\\
+\texttt{fcitx5-lua} & The add-on for fcitx5 (section~\ref{sec:fcitx}).\\
+\bottomrule
+\end{longtable}
+
+\subsection{Fedora: Copr}
+
+\index{fedora (copr, rpm)@Fedora (Copr, RPM)}\index{copr@Copr}%
+The easiest way is the Copr repository, for Fedora~44, 45 and Rawhide.
+\texttt{dnf} then updates it with the rest of the system:
+
+\begin{verbatim}
+$ sudo dnf copr enable nivaca/py-abbr
+$ sudo dnf install py-abbr
+\end{verbatim}
+
+\noindent\index{py-abbr (command)@\texttt{py-abbr} (command)}%
+If you had \texttt{krunner-abbr}, this package replaces it. The package
+puts the program in \path{/usr/share/py-abbr}, and a command
+\texttt{py-abbr}: \texttt{py-abbr app} opens the window,
+\texttt{py-abbr settings} the settings dialog, and \texttt{py-abbr
+--list} and the other options of section~\ref{sec:cli} go to the runner.
+Your configuration is made the first time the runner
+starts, as a copy of the examples, and only when there is no file (or
+link) yet.
+
+\index{gnome@GNOME}\index{kdialog@\texttt{kdialog}}%
+The package does not need Plasma, so it can be installed in GNOME and
+other desktops for the window; there the files for KRunner are simply not
+used. It recommends \texttt{kdialog} only when Plasma is installed, and
+it recommends \texttt{cldr-emoji-annotation}.
+
+\subsection{The RPM by hand}
+
+\index{signatures!rpm key}\index{rpm-gpg-key-py-abbr@\texttt{RPM-GPG-KEY-py-abbr}}%
+Each release on GitHub has the RPM. To install it by hand, import first
+the key that signs it, which is attached to the release and is also in
+the source, as \path{packaging/RPM-GPG-KEY-py-abbr}:
+
+\begin{verbatim}
+$ sudo rpm --import RPM-GPG-KEY-py-abbr
+$ sudo dnf install ./py-abbr-VERSION-1.fc45.noarch.rpm
+\end{verbatim}
+
+\noindent You can also make the RPM yourself from the source; see
+section~\ref{sec:build}.
+
+\subsection{The ZIP and \texttt{install.sh}}
+\label{sec:install-sh}
+
+\index{install.sh@\texttt{install.sh}}\index{zip@ZIP}%
+Each release has also a ZIP of the program. Unzip it (or clone the
+repository) and, in the folder, run:
+
+\begin{verbatim}
+$ ./install.sh
+\end{verbatim}
+
+\noindent The script does this:
+\begin{enumerate}
+\item It registers the runner in KRunner
+  (\path{~/.local/share/krunner/dbusplugins/krunner-abbr.desktop}) and in
+  D-Bus
+  (\path{~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service}).
+  D-Bus starts the runner by itself the first time KRunner needs it, so
+  there is nothing to put in autostart.
+\item It puts the window in the application menu, with its icon, and the
+  scheme of shortcuts of section~\ref{sec:shortcut}.
+\item It creates your configuration,
+  \path{~/.config/py-abbr/abbreviations.toml}, as a copy of the example
+  file of the project. If the file exists already, it is never touched,
+  also when it is a symbolic link (for example into Dropbox).
+\item It stops the running instance and KRunner, so the new code is used
+  from the next query.
+\item In Plasma, it asks whether the clipboard history of py-abbr should
+  replace Klipper (section~\ref{sec:klipper}). The options
+  \texttt{--replace-klipper} and \texttt{--keep-klipper} answer the
+  question before it is asked.
+\end{enumerate}
+
+\noindent The runner works directly from the folder of the project. If
+you move the folder, run \texttt{./install.sh} again.
+
+\index{package or install.sh@package or \texttt{install.sh}}%
+Use the package \emph{or} \texttt{install.sh}, not both. If both are
+installed, the copy of \texttt{install.sh} in your home folder wins; run
+\texttt{./uninstall.sh} before installing the RPM.
+
+\subsection{Updating}
+
+\index{updating}\index{examples!new ones after updating}%
+With Copr, \texttt{sudo dnf upgrade} updates py-abbr with the rest of the
+system. With \texttt{install.sh}, get the new code and run
+\texttt{./install.sh} again. In both cases your configuration stays as it
+is. New example abbreviations are not added to it by themselves: look in
+the \texttt{abbreviations.toml} of the project and copy the ones you
+want.
+
+\index{install.sh@\texttt{install.sh}!--clean@\texttt{--clean}}%
+To start again with the example configuration:
+
+\begin{verbatim}
+$ ./install.sh --clean
+\end{verbatim}
+
+\noindent This replaces \path{~/.config/py-abbr/abbreviations.toml} with
+the example. Before, it saves your old file beside it, as
+\texttt{abbreviations.toml.bak-} plus the date and time. If the file is a
+symbolic link, the file where it points is the one replaced.
+
+\index{pkill@\texttt{pkill}}%
+After changing the code yourself, it is enough to stop the runner; D-Bus
+starts it again on the next query:
+
+\begin{verbatim}
+$ pkill -f py_abbr.py
+\end{verbatim}
+
+\subsection{Removing it}
+
+\index{removing}\index{uninstall.sh@\texttt{uninstall.sh}}%
+With the package, \texttt{sudo dnf remove py-abbr}. With
+\texttt{install.sh}:
+
+\begin{verbatim}
+$ ./uninstall.sh          # removes it, keeps your abbreviations
+$ ./uninstall.sh --purge  # removes also ~/.config/py-abbr
+\end{verbatim}
+
+\subsection{Checking the signatures of a release}
+
+\index{signatures}\index{sha256sums@\texttt{SHA256SUMS}}\index{releases}%
+Each release on GitHub has the RPM, the ZIP of the program and the source
+(\texttt{.tar.gz}), each one with its signature (\texttt{.asc}), the file
+\texttt{SHA256SUMS} with its signature, and the public key. To check what
+you downloaded:
+
+\begin{verbatim}
+$ gpg --import RPM-GPG-KEY-py-abbr
+$ gpg --verify SHA256SUMS.asc SHA256SUMS
+$ sha256sum --check --ignore-missing SHA256SUMS
+\end{verbatim}
+
+\noindent\index{zenodo@Zenodo}\index{doi@DOI}%
+Every release since 4.2.0 is kept also on Zenodo, with the source and the
+same signed files:
+\href{https://doi.org/10.5281/zenodo.24735541}{10.5281/zenodo.24735541}.
+This DOI always leads to the newest version.
+
+\subsection{From the source, with uv}
+\label{sec:uv}
+
+\index{uv@uv}\index{source, running from the}%
+The folder of the source is also a uv project, for running and testing
+the program without installing it. uv makes its own environment in
+\texttt{.venv}, with all the libraries (Python~3.14 or later).
+\texttt{dbus-python} and PyGObject are compiled there, so they need these
+packages once:
+
+\begin{verbatim}
+$ sudo dnf install dbus-devel gobject-introspection-devel \
+      cairo-gobject-devel
+\end{verbatim}
+
+\noindent Then, in the folder:
+
+\begin{verbatim}
+$ uv sync                     # makes .venv (--extra espanso)
+$ uv run py_abbr_app.py       # the window
+$ uv run py_abbr_settings.py  # the settings dialog
+$ uv run py_abbr.py --expand ex isod
+$ uv run tools/test.py        # the tests
+\end{verbatim}
+
+\noindent\index{fusion style}\index{no-tray@\texttt{--no-tray}}%
+The PyQt6 of uv brings its own Qt, so the windows look like Fusion and
+not like the style of your desktop. To try it beside the installed one,
+which may be running, add \texttt{--no-tray}: \texttt{uv run
+py\_abbr\_app.py --no-tray} (section~\ref{sec:cli}).
+
+\subsection{Building the packages yourself}
+\label{sec:build}
+
+\index{build_rpm.py@\texttt{build\_rpm.py}}\index{rpm, building@RPM, building}%
+The RPM can be made from the source:
+
+\begin{verbatim}
+$ sudo dnf install rpm-build rpm-sign
+$ ./build_rpm.py
+$ sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
+$ sudo dnf install build/rpm/py-abbr-VERSION-1.fc45.noarch.rpm
+\end{verbatim}
+
+\noindent The script takes the version from \texttt{\_\_version\_\_} in
+\texttt{py\_abbr.py} and the files of the git folder (also those not
+committed yet), and leaves the packages in \path{build/rpm/}. They are
+always signed with my key, and the script checks each signature as
+\texttt{dnf} does, only with the public key
+\path{packaging/RPM-GPG-KEY-py-abbr}. Before building, it runs the tests
+with \texttt{\%check}. Other options:
+\begin{itemize}
+\item \texttt{./build\_rpm.py --srpm} makes only the source package;
+\item \texttt{./build\_rpm.py --release 2} makes a second package of the
+  same version;
+\item \texttt{./build\_rpm.py --mock fedora-44-x86\_64} builds it again in
+  a clean system with \texttt{mock}, the best test that no dependency is
+  missing;
+\item \texttt{./build\_rpm.py --copr nivaca/py-abbr} sends the source
+  package to Copr, which builds it for each Fedora of the project (this
+  needs \texttt{copr-cli} and its token in \path{~/.config/copr}).
+\end{itemize}
+
+\index{release.py@\texttt{tools/release.py}}%
+The packages of a release are made with \texttt{tools/release.py}. It
+runs the tests (with the Python of the system, without Qt, as on Copr,
+and in the uv environment of \texttt{uv.lock}; this last one needs the
+\texttt{-devel} packages of section~\ref{sec:uv}, or \texttt{--no-uv}),
+builds the signed RPM, the ZIP and the source, signs them, checks every
+signature, and keeps the newest ones in \path{dist/}. With
+\texttt{--publish} it publishes them too, always in this order: the build
+on Copr first (if it fails, nothing else is published), then the signed
+tag and the release on GitHub, and last the deposit on Zenodo
+(\texttt{--no-zenodo} leaves it out). \texttt{--dry-run} shows the steps
+first.
+
+% ==================================================================
+\section{First steps}
+\label{sec:first}
+
+\subsection{The welcome dialog}
+
+\index{welcome dialog}\index{first steps}%
+The very first time the window opens (when you never used py-abbr
+before), a small dialog, \menu{Welcome to py-abbr}, comes before it. It
+offers three things: a global shortcut for the window, starting the
+program with the session, and (in Plasma, when Klipper keeps the
+clipboard) keeping the clipboard history in py-abbr instead of Klipper.
+\menu{Done} applies what you chose; \menu{Skip} leaves everything as it
+is. It does not come again by itself, but \texttt{py-abbr app --welcome},
+or \menu{First Steps\ldots} in the menu of the tray icon, shows it again.
+
+\shot{welcome_en}{0.75}{The welcome dialog: a field for the shortcut that
+opens the window, and the start with the session. Outside Plasma, a note
+tells which command to give a shortcut. When Klipper keeps the clipboard,
+a third row offers py-abbr's history instead.}
+
+\subsection{A shortcut for the window}
+\label{sec:shortcut}
+
+\index{shortcut, global}\index{meta+alt+space@\key{Meta+Alt+Space}}\index{meta+v@\key{Meta+V}}%
+The command \texttt{py-abbr app} (from the folder, \texttt{./py\_abbr\_app.py})
+starts the program the first time and shows the window. After that the
+same command shows the window again, or hides it if it is open. So the
+best is to give this command a global shortcut:
+\begin{itemize}
+\item \emph{Plasma}: in the welcome dialog, or in the settings dialog,
+  tab \menu{Window}: click in the field \menu{Shortcut}, press the keys
+  and save. A shortcut that you gave before in System Settings is shown
+  there, and moves to py-abbr's own entry when you change it, so that only
+  one opens the window. If another program has those keys, nothing
+  changes, and the dialog says which program it is.
+\item \emph{GNOME}: \menu{Settings\then Keyboard\then Keyboard
+  Shortcuts\then Custom Shortcuts}, with the command \texttt{py-abbr app}
+  (or the full path of \texttt{py\_abbr\_app.py}).
+\end{itemize}
+
+\index{shortcut scheme (Plasma)}\index{kksrc@\texttt{py-abbr.kksrc}}%
+The usual keys are \key{Meta+Alt+Space} for the window and \key{Meta+V}
+for the clipboard history; the welcome dialog proposes
+\key{Meta+Alt+Space} already. For both at once, in Plasma, the Fedora
+package and \texttt{install.sh} install a scheme of shortcuts: in
+\menu{System Settings\then Shortcuts} click \menu{Import\ldots} and
+choose \menu{py-abbr (Meta+Alt+Space, Meta+V)} in the list. It makes two
+custom commands, \enquote{py-abbr window} and \enquote{py-abbr clipboard
+history}, which run \texttt{py-abbr app} and \texttt{py-abbr app --clip}
+(with \texttt{install.sh}, the \texttt{py\_abbr\_app.py} of the folder).
+The scheme is the file \path{/usr/share/kcmkeys/py-abbr.kksrc} (with
+\texttt{install.sh}, \path{~/.local/share/kcmkeys/py-abbr.kksrc}).
+
+\key{Meta+V} belongs to Klipper, so free it first, in
+\menu{Shortcuts}, from Klipper's \menu{Show Clipboard Items at Mouse
+Position}. Or leave the scheme out for it: \texttt{py-abbr app
+--replace-klipper} takes \key{Meta+V} from Klipper and gives it to the
+history by itself (section~\ref{sec:klipper}).
+
+\subsection{Your first abbreviation}
+
+\index{isod@\texttt{isod}}\index{argument}%
+Open the window with its shortcut and write \texttt{isod}. The first
+result is today's date, and under the list you see it whole. Press
+\key{Enter}: the date is on the clipboard, and a small notification says
+what was copied. Then a few more things to try:
+\begin{itemize}
+\item \texttt{is}: after two letters, the abbreviations that start with
+  them are suggested too, below the exact one;
+\item \texttt{fecha}: from three letters, the words of the descriptions
+  and of the keywords are found too, and then the words of the texts
+  (\texttt{regards} finds the abbreviation that writes \enquote{Best
+  regards});
+\item \texttt{date iso}: with several words, the abbreviations that have
+  all of them, in any order;
+\item \texttt{upper hello world}: the text after the name is the
+  \emph{argument} of the abbreviation. Many abbreviations use it, and
+  when you write nothing they take the clipboard.
+\item \texttt{help}: the help page, in the browser.
+\end{itemize}
+
+\index{ctrl+enter@\key{Ctrl+Enter}}\index{pasting}%
+\key{Enter} only copies. \key{Ctrl+Enter} copies the result, closes the
+window and pastes it in the window where you were writing, half a second
+later. In KRunner, where there is no \key{Ctrl+Enter}, you write
+\texttt{|paste} at the end instead: \texttt{ex isod|paste}
+(section~\ref{sec:paste}).
+
+% ==================================================================
+\section{The window}
+\label{sec:window}
+
+\index{window}\index{py_abbr_app.py@\texttt{py\_abbr\_app.py}}%
+The window, \texttt{py\_abbr\_app.py}, is a small search window with the
+same abbreviations, filters and configuration file as KRunner. It works in
+Plasma and in other desktops, for example GNOME, and needs PyQt6 or
+PySide6.
+
+\begin{verbatim}
+$ ./py_abbr_app.py               # from the folder of the program
+$ py-abbr app                    # with the Fedora package
+\end{verbatim}
+
+\noindent The window and KRunner can be used at the same time; both read
+the same file and count the uses together.
+
+\subsection{Searching}
+
+\index{searching}\index{preview}%
+In the window you do not write the keyword: write \texttt{isod},
+\texttt{sig Ana}, \texttt{|upper text}, \texttt{case text},
+\texttt{clip word}, \texttt{settings} or \texttt{help} directly. Like
+KRunner, the window is only the search line while nothing is written, and
+the results open below it when you start to write (to see all the
+abbreviations, write \texttt{list}). The letters you typed are in bold in
+the results, so you see why each one is there. How the results are found
+and ordered is told in section~\ref{sec:finding}.
+
+\index{preview}\index{ellipsis after a title}%
+Under the list, the preview shows the whole result before you copy it.
+For the abbreviations that ask something, or that run only on
+\key{Enter}, it shows the template instead, and their title in the list
+ends with \enquote{\ldots}. For abbreviations with \texttt{format =
+"markdown"} or \texttt{"html"}, the preview shows the text formatted, as
+it will be pasted. When nothing matches, a grey line in the list says
+what to try.
+
+\index{key hints}%
+The line under the results shows the keys for the chosen result, and
+what \key{Enter} does with it (\enquote{Enter asks, then copies},
+\enquote{Enter opens}). \key{F1} shows all the keys there, and again only
+the few of the chosen result. All the keys of the window are in
+section~\ref{sec:keys}.
+
+\index{size of the window}%
+The window is as tall as what it shows: the list shrinks to its results
+(up to \texttt{rows}), and the preview to its text (up to
+\texttt{preview\_lines}). It grows downwards, so the search line stays
+where it was.
+
+\subsection{Groups}
+
+\index{groups}\index{groups!hash@\texttt{\#}}%
+\texttt{\#} alone lists all the abbreviations by group, each group under
+its name; the ones without a group come last, under
+\enquote{General}. \texttt{\#lat} lists only the groups whose name starts
+with \enquote{lat}, and \texttt{\#lat sig} searches \texttt{sig} only in
+them. In a normal search, when the results come from more than one group,
+they are also together under the name of their group, as in KRunner
+(\texttt{group\_headers = false} in \texttt{[window]} turns the names
+off). How to give an abbreviation its group is told in
+section~\ref{sec:fields}.
+
+\shot{groups_en}{0.75}{\texttt{\#lookup}: only the group
+\enquote{Lookup}, under its name. These abbreviations open a page or a
+folder, so the line of keys says \enquote{Enter opens}.}
+
+\subsection{What you used last}
+
+\index{recent abbreviations}\index{searches, earlier}\index{ctrl+up@\key{Ctrl+Up}, \key{Ctrl+Down}}%
+With \menu{Recent} ticked in the tab \menu{Window} of the settings
+(\texttt{recent = true}), the window shows, when it opens, the last
+abbreviations you used (ten by default, \texttt{recent\_count}). If not,
+it is only the search line until you write.
+
+\key{Ctrl+Up} and \key{Ctrl+Down} bring back what you typed before: the
+searches after which you chose a result, the last 100, the older ones
+with \key{Ctrl+Up}. Only those that contain what is in the line come: write
+\texttt{ai} and \key{Ctrl+Up} finds your earlier \texttt{|ai(\ldots)}
+chains. Typing stops it. They are kept in
+\path{~/.local/state/py-abbr/searches.json}.
+
+\subsection{The mouse, and dragging}
+
+\index{mouse}\index{dragging}%
+A click chooses a result, a double click copies it, the middle button
+pastes it, and the right button opens a menu with all the actions, each
+with its key. A result can also be dragged to another program: to a
+document, a mail, the browser (an abbreviation with \texttt{action =
+"open"} is dropped as a link), or a picture of the history to the file
+manager. Formatted abbreviations are dropped formatted, where the program
+takes it. The abbreviations that ask something, or that run on
+\key{Enter}, can't be dragged, because they have no result yet.
+
+\index{moving the window}\index{alt+click@\key{Alt}+click}%
+The window has no title bar. \key{Alt}+click and drag, anywhere on it,
+moves it; the next time it opens, it is again in its usual place.
+
+\subsection{Editing and making abbreviations from the window}
+
+\index{alt+e@\key{Alt+E}}\index{ctrl+n@\key{Ctrl+N}}\index{abbreviations!new}%
+\key{Alt+E} opens the chosen abbreviation in the settings dialog.
+\key{Ctrl+N} makes a new one: the settings dialog opens with it, named as
+the word you typed and with the text of the clipboard (if the name exists
+already, it opens that one). \key{Alt+T} copies the template of the
+abbreviation instead of its result, and \key{Ctrl+,} opens the settings
+dialog.
+
+\subsection{The tray icon}
+
+\index{tray icon}\index{appindicator@AppIndicator}\index{quit@\texttt{--quit}}%
+The program stays running in the background, so the window opens fast.
+If the desktop has a system tray, there is an icon: a small key with
+\enquote{ab} and three dots, in the colour of the text of your theme. A
+click on it opens or closes the window. Its menu has \menu{Open},
+\menu{Settings\ldots}, \menu{First Steps\ldots}, \menu{Help}, the list of
+abbreviations (\menu{py-abbr List}), \menu{Recent Copies} and
+\menu{Pause History} (section~\ref{sec:clipboard}), and \menu{Quit}. The
+entry in the application menu has the same key, white with dark letters,
+so it can be seen on light and dark menus. In GNOME the tray needs the
+AppIndicator extension. Without the icon, close the program with
+\texttt{py\_abbr\_app.py --quit}.
+
+\index{autostart}\index{hidden@\texttt{--hidden}}%
+With \menu{Start} ticked in the tab \menu{Window}, the program starts with
+the session, hidden, only in the tray. This works from the next login.
+
+\subsection{Where it opens}
+
+\index{placement of the window}\index{kwin script@KWin script}%
+The window opens centred in the upper part of the screen, like KRunner,
+or in the middle (\texttt{center = true}). On X11 the program puts it
+there itself. On Wayland a program can not do this, so in Plasma a small
+KWin script does it, and in other Wayland desktops the desktop decides.
+By default the window closes when you click in another window
+(\texttt{hide\_on\_blur}).
+
+\subsection{Its look}
+
+\index{look of the window}\index{themes}%
+The font, the colours, the density of the list, the preview, the
+opacity, the corners, the border, the shadow and the animation are chosen
+in the tab \menu{Look} of the settings (section~\ref{sec:tab-look}). The
+theme of colours is for the window, the settings dialog and the questions;
+the rest of the desktop stays as it is. The window takes the changes at
+once when you save.
+
+% ==================================================================
+\section{Copying and pasting}
+\label{sec:paste}
+
+\index{copying}\index{pasting}\index{paste@\texttt{\textbar paste}}%
+\key{Enter} \emph{copies} the result. In the window, \key{Ctrl+Enter}
+also \emph{pastes} it. In KRunner, and in the window too, write
+\texttt{|paste} at the end of the query:
+
+\begin{verbatim}
+ex isod|paste           the abbreviation
+ex sig Ana|paste        also with an argument
+ex |upper|paste         a filter chain on the clipboard
+ex |upper|paste text    ... or on some text
+ex |paste               the clipboard as it is
+\end{verbatim}
+
+\noindent The result says \enquote{Enter pastes}, so you know it before
+pressing \key{Enter}. Without \texttt{|paste} nothing is pasted, only
+copied.
+
+\index{notifications}%
+After each copy a small desktop notification shows what was copied. You
+can turn this off with \texttt{notify = false}. The abbreviations that
+are computed only on \key{Enter}, and the errors, always show a
+notification, because you don't see their result before.
+
+\subsection{How the paste is done}
+
+\index{portal (remote control)}\index{ydotool@\texttt{ydotool}}\index{wtype@\texttt{wtype}}\index{xdotool@\texttt{xdotool}}%
+For pasting, py-abbr must press \key{Ctrl+V} for you in the window that
+you were using before. For this it uses the \enquote{remote control}
+portal of Plasma, so nothing extra is needed. The first time you paste,
+Plasma asks if the program can control the keyboard: say yes and choose to
+remember it. The permission is saved in
+\path{~/.local/state/py-abbr/portal-token}; delete this file to be asked
+again.
+
+If the portal does not work, or you said no, py-abbr tries
+\texttt{ydotool}:
+
+\begin{verbatim}
+$ sudo dnf install ydotool
+$ sudo systemctl enable --now ydotool
+\end{verbatim}
+
+\noindent \texttt{wtype} works in some compositors, but in KWin it
+normally does not. On X11 \texttt{xdotool} is used too. If none of them
+works, the text stays on the clipboard and a notification explains why it
+was not pasted.
+
+\index{paste delay}%
+In the window, py-abbr waits a little after closing it before pasting
+(\menu{Paste after} in the tab \menu{Window}, 0.5 seconds); make it
+longer if the paste goes nowhere.
+
+\subsection{Terminals and other programs}
+
+\index{terminals}\index{paste_keys@\texttt{[paste\_keys]}}\index{ctrl+shift+v@\key{Ctrl+Shift+V}}%
+Most terminals paste with \key{Ctrl+Shift+V}, not \key{Ctrl+V}. Before
+pasting, py-abbr asks KWin which window has the focus, and for these
+programs it uses \key{Ctrl+Shift+V}: Konsole, Yakuake, kitty, Alacritty,
+foot, WezTerm, Ghostty, GNOME Terminal and Console, Ptyxis, Tilix,
+Terminator, xterm, Hyper, cool-retro-term, Contour and Rio. For other
+programs you can say which keys to use, in a table \texttt{[paste\_keys]}
+of the configuration file:
+
+\begin{verbatim}
+[paste_keys]
+"org.example.app" = "shift+insert"
+\end{verbatim}
+
+\noindent\index{window class}%
+The name is the window class or the desktop file name of the program (in
+Plasma you can see it with the window rules dialog, \menu{Detect window
+properties}). The possible keys are \texttt{ctrl+v},
+\texttt{ctrl+shift+v} and \texttt{shift+insert}. If KWin does not answer
+in half a second, \key{Ctrl+V} is used.
+
+\index{gnome@GNOME!pasting}\index{xprop@\texttt{xprop}}%
+In other desktops one thing is different. In KWin py-abbr asks which
+window has the focus, and on X11 it asks with \texttt{xprop}; in GNOME on
+Wayland nobody can tell this, so it always pastes with \key{Ctrl+V}. For a
+terminal there, use \key{Enter} and paste yourself.
+
+\subsection{The cursor}
+
+\index{cursor@\texttt{\textbraceleft cursor\textbraceright}}%
+With \ph{cursor} in an abbreviation you decide where the cursor ends
+after pasting. For example \verb!\emph{{{cursor}}}! pastes
+\verb!\emph{}! and leaves the cursor between the braces, ready to write.
+py-abbr does this by pressing the left arrow the needed number of times.
+When the text is only copied, \ph{cursor} is simply removed. It is
+ignored in formatted text.
+
+\subsection{The clipboard, as it was}
+
+\index{restore_clipboard@\texttt{restore\_clipboard}}\index{clipboard!restoring}%
+After pasting, the clipboard is as it was before: half a second later,
+py-abbr puts back what you had copied (as plain text, or the picture, if
+it was a picture of its history), and the pasted abbreviation does not go
+into the clipboard history. So you can paste an abbreviation in the middle
+of copying and pasting other things. \texttt{restore\_clipboard = false}
+in \texttt{[settings]} (\menu{Pasting}, in the tab \menu{General}) leaves
+the abbreviation on the clipboard, as before version 4.4.0. Pasting an
+entry of the history is different: it stays on the clipboard, because
+this is why you chose it.
+
+% ==================================================================
+\section{Built-in commands}
+\label{sec:builtin}
+
+\index{built-in commands}%
+These words work always, also when you have an abbreviation with the same
+name. In the window you write them alone; in KRunner after the keyword. If
+you use no keyword in KRunner (an empty \texttt{prefix}), they still work
+with \texttt{ex}.
+
+\index{settings@\texttt{settings}}\index{help@\texttt{help}}\index{list@\texttt{list}}\index{case@\texttt{case}}\index{emoji@\texttt{emoji}}\index{char@\texttt{char}}\index{clip@\texttt{clip}}%
+\begin{longtable}{@{}>{\raggedright}p{0.3\textwidth}p{0.64\textwidth}@{}}
+\toprule
+You write & What happens\\
+\midrule
+\endhead
+\texttt{ex settings} & Opens the settings dialog.\\
+\texttt{ex help}, \texttt{ex ?} & Opens the help page in the browser.\\
+\texttt{ex list} & Opens the page with all your abbreviations, their
+template and their result now.\\
+\texttt{ex case Some Text} & Shows the text in every style of case.\\
+\texttt{ex emoji word} & Finds emoji by their names.\\
+\texttt{ex char name} & Finds characters by their Unicode name.\\
+\texttt{ex clip} & The clipboard history.\\
+\texttt{ex |filter|filter text} & Applies a chain of filters.\\
+\bottomrule
+\end{longtable}
+
+\subsection{The help and list pages}
+\label{sec:pages}
+
+\index{help page}\index{list page}%
+\texttt{ex help} and \texttt{ex list} open two HTML pages in the browser.
+They are made in the moment from the code and from your configuration, so
+they are always up to date.
+\begin{description}
+\item[The help page] tells how to use the program, and has all the
+  placeholders (with their result now, when it makes sense), all the
+  filters with an example each, computed in the moment, the quote styles
+  and the configuration.
+\item[The list page] has a summary, a search field (names, descriptions,
+  keywords, aliases, groups and templates), buttons for showing only some
+  kinds (take typed text, use the clipboard, ask for input, run on
+  \key{Enter}, formatted, open links, clipboard suggestions, run commands,
+  errors), and a table with the template (with colours and links), the
+  result now, an example with typed text, the questions of the form, and
+  how many times you used each one. You can sort it by group or by use,
+  and a click on a name copies what you must write in KRunner.
+\end{description}
+When an abbreviation does not work with what is on the clipboard now (for
+example \texttt{roman} with a date), the page says so in grey; it is not
+marked as an error. In KRunner, \texttt{?} shows the help of all the
+plugins, and the syntax of this one is there too.
+
+\subsection{Case}
+
+\index{case@\texttt{case}}\index{case of letters}%
+\texttt{ex case Some Text} shows the text in every style of case: UPPER,
+lower, Title, Sentence, snake\_case, camelCase, Train-Case and others, up
+to 20. When two styles give the same result, it is shown once. Without
+text, it uses the clipboard. You choose one and press \key{Enter}.
+
+\subsection{Emoji}
+\label{sec:emoji}
+
+\index{emoji@\texttt{emoji}}\index{emoji_languages@\texttt{emoji\_languages}}\index{cldr@CLDR}%
+\texttt{ex emoji word} finds emoji by their names and keywords:
+\texttt{ex emoji star} gives the star and the glowing star,
+\texttt{ex emoji heart} the hearts, \texttt{ex emoji flag colombia} the
+flag of Colombia. Every word you write must start a word of the name or
+of the keywords. The names come first, then the keywords, up to 30
+results. It searches in English, in the language of the interface, and in
+the languages of \texttt{emoji\_languages} (with \texttt{["es"]},
+\texttt{ex emoji estrella} works too). The variants with a skin tone come
+only when a word asks for them (\texttt{ex emoji thumbs up medium}).
+\key{Enter} copies the emoji. The names are those of Unicode's CLDR, from
+Fedora's package \texttt{cldr-emoji-annotation} (the RPM recommends it);
+without it, the English Unicode names of the emoji are used.
+
+\shot{emoji_en}{0.75}{\texttt{emoji star}: each emoji is drawn as the
+icon of its row, with its name, and its keywords under it.}
+
+\subsection{Characters}
+
+\index{char@\texttt{char}}\index{unicode names}%
+\texttt{ex char name} finds characters by their Unicode name, in English:
+\texttt{ex char alpha} gives α, \texttt{ex char e acute} gives
+é, \texttt{ex char em dash} gives \textemdash. Every word you write must
+be in the name; whole words and short names come first, up to 30. A code
+(\texttt{ex char U+00E9}) gives that character, and a character pasted
+after \texttt{char} shows its name and code. \key{Enter} copies it.
+
+\shot{char_en}{0.75}{\texttt{char macron a}: the letters with a macron,
+with their code and their Unicode name; the preview shows the chosen
+one, ā.}
+
+\subsection{Calculating}
+
+\index{calc@\texttt{calc}}%
+The bundled example \texttt{calc} calculates what you write after it,
+with the filter \texttt{calc} (section~\ref{sec:filters}): \texttt{calc
+2*(3+4)/7} gives 2. Only arithmetic is accepted.
+
+\shot{calc_en}{0.75}{\texttt{calc 2*(3+4)/7}: the result is shown while
+you write, and \key{Enter} copies it.}
+
+\subsection{Filter chains}
+\label{sec:chains}
+
+\index{filters!chains}\index{filters!completion}%
+\texttt{ex |filter|filter text} applies any chain of filters
+(section~\ref{sec:filters}) to the text, or to the clipboard when there
+is no text. For example \texttt{ex |unhyphen|join} cleans text copied
+from a PDF, and \texttt{ex |replace(" ", "\_") a b c} gives
+\texttt{a\_b\_c}. When the name of the last filter is not complete, the
+list shows all the filters that start like that, each one with its
+result, so you can choose: \texttt{ex |tr} shows \texttt{|train}, and
+\texttt{ex |} alone shows every filter. \key{Tab} completes the name in
+the window. A chain that contains \texttt{sh(\ldots)} runs only when you
+press \key{Enter}, never while you are writing, so a command never runs
+half written.
+
+The same work can be done by abbreviations that hold a filter, such as
+the bundled \texttt{title}, which takes the clipboard or the text you
+write.
+
+\shot{filters_en}{0.75}{\texttt{title the name of the rose}: the bundled
+abbreviation \texttt{title} puts the typed text in English title case.}
+
+\subsection{The clipboard}
+
+\index{clip@\texttt{clip}}%
+\texttt{ex clip} shows the clipboard history, and \texttt{ex clip word}
+searches in it, without caring about upper case or accents. \key{Enter}
+copies the old entry again. The history has a section of its own,
+the next one.
+
+% ==================================================================
+\section{The clipboard history}
+\label{sec:clipboard}
+
+\index{clipboard history}%
+py-abbr keeps its own history of what you copy, so you don't need
+Klipper or any other clipboard manager. It keeps text and pictures, and
+also, if you want, what you only select (the primary selection). Write
+\texttt{clip} in the window to see it (\texttt{ex clip} in KRunner), with
+a word after it to search: \texttt{clip invoice}.
+
+\shot{clipboard_en}{0.75}{\texttt{clip}: the history, newest first. Under
+each entry, when and in which program it was copied; the first is what is
+on the clipboard now. The line of keys shows those of the history.}
+
+\index{clip@\texttt{--clip}}\index{meta+v@\key{Meta+V}}%
+For a shortcut like \key{Meta+V}, give a global shortcut to this
+command, which opens the window directly on the history:
+
+\begin{verbatim}
+$ py-abbr app --clip              # with the Fedora package
+$ ./py_abbr_app.py --clip         # from the folder
+\end{verbatim}
+
+\noindent In Plasma, the field \menu{Shortcut} of the tab
+\menu{Clipboard}, in the settings dialog, does it for you, as the one of
+the tab \menu{Window} does for the window.
+
+\subsection{Working with the entries}
+
+\index{clipboard history!pinning}\index{clipboard history!deleting}\index{ctrl+p@\key{Ctrl+P}}\index{shift+del@\key{Shift+Del}}%
+In the history, \key{Enter} copies an entry, \key{Ctrl+Enter} pastes it,
+\key{Ctrl+P} pins it (a pinned entry is never dropped, and comes first),
+and \key{Shift+Del} deletes it. The right button has the same actions.
+\key{Ctrl+N} makes a new abbreviation with the text of the entry: the
+settings dialog opens with it, and its braces are doubled, so they stay
+braces and are not taken as placeholders.
+\begin{description}
+\item[Several at once.]\index{clipboard history!several entries}
+  \key{Shift+Up} and \key{Shift+Down} (or \key{Ctrl}+click,
+  \key{Shift}+click) choose more than one entry; \key{Enter} copies them
+  together and \key{Ctrl+Enter} pastes them, one a line, in the order of
+  the list.
+\item[Edit and notes.]\index{clipboard history!notes}
+  \key{Alt+E} opens the entry: change its text, or give it a note. The
+  note is shown under the entry and \texttt{clip} finds it, so a word in a
+  note works as a tag (\texttt{clip invoice} finds the entries with
+  \enquote{invoice} in the text or in the note). Of a picture, only the
+  note can be changed.
+\item[When and where.] Under each entry: when it was copied last, and
+  from which program (\enquote{copied 5 min ago in kate}), where the
+  desktop says it (KWin, X11).
+\item[Only some.]\index{clipboard history!pictures}
+  \texttt{clip img} lists the pictures, \texttt{clip pin} the pinned
+  entries, \texttt{clip today} what was copied today (also \texttt{clip
+  imagen}, \texttt{clip fijadas}, \texttt{clip hoy}). A word after them
+  searches among them: \texttt{clip today invoice}.
+\item[From the tray.]\index{tray icon!recent copies}
+  The menu of the tray icon has the last ten copies, under \menu{Recent
+  Copies}: a click copies one again.
+\end{description}
+
+\subsection{What is not kept}
+
+\index{clipboard history!exclusions}\index{passwords}\index{keepassxc@KeePassXC}\index{regular expressions!clipboard}%
+The history is kept by the window, so the window must be running: start
+it with the session (tab \menu{Window} of the settings). It is saved in
+\path{~/.local/state/py-abbr/clipboard.sqlite3}, and the pictures beside
+it, in \path{clipboard-images/}. Some things are never kept, or only as you
+say:
+\begin{description}
+\item[Passwords.] What a password manager (like KeePassXC) marks as
+  secret is never kept.
+\item[Programs you exclude,] by their window class (\menu{Not from}, in
+  the tab \menu{Clipboard}).
+\item[Big copies.] More than 5~MB is not kept (you can change it).
+\item[Texts you describe,] with regular expressions (\menu{Not if it
+  matches}, one a line; \texttt{ignore} in the file): for example
+  \verb!^\d{6}$! for the codes of six digits that some sites send, or
+  \texttt{(?i)iban} for anything that names an IBAN.
+\item[Old entries.] With \menu{Forget after} (\texttt{max\_age\_days}),
+  the entries that you did not use for so many days are deleted; the
+  pinned ones stay. 0, the default, keeps them.
+\item[Anything, for a while.]\index{clipboard history!pausing}
+  In the menu of the tray icon, \menu{Pause History} keeps nothing for 5
+  minutes, an hour, or until you choose \menu{Resume History}; the tooltip
+  of the icon says it while it is paused. From a script, \texttt{py-abbr
+  app --pause-history 10} (minutes; without a number, until
+  \texttt{py-abbr app --resume-history}).
+\end{description}
+
+\index{clipboard!keeping its contents}%
+When the program that copied something closes, the clipboard is empty;
+py-abbr puts back what you copied last (\menu{Contents}, in the tab
+\menu{Clipboard}, turns it off). \menu{Clear History}, in the same tab,
+deletes the history after asking; the pinned entries stay. The settings of
+the history are in section~\ref{sec:tab-clipboard}.
+
+\subsection{How it watches the clipboard}
+
+\index{wl-paste@\texttt{wl-paste}}\index{data control protocol}\index{xwayland@XWayland}%
+On Wayland, py-abbr uses \texttt{wl-paste --watch} (from wl-clipboard),
+which needs the \enquote{data control} protocol of the desktop: KWin and
+the wlroots desktops (Sway, Hyprland\ldots) have it. GNOME does not, so
+there, and on X11, a small helper watches the clipboard of X11 (on GNOME,
+through XWayland). The ideas come from CopyQ, cliphist, GPaste and other
+clipboard managers, credited in \texttt{docs/THIRD-PARTY.md}.
+
+\subsection{Klipper}
+\label{sec:klipper}
+
+\index{klipper@Klipper}\index{replace-klipper@\texttt{--replace-klipper}}\index{use-klipper@\texttt{--use-klipper}}%
+In Plasma, Klipper keeps a history too. Two programs that keep the
+clipboard can step on each other, so with py-abbr's history turn Klipper
+off. One command does all of it (\texttt{install.sh} asks to run it; with
+the RPM, run it once yourself):
+
+\begin{verbatim}
+$ py-abbr app --replace-klipper  # or ./py_abbr_app.py --replace-klipper
+\end{verbatim}
+
+\noindent It turns the Clipboard off in the system tray, takes
+\key{Meta+V} from Klipper and gives it to \texttt{py-abbr app --clip}
+(unless another shortcut has \key{Meta+V} already: then it tells you), sets
+\texttt{history = "own"}, and starts the window with the session.
+Klipper, which runs inside the Plasma shell, stops entirely at the next
+login. To go back:
+
+\begin{verbatim}
+$ py-abbr app --use-klipper
+\end{verbatim}
+
+\noindent By hand, the same is: a right click on the clipboard icon in the
+system tray, \menu{Configure System Tray\then Entries}, and
+\menu{Clipboard: Disabled}; then in \menu{System Settings\then
+Shortcuts}, clear \key{Meta+V} of Clipboard and give it to a new command,
+\texttt{py-abbr app --clip}. If you prefer Klipper, choose
+\menu{Klipper's} in \menu{History}, in the tab \menu{Clipboard}
+(\texttt{history = "klipper"}); then \texttt{clip} lists Klipper's
+history, as before.
+
+% ==================================================================
+\section{Writing abbreviations}
+\label{sec:writing}
+
+\subsection{The configuration file}
+\label{sec:config}
+
+\index{configuration file}\index{toml@TOML}%
+Everything is in \path{~/.config/py-abbr/abbreviations.toml}, in TOML
+format (\url{https://toml.io}). It can be written by hand or with the
+settings dialog (section~\ref{sec:settings}). The runner reads it again
+by itself after each change, from the next key you press, so you don't
+need to restart anything. If the file has an error, py-abbr keeps the last
+good version, and the error appears in the settings dialog and in the
+logs.
+
+\index{configuration file!tables}%
+The file has these tables: \texttt{[settings]} (section~\ref{sec:tab-general}),
+\texttt{[window]} (only for the window; sections \ref{sec:tab-window} to
+\ref{sec:tab-keys}), \texttt{[clipboard]}
+(section~\ref{sec:tab-clipboard}), \texttt{[ai]} (section~\ref{sec:ai}),
+\texttt{[abbr]}, with the abbreviations, and, if you need it,
+\texttt{[paste\_keys]} (section~\ref{sec:paste}).
+
+\subsection{The table \texttt{[abbr]}}
+
+\index{abbr@\texttt{[abbr]}}%
+Each abbreviation is either a simple line:
+
+\begin{verbatim}
+[abbr]
+em = "—"
+isod = { text = "{date}", description = "Today's date (ISO)" }
+\end{verbatim}
+
+\noindent or a table with more fields:
+
+\begin{verbatim}
+[abbr.logeion]
+text = "https://logeion.uchicago.edu/{input|strip|urlencode}"
+description = "Look up a Latin or Greek word in Logeion"
+icon = "accessories-dictionary"
+action = "open"
+group = "Lookup"
+\end{verbatim}
+
+\noindent\index{toml@TOML!long texts}\index{latex@\LaTeX}%
+The simple lines must come before the tables, because this is how TOML
+works. Long texts can use three quotes, \texttt{"""\ldots"""} (with
+escapes) or \texttt{'''\ldots'''} (literal, without escapes; very
+practical for LaTeX).
+
+\subsection{All the fields}
+\label{sec:fields}
+
+\index{abbreviations!fields}\index{text@\texttt{text}}\index{description@\texttt{description}}\index{icon@\texttt{icon}}\index{lazy@\texttt{lazy}}\index{fallback@\texttt{fallback}}\index{keywords@\texttt{keywords}}\index{aliases@\texttt{aliases}}\index{group@\texttt{group}}\index{format@\texttt{format}}\index{action@\texttt{action}}\index{when@\texttt{when}}\index{apps@\texttt{apps}}\index{propagate_case@\texttt{propagate\_case}}\index{ai@\texttt{ai} (field)}%
+\begin{longtable}{@{}>{\raggedright}p{0.2\textwidth}p{0.74\textwidth}@{}}
+\toprule
+Field & Meaning\\
+\midrule
+\endhead
+\texttt{text} & The template: normal text, with placeholders between
+braces (section~\ref{sec:placeholders}). The only field that is required,
+except with \texttt{ai}.\\
+\texttt{description} & Shown under the result, and searched from three
+letters.\\
+\texttt{icon} & The name of an icon of the theme, for example
+\texttt{edit-paste}, \texttt{view-calendar},
+\texttt{accessories-dictionary}.\\
+\texttt{lazy} & \texttt{true}: the result is computed only when you press
+\key{Enter}, not while you write. For slow things, like downloads. The
+description is shown instead of the result.\\
+\texttt{fallback} & \texttt{true}: offered when a search finds nothing,
+with all that was typed as its text (its argument or \ph{input}): a web
+search, a dictionary, Claude. Only for abbreviations that take a text. The
+example \texttt{web} has it.\\
+\texttt{keywords} & Other words that find this abbreviation:
+\texttt{keywords = "fecha hoy"}, or a list.\\
+\texttt{aliases} & Other names for the same abbreviation:
+\texttt{aliases = ["today", "hoy"]}. The real name of another abbreviation
+always wins over an alias.\\
+\texttt{group} & The heading in KRunner and in the window, and the section
+in \texttt{ex list}. Whole groups can be disabled
+(\texttt{disabled\_groups}).\\
+\texttt{format} & \texttt{"markdown"} or \texttt{"html"}: copied as
+formatted text (section~\ref{sec:formatted}).\\
+\texttt{action} & \texttt{"open"}: \key{Enter} opens the result (a web
+page, a file or a folder) instead of copying it.\\
+\texttt{when} & A regular expression. When the clipboard matches it,
+writing only \texttt{ex} in KRunner shows this abbreviation first.\\
+\texttt{apps} & Programs (window class or desktop file name), like
+\texttt{["kate", "org.kde.kile"]}: the abbreviation is offered only when
+you write in one of them, and comes first there when you write only
+\texttt{ex}. Only in Plasma, where KWin says which program it is;
+elsewhere it is offered everywhere.\\
+\texttt{propagate\_\allowbreak case} & \texttt{true}: the result follows how you
+write the name: \texttt{ex Sig} gives it Capitalized, \texttt{ex SIG} in
+UPPERCASE.\\
+\texttt{ai} & An instruction for Claude. When you press \key{Enter}, the
+text goes to Claude with it, and the answer is pasted or copied. Without
+\texttt{text}, the text is what you write after the name, or else the
+clipboard (section~\ref{sec:ai}).\\
+\bottomrule
+\end{longtable}
+
+% ==================================================================
+\section{Placeholders}
+\label{sec:placeholders}
+
+\index{placeholders}%
+A placeholder is a word between braces that is replaced when the
+abbreviation expands. All of them can be followed by filters
+(section~\ref{sec:filters}): \ph{clipboard|upper}. A placeholder cannot
+contain \texttt{\{} or \texttt{\}} inside it. If you need them in a
+command, put the command in a small script and call the script.
+
+\subsection{Dates and times}
+
+\index{dates}\index{placeholders!date@\texttt{\textbraceleft date\textbraceright}}\index{placeholders!time@\texttt{\textbraceleft time\textbraceright}}\index{placeholders!now@\texttt{\textbraceleft now\textbraceright}}\index{strftime@\texttt{strftime}}\index{dates!offsets}\index{dates!other languages}%
+\begin{longtable}{@{}>{\raggedright}p{0.32\textwidth}p{0.62\textwidth}@{}}
+\toprule
+Placeholder & Result\\
+\midrule
+\endhead
+\ph{date} & Today, \texttt{2026-10-28}.\\
+\ph{time} & Now, \texttt{14:05}.\\
+\ph{now} & Date and time, \texttt{2026-10-28T14:05:09}.\\
+\ph{date:\%d/\%m/\%Y} & Any format of \texttt{strftime} after the colon
+(\url{https://strftime.org}): \texttt{28/10/2026}. \texttt{\%-d} gives the
+day without zero.\\
+\ph{date+1d} & With offsets: \texttt{s} seconds, \texttt{m} minutes,
+\texttt{h} hours, \texttt{d} days, \texttt{w} weeks, \texttt{mo} months,
+\texttt{y} years. They can be combined: \ph{now+1w-2h:\%c}.\\
+\ph{date@es:\%A \%d de \%B} & The names of days and months in another
+language: \textit{miércoles 28 de octubre}, also if your desktop is in
+English. Any installed locale works (\texttt{es}, \texttt{es\_CO},
+\texttt{de}, \texttt{fr}, \texttt{it}\ldots). With offsets:
+\ph{date+1d@es:\%A}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Typed text and the clipboard}
+
+\index{argument}\index{placeholders!arg@\texttt{\textbraceleft arg\textbraceright}}\index{placeholders!clipboard@\texttt{\textbraceleft clipboard\textbraceright}}\index{placeholders!input@\texttt{\textbraceleft input\textbraceright}}\index{placeholders!selection@\texttt{\textbraceleft selection\textbraceright}}\index{selection}%
+\begin{longtable}{@{}>{\raggedright}p{0.22\textwidth}p{0.72\textwidth}@{}}
+\toprule
+Placeholder & Result\\
+\midrule
+\endhead
+\ph{arg} & All the text written after the abbreviation: in \texttt{ex gh
+octocat} it is \texttt{octocat}.\\
+\ph{arg:default} & The same, but with a value when nothing was written.\\
+\ph{arg1}, \ph{arg2}\ldots & Single words of the written text. The last
+one that is used takes all the rest. With \enquote{double quotes} a word
+can have spaces. \texttt{ex cit Cicero Off. 1.3} with
+\verb!{arg1}, \textit{{{arg2}}} {arg3}! gives \verb!Cicero, \textit{Off.} 1.3!.\\
+\ph{clipboard} & What is on the clipboard now.\\
+\ph{clipboard:2} & An older entry of the Klipper history: \texttt{2} is the
+one before the current, \texttt{3} the one before that, and so on.\\
+\ph{input} & The written text if there is some, if not the clipboard.
+Most of the examples that transform text use this one, so they work in
+both ways.\\
+\ph{selection} & The text that is selected (highlighted) on the screen,
+without copying it before.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Prompts}
+
+\index{prompts}\index{placeholders!ask@\texttt{\textbraceleft ask\textbraceright}}\index{placeholders!asktext@\texttt{\textbraceleft asktext\textbraceright}}\index{placeholders!choose@\texttt{\textbraceleft choose\textbraceright}}\index{placeholders!opt@\texttt{\textbraceleft opt\textbraceright}}\index{placeholders!askdate@\texttt{\textbraceleft askdate\textbraceright}}%
+These ask you something when you press \key{Enter}; more about them in
+section~\ref{sec:prompts}.
+
+\begin{longtable}{@{}>{\raggedright}p{0.32\textwidth}p{0.62\textwidth}@{}}
+\toprule
+Placeholder & Result\\
+\midrule
+\endhead
+\ph{ask:Label} & A line of text. \ph{ask:Label=default} gives a value
+already written.\\
+\ph{asktext:Label} & Several lines of text.\\
+\ph{choose:Label=a, b, c} & A list to choose one option. An option with a
+comma goes between \enquote{double quotes}.\\
+\ph{opt:Label}\ldots\ph{/opt} & A checkbox: when it is ticked the text
+between the two tags stays, if not it goes away. \ph{opt:Label=yes}
+starts ticked.\\
+\ph{askdate:Label} & A calendar to pick a date. It gives
+\texttt{2026-10-28}; the filter \texttt{datefmt} changes the format.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Other placeholders}
+
+\index{placeholders!abbr@\texttt{\textbraceleft abbr\textbraceright}}\index{placeholders!cursor@\texttt{\textbraceleft cursor\textbraceright}}\index{placeholders!random@\texttt{\textbraceleft random\textbraceright}}\index{placeholders!calc@\texttt{\textbraceleft calc\textbraceright}}\index{placeholders!uuid@\texttt{\textbraceleft uuid\textbraceright}}\index{placeholders!env@\texttt{\textbraceleft env\textbraceright}}\index{placeholders!cmd@\texttt{\textbraceleft cmd\textbraceright}}\index{shell commands}\index{environment variables!abbr_arg@\texttt{ABBR\_ARG}, \texttt{ABBR\_INPUT}, \texttt{ABBR\_ASK}}\index{braces, literal}%
+\begin{longtable}{@{}>{\raggedright}p{0.22\textwidth}p{0.72\textwidth}@{}}
+\toprule
+Placeholder & Result\\
+\midrule
+\endhead
+\ph{abbr:name} & The result of another abbreviation. Like this a
+signature or a header lives in one place only. If abbreviations include
+each other in a circle, you get an error, not an endless loop.\\
+\ph{cursor} & Where the cursor ends after pasting
+(section~\ref{sec:paste}).\\
+\ph{random:a, b, c} & One of the options, by chance.\\
+\ph{calc:2*(3+4)} & Arithmetic; see the filter \texttt{calc}.\\
+\ph{uuid} & A random UUID.\\
+\ph{env:USER} & An environment variable.\\
+\ph{cmd:command} & What a shell command prints. Inside the command,
+\texttt{\$ABBR\_ARG} has \ph{arg}, \texttt{\$ABBR\_INPUT} has \ph{input},
+and \texttt{\$ABBR\_ASK1}, \texttt{\$ABBR\_ASK2}\ldots\ have the answers to
+the prompts (\texttt{\$ABBR\_ASK} is the first one).\\
+\texttt{\{\{} and \texttt{\}\}} & Literal braces. \verb!\emph{{{input}}}!
+gives \verb!\emph{text}!.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Commands and time}
+
+\index{cmd_timeout@\texttt{cmd\_timeout}}\index{lazy@\texttt{lazy}}%
+A \ph{cmd:\ldots} runs on every key you press, so it must be fast. While
+you write it has \texttt{cmd\_timeout} seconds (2 by default). In the
+window it runs aside: the row says \enquote{Running\ldots} and fills when
+it ends, and what it gave is kept 10 seconds while you go on typing.
+KRunner waits for it. On \key{Enter} (for \texttt{lazy} abbreviations and
+prompts) a command can take up to 20 seconds. For slow ones, such as
+downloads, put \texttt{lazy = true}.
+
+% ==================================================================
+\section{Prompts and the form}
+\label{sec:prompts}
+
+\index{prompts}\index{form}\index{kdialog@\texttt{kdialog}}%
+When an abbreviation has one or more prompts (\ph{ask}, \ph{asktext},
+\ph{choose}, \ph{opt}, \ph{askdate}), its result is not shown while you
+write: you see its description (in the window, its template), and the
+questions come when you press \key{Enter}. All of them appear together,
+in one small window, the form. This needs PyQt6 or PySide6; without them,
+\texttt{kdialog} asks them one after the other. If you cancel, nothing is
+copied.
+
+\shot{form_en}{0.5}{The form of an abbreviation with \ph{ask:Name} and
+\ph{asktext:Message}: a line and a field of several lines.}
+
+The same label is asked only once, also when it is used several times.
+So \texttt{Dear \{ask:Name\}, \ldots{} \{ask:Name\}} asks for the name
+one time. The prompts inside an abbreviation included with
+\ph{abbr:\ldots} go in the same form.
+
+\index{filters!silent@\texttt{silent}}%
+The answers can pass through filters (\ph{ask:Title|titulo}), and the
+shell commands receive them in \texttt{\$ABBR\_ASK1},
+\texttt{\$ABBR\_ASK2}\ldots{} The filter \texttt{silent} is for the case
+when you want to ask something only for a command, without writing it in
+the result.
+
+\index{cover@\texttt{cover}}%
+An example, the bundled \texttt{cover}:
+
+\begin{verbatim}
+[abbr.cover]
+text = """Dear {ask:Name},
+
+please find attached my application for the {ask:Position}
+position.{opt:Mention CV=yes} My CV is attached as well.{/opt}
+
+{abbr:signoff}"""
+\end{verbatim}
+
+\noindent (In the file the second paragraph is one line; here it is cut
+in two to fit the page.)
+
+% ==================================================================
+\section{Filters}
+\label{sec:filters}
+
+\index{filters}%
+Filters go after a placeholder, with \texttt{|}, and they can be chained
+from left to right: \ph{clipboard|unhyphen|join}, \ph{date:\%Y|roman}.
+Some filters take arguments between parentheses. Arguments with spaces or
+commas go between double quotes: \texttt{replace(" ", "\_")}. Inside
+\ph{cmd:\ldots}, write the pipes of the shell with spaces (\texttt{a |
+sort}), so they are not taken as filters.
+
+The same filters work without an abbreviation, as a chain
+(section~\ref{sec:chains}): \texttt{ex |upper|join some text}. The help
+page (\texttt{ex help}) has an example for each filter, computed in the
+moment.
+
+\subsection{Case of letters}
+
+\index{case of letters}\index{filters!upper@\texttt{upper}, \texttt{lower}}\index{filters!title@\texttt{title}}\index{filters!titulo@\texttt{titulo}}\index{filters!sentence@\texttt{sentence}}\index{filters!capitalize@\texttt{capitalize}}\index{filters!swapcase@\texttt{swapcase}}\index{filters!alternating@\texttt{alternating}, \texttt{randomcase}}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{upper}, \texttt{lower} & UPPERCASE, lowercase.\\
+\texttt{title} & English Title Case, with the usual rules: small words
+like \textit{of}, \textit{the}, \textit{and} stay in lower case, and
+words like \textit{iPhone} or \textit{NASA} are not changed.\\
+\texttt{titulo} & A Spanish title: only the first word with a capital
+(\textit{El nombre de la rosa}). Names and acronyms (ONU) stay, but only
+when the rest of the text is in lower case; in a text Where Every Word
+Has A Capital it is not possible to know which are names.\\
+\texttt{sentence} & Sentence case: a capital at the start and after
+\texttt{.}, \texttt{!}, \texttt{?}.\\
+\texttt{capitalize} & Capitalize Every Word, without rules.\\
+\texttt{swapcase} & Changes upper to lower and the opposite.\\
+\texttt{alternating}, \texttt{randomcase} & aLtErNaTiNg and rAnDOm
+case.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Styles for identifiers}
+
+\index{identifiers}\index{filters!snake@\texttt{snake}, \texttt{kebab}, \texttt{camel}\ldots}%
+These split the text in words (also \texttt{camelCase} and
+\texttt{HTTPResponse}), remove the accents and join the words again:
+
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & Result\\
+\midrule
+\endhead
+\texttt{snake} & \texttt{snake\_case}\\
+\texttt{kebab} & \texttt{kebab-case}\\
+\texttt{constant} & \texttt{CONSTANT\_CASE}\\
+\texttt{dot} & \texttt{dot.case}\\
+\texttt{camel} & \texttt{camelCase}\\
+\texttt{pascal} & \texttt{PascalCase}\\
+\texttt{train} & \texttt{Train-Case}\\
+\texttt{ada} & \texttt{Ada\_Case}\\
+\texttt{cobol} & \texttt{COBOL-CASE}\\
+\texttt{path} & \texttt{path/case}\\
+\texttt{flat} & \texttt{flatcase}\\
+\texttt{space} & \textit{parse http response}\\
+\texttt{start} & \textit{Parse HTTP Response} (the acronyms stay)\\
+\bottomrule
+\end{longtable}
+
+\subsection{Cleaning text}
+
+\index{cleaning text}\index{pdf, text copied from@PDF, text copied from}\index{filters!join@\texttt{join}}\index{filters!unhyphen@\texttt{unhyphen}}\index{filters!squeeze@\texttt{squeeze}}\index{filters!strip@\texttt{strip}}\index{filters!replace@\texttt{replace}}\index{filters!sub@\texttt{sub}}\index{filters!deaccent@\texttt{deaccent}}\index{filters!slug@\texttt{slug}}\index{regular expressions!sub@\texttt{sub}}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{join}, \texttt{join(sep)} & Joins the lines with a space, or with
+\texttt{sep}.\\
+\texttt{unhyphen} & Joins again the words cut with a hyphen at the end of
+a line (typical in PDFs).\\
+\texttt{squeeze} & Many spaces become one.\\
+\texttt{strip} & Removes spaces and line breaks at the start and at the
+end.\\
+\texttt{replace(old, new)} & Replaces a text by another one.\\
+\texttt{sub(pattern, repl)} & The same with a regular expression (Python
+syntax, \verb!\1! for groups).\\
+\texttt{deaccent} & Removes accents and other diacritics: \textit{café}
+\textrightarrow{} \textit{cafe}.\\
+\texttt{slug} & For URLs and file names: \textit{Café: the Menu!}
+\textrightarrow{} \textit{cafe-the-menu}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Lines and lists}
+
+\index{lines and lists}\index{sorting}\index{filters!sort@\texttt{sort}}\index{filters!sortitems@\texttt{sortitems}}\index{filters!uniq@\texttt{uniq}}\index{filters!reverse@\texttt{reverse}}\index{filters!shuffle@\texttt{shuffle}}\index{filters!number@\texttt{number}}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{sort}, \texttt{sort(reverse)} & Sorts the lines in a natural way
+(2 before 10), without caring about case or accents.\\
+\texttt{sortitems(", ")} & Sorts a list in one line: \textit{pear,
+apple} \textrightarrow{} \textit{apple, pear}. \texttt{sortitems(";",
+reverse)} for the other order.\\
+\texttt{uniq} & Removes repeated lines.\\
+\texttt{reverse} & Inverts the order of the lines.\\
+\texttt{shuffle} & Mixes the lines.\\
+\texttt{number} & Numbers the lines that are not empty: 1. 2. 3.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Encodings and numbers}
+
+\index{encodings}\index{filters!urlencode@\texttt{urlencode}, \texttt{urldecode}}\index{filters!base64@\texttt{base64}, \texttt{unbase64}}\index{filters!utf16@\texttt{utf16}}\index{filters!latex@\texttt{latex}}\index{filters!roman@\texttt{roman}, \texttt{unroman}}\index{roman numerals}\index{filters!calc@\texttt{calc}}\index{filters!datefmt@\texttt{datefmt}}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{urlencode}, \texttt{urldecode} & Percent encoding for URLs.\\
+\texttt{base64}, \texttt{unbase64} & Base64.\\
+\texttt{utf16} & Turns UTF-16 code units into normal (UTF-8) text:
+\verb!\uD83D\uDE00! inside a text, or only the units, like
+\texttt{D83D DE00} or \texttt{U+00E9}, become the emoji and é. Surrogate
+pairs are joined; a unit left alone becomes the replacement character,
+\texttt{\symbol{"FFFD}}.\\
+\texttt{latex} & Escapes the special characters of LaTeX:
+\verb!& % $ # _ { } ~ ^ \!.\\
+\texttt{roman}, \texttt{unroman} & 2026 \textrightarrow{} MMXXVI, and back.\\
+\texttt{calc} & Calculates: \texttt{+ - * / // \% **}, parentheses,
+\texttt{round(x, n)} and \texttt{abs(x)}. A comma is read as decimal point
+when there is no point (\texttt{1,5*2} \textrightarrow{} \texttt{3}). Only
+arithmetic is accepted, nothing else.\\
+\texttt{datefmt(format)}, \texttt{datefmt(format, language)} & Changes the
+format of a date written as \texttt{2026-10-28} (for example the answer of
+\ph{askdate}): \texttt{datefmt(\%A \%-d de \%B, es)}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Latin}
+
+\index{latin@Latin}\index{macrons}\index{filters!nomacrons@\texttt{nomacrons}}\index{filters!noligatures@\texttt{noligatures}}\index{filters!latinize@\texttt{latinize}}\index{filters!vtou@\texttt{vtou}, \texttt{jtoi}}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{nomacrons} & Removes macrons and breves (\textit{āmīcus}
+\textrightarrow{} \textit{amicus}); other accents stay.\\
+\texttt{noligatures} & \textit{æ œ} \textrightarrow{} \textit{ae oe}.\\
+\texttt{latinize} & Everything for searching and comparing texts:
+ligatures, macrons, breves and diaereses out (\textit{poëta}
+\textrightarrow{} \textit{poeta}), v \textrightarrow{} u and j
+\textrightarrow{} i. The opposite (ae \textrightarrow{} æ) is not offered,
+because it can't be done well: \textit{poeta}, \textit{aer}.\\
+\texttt{vtou}, \texttt{jtoi} & Only v \textrightarrow{} u, or only j
+\textrightarrow{} i.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Quotes}
+
+\index{quotes}\index{filters!quotes@\texttt{quotes}}\index{filters!smartquotes@\texttt{smartquotes}}\index{filters!straightquotes@\texttt{straightquotes}}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{quotes(from, to)} & Converts one style of quotes into another
+(section~\ref{sec:quotes}).\\
+\texttt{smartquotes} & Straight quotes \textrightarrow{} typographic
+ones, also the apostrophes.\\
+\texttt{straightquotes} & Typographic quotes and guillemets
+\textrightarrow{} straight ones.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Counting and others}
+
+\index{counting words}\index{filters!stats@\texttt{stats}}\index{filters!words@\texttt{words}, \texttt{chars}}\index{filters!silent@\texttt{silent}}\index{filters!sh@\texttt{sh}}\index{filters!ai@\texttt{ai}}\index{shell commands}%
+\begin{longtable}{@{}>{\raggedright}p{0.28\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Filter & What it does\\
+\midrule
+\endhead
+\texttt{stats} & \enquote{12 words · 70 characters · 2 lines}.\\
+\texttt{words}, \texttt{chars} & Only the number of words, or of
+characters.\\
+\texttt{silent} & Gives nothing. For an \ph{ask} that is used only by a
+later \ph{cmd}.\\
+\texttt{sh(command)} & Passes the text through a shell command, for
+example \texttt{sh(sort -u)}.\\
+\texttt{ai(instruction)} & Sends the text to Claude with the instruction
+and gives its answer, for example \texttt{ai(Translate into Spanish)}.
+Only when you press \key{Enter} (section~\ref{sec:ai}).\\
+\bottomrule
+\end{longtable}
+
+% ==================================================================
+\section{Asking Claude}
+\label{sec:ai}
+
+\index{claude@Claude}\index{ai@\texttt{ai} (field)}%
+An abbreviation can send a text to Claude with an instruction, and paste
+the answer. For example, to write better English:
+
+\begin{verbatim}
+[abbr.rtben]
+ai = "Reformulate this better in English. Give only the new text."
+description = "Reformulate in better English"
+\end{verbatim}
+
+\noindent Copy the text, write \texttt{ex rtben} and press \key{Enter}: a
+notification says that py-abbr is asking Claude, and some seconds later
+the answer is pasted (or only copied, as with other abbreviations). With
+\texttt{ex rtben some text}, it sends the written text instead of the
+clipboard. In fcitx5 it works as the abbreviations that ask something:
+choose it in the Quick Phrase list, and py-abbr pastes the answer.
+
+\index{filters!ai@\texttt{ai}}%
+When the abbreviation has also a \texttt{text}, its expansion is what
+goes to Claude. So \texttt{text = "\{selection\}"} sends the selected
+text, without copying it before. And the filter \texttt{ai(\ldots)} does
+the same inside any template or chain: \texttt{ex |ai(Translate into
+Spanish)} sends the clipboard, and
+\ph{input|ai(Make it shorter)|smartquotes} goes on with other filters
+after the answer.
+
+\index{privacy}%
+The text leaves your computer only when you press \key{Enter}. While you
+write, KRunner, the window and fcitx5 show only the description (and
+\enquote{press Enter to ask Claude}), and the help and list pages never
+send anything. Don't use it with texts that must not leave your computer.
+
+\subsection{Two ways to reach Claude}
+
+\index{claude code@Claude Code}\index{anthropic api@Anthropic API}\index{anthropic_api_key@\texttt{ANTHROPIC\_API\_KEY}}%
+\begin{description}
+\item[The \texttt{claude} command] (the default). It is Claude Code
+  (\url{https://code.claude.com}), with your account: if \texttt{claude}
+  works in a terminal, this works too, with no key. py-abbr runs it
+  without tools, without saving the session and without your settings
+  (\texttt{claude -p --tools "" --no-session-persistence
+  --setting-sources ""}), so it only answers. It takes some seconds more
+  to start.
+\item[The Anthropic API.] It needs the Python library (\texttt{sudo dnf
+  install python3-anthropic}, or \texttt{uv sync --extra ai} from the
+  source) and a key, in \texttt{ANTHROPIC\_API\_KEY} or saved with
+  \texttt{ant auth login}. Each request is paid, by its length. If a
+  safety check of Claude declines the request, the API tries another
+  model by itself.
+\end{description}
+
+\noindent Errors (no \texttt{claude} command, no key, no answer in
+\texttt{timeout} seconds, no internet) come as a notification, and
+nothing is copied.
+
+\subsection{The table \texttt{[ai]}}
+
+\index{ai@\texttt{[ai]}}%
+The settings dialog writes these in its tab \menu{General}
+(\menu{Ask Claude with}, \menu{Model}, \menu{Wait for Claude});
+\texttt{command} and \texttt{effort} are only in the file.
+
+\begin{verbatim}
+[ai]
+backend = "claude-code"
+model = ""
+timeout = 60.0
+command = "claude"
+effort = ""
+\end{verbatim}
+
+\begin{longtable}{@{}>{\raggedright}p{0.16\textwidth}>{\raggedright}p{0.2\textwidth}p{0.56\textwidth}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\texttt{backend} & \texttt{"claude-code"} & \texttt{"claude-code"}: the
+\texttt{claude} command of Claude Code, with your account; no key.
+\texttt{"api"}: the Anthropic API, with its Python library; it needs a
+key, and each request is paid.\\
+\texttt{model} & \texttt{""} & Empty: the default of the backend (for the
+API, \texttt{claude-opus-5-5}). For the command, also the short names,
+like \texttt{sonnet}.\\
+\texttt{timeout} & \texttt{60.0} & Seconds to wait for the answer, from 5
+to 600.\\
+\texttt{command} & \texttt{"claude"} & The \texttt{claude} command, with
+its full path if it is not in the \texttt{PATH}.\\
+\texttt{effort} & \texttt{""} & Only for the API: \texttt{"low"},
+\texttt{"medium"}, \texttt{"high"}, \texttt{"xhigh"} or \texttt{"max"}.
+Empty: the default of the model. Lower is faster.\\
+\bottomrule
+\end{longtable}
+
+% ==================================================================
+\section{Quote styles and formatted text}
+
+\subsection{Quote styles}
+\label{sec:quotes}
+
+\index{quotes!styles}\index{guillemets}%
+The filter \texttt{quotes(from, to)} knows these styles:
+\texttt{straight} \texttt{"\ldots"}, \texttt{straight-single}
+\texttt{'\ldots'}, \texttt{double} “\ldots”, \texttt{single} ‘\ldots’,
+\texttt{guillemets} «\ldots», \texttt{single-guillemets} ‹\ldots›,
+\texttt{french} «\,\ldots\,» (with narrow non-breaking spaces inside),
+\texttt{low} „\ldots“ and \texttt{low-single} ‚\ldots‘. You can also give
+a pair directly, like \texttt{«»}.
+
+\index{quotes!nested}%
+With several pairs, all are converted in one pass. This matters for
+nested quotes: \texttt{quotes(guillemets, double, double, single)}
+converts «a “b” c» into “a ‘b’ c” correctly, without converting the new
+double quotes again.
+
+\subsection{Formatted text}
+\label{sec:formatted}
+
+\index{formatted text}\index{markdown@Markdown}\index{html@HTML}%
+With \texttt{format = "markdown"}, the abbreviation is copied as
+formatted text (HTML), so \texttt{**bold**}, \texttt{*italics*},
+\texttt{`code`}, \texttt{[links](https://\ldots)}, headings with
+\texttt{\#} and lists with \texttt{-} or \texttt{1.} arrive with their
+format in programs like Thunderbird, LibreOffice or the editors in the
+browser. With \texttt{format = "html"} you write the HTML yourself. When
+the paste goes into a terminal, the plain text is used, and
+\key{Ctrl+Shift+Enter}, in the window, pastes plain text anywhere.
+
+\index{formatted text!limits on Wayland}\index{wl-copy@\texttt{wl-copy}}%
+There is one limit: on Wayland, \texttt{wl-copy} offers the HTML to all
+programs, also to the ones that want plain text. So, if you paste a
+formatted abbreviation in a field of plain text (not a terminal), you
+will see the HTML tags. And \ph{cursor} is ignored in formatted text.
+
+% ==================================================================
+\section{Finding and ordering abbreviations}
+\label{sec:finding}
+
+\index{searching}\index{ranking}%
+What you write is looked for in this order, in KRunner and in the window:
+\begin{description}
+\item[Names and aliases.]\index{aliases@\texttt{aliases}}\index{min_prefix_chars@\texttt{min\_prefix\_chars}}
+  The exact name or alias first, then (after \texttt{min\_prefix\_chars}
+  letters, 2 by default) the names that start like that.
+\item[Descriptions and keywords.] From three letters, the words of the
+  descriptions and the \texttt{keywords} are searched too, without caring
+  about accents. They come after the names.
+\item[The text.] Then the words of the text of each abbreviation (without
+  its \texttt{\{\ldots\}}); the row says \enquote{in the text}. A word is
+  found at the start of a word only: \texttt{day} does not find
+  \enquote{today}.
+\item[Typos while you type.]\index{typos}
+  From four letters, a name whose start has a typo is found before you
+  finish it: \texttt{signf} and \texttt{sgino} find \texttt{signoff} (one
+  typo in four letters; two swapped letters are one typo).
+\item[Closer names first.] Among names found alike, the one that the
+  typed letters cover more goes first: \texttt{isod} before
+  \texttt{isodt}.
+\item[When nothing matches.]\index{fallback@\texttt{fallback}}
+  The abbreviations with \texttt{fallback = true} are offered, with all
+  that you typed as their text: \texttt{ex lucidus sidera} offers to
+  search the web for \enquote{lucidus sidera} (the example \texttt{web}).
+  The row says \enquote{nothing else matches}.
+\item[Several words.] \texttt{date iso} finds the abbreviations that
+  have both words, in any order, in the name, the description, the
+  keywords or the text. When the first word is an abbreviation that takes
+  an argument, it is still found first, with the rest as its argument.
+\item[Use.]\index{rank_by_use@\texttt{rank\_by\_use}}\index{usage.json@\texttt{usage.json}}
+  With \texttt{rank\_by\_use = true}, in each of these levels the
+  abbreviations that you use more, and more recently, come first. A use of
+  one month ago counts half as much as a use of today. The counts are in
+  \path{~/.local/state/py-abbr/usage.json}.
+\item[Clipboard.]\index{when@\texttt{when}}\index{doi@DOI}
+  When you write only the keyword in KRunner, the abbreviations whose \texttt{when} matches
+  the clipboard come first, with \enquote{matches the clipboard} under
+  them. For example, with a DOI copied, \texttt{ex} shows \texttt{bib}
+  and \texttt{doi} at the top.
+\item[Groups.]\index{groups}\index{disabled_groups@\texttt{disabled\_groups}}
+  \texttt{group = "LaTeX"} puts the abbreviation under this heading in
+  KRunner, in the window and in \texttt{ex list}. \texttt{disabled\_groups
+  = ["LaTeX"]} hides the whole group from KRunner and the window; other
+  abbreviations can still include them with \ph{abbr:\ldots}.
+\item[Fuzzy.]\index{fuzzy search}\index{fuzzy@\texttt{fuzzy}}
+  With \texttt{fuzzy = true} (the default), from three letters also the
+  names that have your letters in the same order, with others between
+  them, are found: \texttt{ex mcrns} finds \texttt{macrons}, with
+  \enquote{the letters of “mcrns”} under it. The first letter must be the
+  same. They come last, the closest first.
+\item[Programs.]\index{apps@\texttt{apps}}\index{kwin script@KWin script}
+  An abbreviation with \texttt{apps = ["kate"]} is offered only when you
+  were writing in Kate (in KRunner or in the window), and comes first
+  there in the list of \texttt{ex}. A small KWin script tells py-abbr
+  which program has the focus; it is loaded only when some abbreviation
+  has \texttt{apps}. For the name of a program, use the one of
+  \texttt{[paste\_keys]}: its window class or its desktop file name.
+\item[Case.]\index{propagate_case@\texttt{propagate\_case}}
+  With \texttt{propagate\_case = true}, \texttt{ex Sig} gives the result
+  with a capital and \texttt{ex SIG} all in capitals. The names themselves
+  are not case-sensitive: \texttt{ex ISOD} is the same as \texttt{ex
+  isod}.
+\end{description}
+
+% ==================================================================
+\section{The settings dialog}
+\label{sec:settings}
+
+\index{settings dialog}\index{py_abbr_settings.py@\texttt{py\_abbr\_settings.py}}\index{tooltips}%
+The settings dialog opens with \texttt{settings} in the window (or
+\key{Ctrl+,}), \texttt{ex settings} in KRunner, \menu{Settings\ldots} in
+the menu of the tray icon, \texttt{py-abbr settings} with the package, or
+\texttt{./py\_abbr\_settings.py} from the folder. It needs PyQt6 or
+PySide6. Put the mouse over an option, its name or its field, to read what
+it does. It opens on the tab you used last, as long as the program runs
+(after a new start, on \menu{General}); opened on an abbreviation
+(\key{Alt+E}, \key{Ctrl+N}), on the tab \menu{Abbreviations}.
+
+\index{open config file@\menu{Open Config File}}%
+At the bottom, \menu{Open Config File} opens the file in your editor,
+\menu{OK} saves and closes, \menu{Apply} saves and leaves the dialog
+open, and \menu{Cancel} closes it without saving. Saving writes the whole
+file again; be careful, since the comments that you wrote by hand in the
+file are lost (the comments at the start, with the reference, are
+written again). If you prefer your comments, edit the file by hand.
+
+\subsection{General}
+\label{sec:tab-general}
+
+\index{settings dialog!general}\index{settings@\texttt{[settings]}}\index{language of the interface}%
+The language of the interface, the suggestions, the time of the
+commands, how to ask Claude, the notifications, the ranking by use, the
+fuzzy search, the paste, fcitx5, the disabled groups, the languages of
+the emoji, and the backups.
+
+\shot{settings_general_en}{0.95}{The tab \menu{General}.}
+
+\noindent In the file, these options are the table \texttt{[settings]}
+(those of Claude are in \texttt{[ai]}, section~\ref{sec:ai}):
+
+\begin{verbatim}
+[settings]
+prefix = "ex"
+min_prefix_chars = 2
+cmd_timeout = 2.0
+notify = true
+rank_by_use = true
+restore_clipboard = true
+quick_phrase = false
+fuzzy = true
+language = "auto"
+emoji_languages = []
+disabled_groups = []
+\end{verbatim}
+
+\index{prefix@\texttt{prefix}}\index{min_prefix_chars@\texttt{min\_prefix\_chars}}\index{cmd_timeout@\texttt{cmd\_timeout}}\index{notify@\texttt{notify}}\index{rank_by_use@\texttt{rank\_by\_use}}\index{restore_clipboard@\texttt{restore\_clipboard}}\index{quick_phrase@\texttt{quick\_phrase}}\index{fuzzy@\texttt{fuzzy}}\index{language@\texttt{language}}\index{emoji_languages@\texttt{emoji\_languages}}\index{disabled_groups@\texttt{disabled\_groups}}%
+\begin{longtable}{@{}>{\raggedright}p{0.26\textwidth}>{\raggedright}p{0.1\textwidth}p{0.56\textwidth}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\texttt{prefix} & \texttt{"ex"} & The keyword before the abbreviations
+in KRunner (tab \menu{KRunner}; section~\ref{sec:krunner}).\\
+\texttt{min\_prefix\_chars} & \texttt{2} & After how many letters the
+abbreviations that \emph{start} with what you wrote are suggested.
+\texttt{0} means only exact names. The search in descriptions, keywords
+and texts starts at 3 letters (or at this number, if it is bigger).\\
+\texttt{cmd\_timeout} & \texttt{2.0} & Seconds that a \ph{cmd:\ldots} or
+\texttt{sh(\ldots)} can take while you write (section~\ref{sec:placeholders}).\\
+\texttt{notify} & \texttt{true} & A notification after every copy.\\
+\texttt{rank\_by\_use} & \texttt{true} & The abbreviations that you use
+more, and more recently, come first.\\
+\texttt{restore\_clipboard} & \texttt{true} & After pasting an
+abbreviation, what was on the clipboard is put back, and the abbreviation
+is not kept in the history (section~\ref{sec:paste}).\\
+\texttt{quick\_phrase} & \texttt{false} & The abbreviations also in
+fcitx5's Quick Phrase (section~\ref{sec:fcitx}).\\
+\texttt{fuzzy} & \texttt{true} & Also the names that have the letters you
+wrote, in the same order, with others between them: \texttt{mcrns} finds
+\texttt{macrons}. From 3 letters, after all the other matches.\\
+\texttt{language} & \texttt{"auto"} & The language of the interface:
+\texttt{"auto"} (Spanish if your system is in Spanish, if not English),
+\texttt{"en"} or \texttt{"es"}. It changes the window, the settings
+dialog, the results in KRunner and the notifications; the help and list
+pages are only in English.\\
+\texttt{emoji\_languages} & \texttt{[]} & Languages in which
+\texttt{emoji} searches too, as codes: \texttt{["es"]}, \texttt{["es",
+"fr"]}. English and the language of the interface are always searched.\\
+\texttt{disabled\_groups} & \texttt{[]} & Groups that are not offered in
+KRunner nor in the window, for example \texttt{["LaTeX"]}.\\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Backups}
+
+\index{backups}\index{abbreviations.toml.bak@\texttt{abbreviations.toml.bak}}\index{restore@\menu{Restore\ldots}}%
+Saving keeps the previous version of the file as
+\texttt{abbreviations.toml.bak}. It keeps also a dated copy in
+\path{~/.local/state/py-abbr/backups/} (the last 20, and only when the
+file changed). \menu{Restore\ldots}, in the row \menu{Backups} of this
+tab, loads one of them in the dialog; it is written only when you save, so
+you can look at it first.
+
+\index{settings dialog!save to a file}\index{settings dialog!load from a file}\index{moving to another computer}%
+\menu{Save to a File\ldots} and \menu{Load from a File\ldots}, in the
+same row, keep your settings and abbreviations in a file of your choice:
+to have a copy apart, or to take them to another computer. Loading a file
+asks whether to take everything, only the settings (your abbreviations
+stay) or only the abbreviations (your settings stay); as with a backup,
+nothing is written until you save. The global shortcuts (they are kept in
+Plasma) and the start with the session are not in the file.
+
+\subsection{Abbreviations}
+\label{sec:tab-abbr}
+
+\index{settings dialog!abbreviations}\index{insert placeholder@\menu{Insert Placeholder}}\index{run now@\menu{Run Now}}\index{test argument}%
+On the left, the list of the abbreviations, with a filter, and a menu for
+its order: by group, as in the file, by name, newest first, most used,
+last used. The order changes only the list; the file keeps its order.
+Under the list, \menu{Add}, \menu{Duplicate}, \menu{Remove} and
+\menu{Undo}, which brings back what you removed. On the right, all the
+fields of the chosen abbreviation (section~\ref{sec:fields}), a menu
+\menu{Insert Placeholder} with all the placeholders and filters, a field
+\menu{Test argument} for the text written after the name, and a
+\menu{Preview} that is updated while you write. For the abbreviations
+that ask something, that are \texttt{lazy}, or that ask Claude, the
+button \menu{Run Now} opens the form (or sends the text) and shows the
+result. A right click on an abbreviation of the list duplicates it,
+removes it, or suggests it for the examples (section~\ref{sec:suggest}).
+
+\shot{settings_abbreviations_en}{0.95}{The tab \menu{Abbreviations}, with
+\texttt{logeion} chosen: its fields on the right, the template in
+\menu{Expansion}, and the address it gives in \menu{Preview}.}
+
+\index{added.json@\texttt{added.json}}\index{dialog.json@\texttt{dialog.json}}%
+The order \menu{Newest first} uses the date when each abbreviation
+appeared, kept in \path{~/.local/state/py-abbr/added.json}; the ones that
+were there before version 4.5.0 have no date and come last. The order
+chosen is kept in \path{~/.local/state/py-abbr/dialog.json}.
+
+\subsection{Window}
+\label{sec:tab-window}
+
+\index{settings dialog!window}\index{window@\texttt{[window]}}%
+The options of the window without KRunner: the global shortcut that opens
+it (in Plasma; section~\ref{sec:shortcut}), its width, how many results
+are seen without scrolling, the preview, where it opens, how long to wait
+before pasting, whether it closes when another window gets the focus, the
+recent abbreviations, the tray icon, and the start with the session,
+hidden in the tray. The window takes the changes at once when you save;
+the start with the session works from the next login.
+
+\shot{settings_window_en}{0.95}{The tab \menu{Window}.}
+
+\noindent In the file, the options of this tab and of the tabs
+\menu{Look} and \menu{Keys} are in the table \texttt{[window]}:
+
+\begin{verbatim}
+[window]
+font = ""                  key_copy = "Return"
+font_size = 0              key_paste = "Ctrl+Return"
+color_scheme = "system"    key_plain = "Ctrl+Shift+Return"
+width = 680                key_template = "Alt+T"
+rows = 10                  key_edit = "Alt+E"
+preview = true             key_settings = "Ctrl+,"
+hide_on_blur = true        key_keep = "Ctrl+C"
+tray_icon = true           key_new = "Ctrl+N"
+center = false             key_pin = "Ctrl+P"
+paste_delay = 0.5          key_delete = "Shift+Del"
+recent = false             density = "normal"
+recent_count = 10          numbers = true
+icons = true               alternate_rows = false
+group_headers = true       key_hints = true
+preview_lines = 6          preview_font = "mono"
+opacity = 100              corners = "round"
+border = true              shadow = true
+animate = true
+\end{verbatim}
+
+\noindent (In the file each one is on a line of its own.) A wrong value,
+such as a word where a number goes or a width of 5000, is not an error:
+the window uses the nearest good value, or the default. These belong to
+this tab:
+
+\index{width@\texttt{width}}\index{rows@\texttt{rows}}\index{preview@\texttt{preview}}\index{hide_on_blur@\texttt{hide\_on\_blur}}\index{tray_icon@\texttt{tray\_icon}}\index{center@\texttt{center}}\index{paste_delay@\texttt{paste\_delay}}\index{recent@\texttt{recent}, \texttt{recent\_count}}%
+\begin{longtable}{@{}>{\raggedright}p{0.22\textwidth}>{\raggedright}p{0.1\textwidth}p{0.6\textwidth}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\texttt{width} & \texttt{680} & The width of the window in pixels, from
+400 to 1600.\\
+\texttt{rows} & \texttt{10} & How many results are seen without
+scrolling, from 3 to 20; with fewer results the list is shorter.\\
+\texttt{preview} & \texttt{true} & The whole result under the list.\\
+\texttt{hide\_on\_blur} & \texttt{true} & The window closes when another
+window gets the focus.\\
+\texttt{tray\_icon} & \texttt{true} & The icon in the system tray.\\
+\texttt{center} & \texttt{false} & \texttt{true}: the window opens in the
+middle of the screen; \texttt{false}: centred in its upper part.\\
+\texttt{paste\_delay} & \texttt{0.5} & Seconds between closing the
+window and pasting, from 0.1 to 5.\\
+\texttt{recent} & \texttt{false} & \texttt{true}: when the window opens,
+it shows the last abbreviations used.\\
+\texttt{recent\_count} & \texttt{10} & How many of them (1 to 30).\\
+\bottomrule
+\end{longtable}
+
+\subsection{Look}
+\label{sec:tab-look}
+
+\index{settings dialog!look}\index{look of the window}%
+The font, the colours, and how the list looks.
+
+\shot{settings_look_en}{0.95}{The tab \menu{Look}: the font of the
+system, the colours as the system, the list on two lines, and what the
+window shows.}
+
+\index{font@\texttt{font}, \texttt{font\_size}}\index{color_scheme@\texttt{color\_scheme}}\index{themes}\index{doom-themes}\index{breeze@Breeze}\index{nord@Nord}\index{solarized@Solarized}\index{density@\texttt{density}}\index{numbers@\texttt{numbers}}\index{icons@\texttt{icons}}\index{alternate_rows@\texttt{alternate\_rows}}\index{group_headers@\texttt{group\_headers}}\index{key_hints@\texttt{key\_hints}}\index{preview_lines@\texttt{preview\_lines}}\index{preview_font@\texttt{preview\_font}}\index{opacity@\texttt{opacity}}\index{corners@\texttt{corners}}\index{border@\texttt{border}}\index{shadow@\texttt{shadow}}\index{animate@\texttt{animate}}%
+\begin{longtable}{@{}>{\raggedright}p{0.22\textwidth}>{\raggedright}p{0.12\textwidth}p{0.58\textwidth}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\texttt{font} & \texttt{""} & A font family, for example \texttt{"Noto
+Serif"}. Empty is the font of the system.\\
+\texttt{font\_size} & \texttt{0} & The size in points. \texttt{0} is the
+size of the system. The search line is 30\% bigger.\\
+\texttt{color\_scheme} & \texttt{"system"} & The colour theme of the
+windows (see below).\\
+\texttt{density} & \texttt{"normal"} & \texttt{"compact"}: one line per
+result, the details in grey beside the title; \texttt{"normal"}: two
+lines; \texttt{"roomy"}: two lines with more space.\\
+\texttt{numbers} & \texttt{true} & The numbers of \key{Alt+1}\ldots9, at
+the left.\\
+\texttt{icons} & \texttt{true} & The icon of each result.\\
+\texttt{alternate\_rows} & \texttt{false} & Every other row shaded.\\
+\texttt{group\_headers} & \texttt{true} & The name of the group above its
+abbreviations, when the results come from more than one group, and always
+after \texttt{\#}.\\
+\texttt{key\_hints} & \texttt{true} & The line of keys at the bottom of
+the window.\\
+\texttt{preview\_lines} & \texttt{6} & The greatest height of the
+preview, from 2 to 20 lines; a shorter text takes less.\\
+\texttt{preview\_font} & \texttt{"mono"} & The font of plain text in the
+preview: \texttt{"mono"} or \texttt{"window"} (the font of the window).
+Formatted text always uses the font of the window.\\
+\texttt{opacity} & \texttt{100} & The opacity of the window, from 70 to
+100 percent (on Wayland, KWin applies it).\\
+\texttt{corners} & \texttt{"round"} & \texttt{"round"} or
+\texttt{"square"} corners.\\
+\texttt{border} & \texttt{true} & A thin line around the window.\\
+\texttt{shadow} & \texttt{true} & A soft shadow around the window.\\
+\texttt{animate} & \texttt{true} & The window fades in when it opens and
+out when it closes, in about 0.15~s. It follows the speed of Plasma's
+animations, and doesn't move when they are turned off. Closing to paste
+is always at once.\\
+\bottomrule
+\end{longtable}
+
+\index{themes!list}%
+The themes of \texttt{color\_scheme} are \texttt{"system"} (as the
+system), \texttt{"breeze"} and \texttt{"breeze-dark"} (the colours of
+KDE), \texttt{"nord"}, \texttt{"solarized-light"},
+\texttt{"solarized-dark"}, \texttt{"sepia"}, \texttt{"contrast"} (high
+contrast), and the themes of Doom Emacs, from doom-themes
+(\url{https://github.com/doomemacs/themes}): \texttt{"doom-one"},
+\texttt{"doom-one-light"}, \texttt{"doom-vibrant"},
+\texttt{"doom-dracula"}, \texttt{"doom-gruvbox"},
+\texttt{"doom-gruvbox-light"}, \texttt{"doom-tokyo-night"},
+\texttt{"doom-palenight"}, \texttt{"doom-material"},
+\texttt{"doom-zenburn"}, \texttt{"doom-nord-light"},
+\texttt{"doom-tomorrow-day"}, \texttt{"doom-nord-aurora"},
+\texttt{"doom-ayu-dark"}, \texttt{"doom-ayu-mirage"},
+\texttt{"doom-ayu-light"} and \texttt{"doom-moonlight"}. The old values
+\texttt{"light"} and \texttt{"dark"} are read as Breeze and Breeze Dark.
+
+\subsection{Keys}
+\label{sec:tab-keys}
+
+\index{settings dialog!keys}\index{keys!changing}%
+The keys of the window that can be changed. Click a field and press the
+new combination; the small button at its end clears it, and an empty
+field is the usual key. \menu{Usual Keys} puts them all back.
+
+\shot{settings_keys_en}{0.95}{The tab \menu{Keys}, with the usual keys.}
+
+\index{key_copy@\texttt{key\_copy}, \texttt{key\_paste}\ldots}%
+In the file they are \texttt{key\_copy}, \texttt{key\_paste},
+\texttt{key\_plain}, \texttt{key\_keep}, \texttt{key\_template},
+\texttt{key\_edit}, \texttt{key\_new}, \texttt{key\_settings},
+\texttt{key\_pin} and \texttt{key\_delete}, in the table
+\texttt{[window]}, written as Qt writes them (\texttt{Return} is
+\key{Enter}). A key that Qt does not understand, or the same key for two
+actions, falls back to the usual one. \key{Esc}, \key{Tab}, \key{F1}, the
+arrows, \key{Ctrl+Up}, \key{Ctrl+Down} and \key{Alt+1}\ldots\key{Alt+9}
+are fixed. All the keys are in section~\ref{sec:keys}.
+
+\subsection{Clipboard}
+\label{sec:tab-clipboard}
+
+\index{settings dialog!clipboard}\index{clipboard@\texttt{[clipboard]}}%
+The clipboard history (section~\ref{sec:clipboard}): whose history it
+is, the shortcut that opens it, what is kept and for how long, and
+\menu{Clear History}.
+
+\shot{settings_clipboard_en}{0.95}{The tab \menu{Clipboard}, with
+py-abbr's own history.}
+
+\begin{verbatim}
+[clipboard]
+history = "own"
+max_items = 200
+max_size_mb = 5.0
+images = true
+keep_contents = true
+primary = false
+sync_selection = false
+exclude = []
+ignore = []
+max_age_days = 0
+\end{verbatim}
+
+\index{history@\texttt{history}}\index{max_items@\texttt{max\_items}}\index{max_size_mb@\texttt{max\_size\_mb}}\index{images@\texttt{images}}\index{keep_contents@\texttt{keep\_contents}}\index{primary@\texttt{primary}}\index{primary selection}\index{sync_selection@\texttt{sync\_selection}}\index{exclude@\texttt{exclude}}\index{ignore@\texttt{ignore}}\index{max_age_days@\texttt{max\_age\_days}}%
+\begin{longtable}{@{}>{\raggedright}p{0.22\textwidth}>{\raggedright}p{0.1\textwidth}p{0.6\textwidth}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\texttt{history} & \texttt{"own"} & \texttt{"own"}: py-abbr keeps the
+history (the window must be running). \texttt{"klipper"}: Klipper's, as
+before.\\
+\texttt{max\_items} & \texttt{200} & Entries kept, from 10 to 5000. The
+pinned ones are not counted.\\
+\texttt{max\_size\_mb} & \texttt{5.0} & Bigger copies are not kept.\\
+\texttt{images} & \texttt{true} & Keep pictures too.\\
+\texttt{keep\_contents} & \texttt{true} & Put the last entry back when the
+clipboard empties.\\
+\texttt{primary} & \texttt{false} & Keep also what is only selected. A
+selection that grows while you drag is one entry.\\
+\texttt{sync\_selection} & \texttt{false} & The selection and the
+clipboard in step: what you select is copied (a moment after you stop
+selecting), and what you copy is selected, so the middle button pastes
+it. What is selected goes into the history as a copy.\\
+\texttt{exclude} & \texttt{[]} & Programs (window class or desktop file
+name) whose copies are not kept, for example
+\texttt{["org.keepassxc.keepassxc"]}.\\
+\texttt{ignore} & \texttt{[]} & Regular expressions (Python syntax): a
+copied text that matches one of them is not kept, for example
+\verb!['^\d{6}$']!. Write them between single quotes, so the
+backslashes stay.\\
+\texttt{max\_age\_days} & \texttt{0} & The entries not used for so many
+days are forgotten (the pinned ones stay). \texttt{0}: never.\\
+\bottomrule
+\end{longtable}
+
+\subsection{KRunner}
+\label{sec:tab-krunner}
+
+\index{settings dialog!krunner@KRunner}\index{trigger keyword}%
+The trigger keyword, the only option that is only for KRunner
+(section~\ref{sec:krunner}). Under the field, the dialog shows what to
+type in KRunner with it.
+
+\shot{settings_krunner_en}{0.6}{The tab \menu{KRunner}, with the keyword
+\texttt{ex}.}
+
+\subsection{Suggesting an abbreviation for the examples}
+\label{sec:suggest}
+
+\index{suggest for the examples@\menu{Suggest for the Examples\ldots}}\index{examples!suggesting}\index{github@GitHub!issues}%
+If you wrote an abbreviation that can be useful for other people, a right
+click on it, \menu{Suggest for the Examples\ldots}, proposes it for the
+examples that py-abbr brings (\texttt{abbreviations.toml}). A small
+window shows it as TOML, so you can correct it; if something looks
+personal (an email address, a long number) it says so. \menu{Open on
+GitHub} opens a new issue of py-abbr in your browser, with the text
+already there. py-abbr sends nothing: you read it on GitHub and submit it,
+or close the page. You need a GitHub account for that, but py-abbr does
+not ask for it. An abbreviation too long for the address of the page goes
+to the clipboard, to paste it in the issue.
+
+\index{examples.py@\texttt{tools/examples.py}}%
+On my side, the suggestions are taken into the examples with
+\texttt{tools/examples.py}, which uses the \texttt{gh} command:
+
+\begin{verbatim}
+$ python3 tools/examples.py list        # the open suggestions
+$ python3 tools/examples.py show 12     # one of them, whole
+$ python3 tools/examples.py add 12 15   # written at the end of
+                                        # abbreviations.toml
+$ python3 tools/examples.py close 12 15 --commit abc1234
+                                    # once published, with thanks
+\end{verbatim}
+
+\noindent \texttt{list} says when a suggestion runs a command, reads a
+file or a variable, has a web address, asks Claude, or has a name already
+in the examples, since what goes in the examples runs on everyone's
+computer. \texttt{add} refuses a name already there (unless
+\texttt{--replace}) and anything that is not only abbreviations; it does
+not commit. A pull request that changes \texttt{abbreviations.toml} is
+listed too, with the \texttt{gh pr checkout} to look at it.
+
+% ==================================================================
+\section{KRunner}
+\label{sec:krunner}
+
+\index{krunner@KRunner}\index{prefix@\texttt{prefix}}\index{trigger keyword}%
+Open KRunner (\key{Alt+Space} or \key{Alt+F2}) and write the keyword
+before the abbreviation:
+\begin{itemize}
+\item \texttt{ex} alone: the list of all your abbreviations, with their
+  result;
+\item \texttt{ex isod}: one abbreviation; \key{Enter} puts the result on
+  the clipboard;
+\item \texttt{ex isod|paste}: the same, and pastes it.
+\end{itemize}
+The search works as in the window (section~\ref{sec:finding}).
+
+\subsection{The keyword}
+
+The keyword \texttt{ex} can be changed, in the tab \menu{KRunner} of the
+settings (\texttt{prefix} in the file). It can be a word, like
+\texttt{ex}, or a symbol, like \texttt{;}. A word needs a space after it
+(\texttt{ex isod}), a symbol does not (\texttt{;isod}). With an empty
+keyword, the abbreviations match directly, without anything before them,
+and the built-in commands still work with \texttt{ex}. When you change
+the keyword in the settings dialog, KRunner is restarted, because it asks
+for the keyword only when it starts; it comes back the next time you open
+it.
+
+\subsection{What is different in KRunner}
+
+\index{krunner@KRunner!buttons}\index{copy the template@\menu{Copy the template}}\index{edit this abbreviation@\menu{Edit this abbreviation}}%
+\begin{itemize}
+\item Results with several lines, or long ones, are shown on up to five
+  lines, so you see the letter or the BibTeX entry before copying it.
+\item Every result has some buttons (with the mouse, or with \key{Tab}
+  and the arrow keys): \menu{Copy the template} copies the abbreviation
+  without expanding it, for example \ph{date}, useful when you want to
+  reuse it somewhere; \menu{Edit this abbreviation} opens the settings
+  dialog with this abbreviation chosen.
+\item There is no \key{Ctrl+Enter}: write \texttt{|paste} at the end to
+  paste.
+\item A result that is a web address can be dragged with the mouse to
+  the browser or to a document.
+\item The abbreviations that ask something, or that are \texttt{lazy},
+  show their description instead of a result.
+\item KRunner waits for a \ph{cmd:\ldots} while you write, up to
+  \texttt{cmd\_timeout}; the window runs it aside.
+\item \texttt{?} shows the help of all the plugins; the syntax of this
+  one is there too.
+\end{itemize}
+
+\index{d-bus@D-Bus}\index{runner}%
+The plugin is a small program, \texttt{py\_abbr.py}, that D-Bus starts
+the first time KRunner needs it; it reads the configuration file again
+after each change. If you change its code, stop it with \texttt{pkill -f
+py\_abbr.py} and it starts again on the next query.
+
+% ==================================================================
+\section{Writing abbreviations with fcitx5}
+\label{sec:fcitx}
+
+\index{fcitx5}\index{quick phrase@Quick Phrase}%
+If you write with fcitx5 (the input method), py-abbr can give your
+abbreviations to its \emph{Quick Phrase}. Then, in any program that takes
+fcitx5's input (LibreOffice, editors, Konsole and other terminals), you
+press the Quick Phrase key, write the name, and choose it: fcitx5 writes
+the text itself, without the clipboard and without pasting. Without
+fcitx5, the nearest thing is the window: its global shortcut, the name,
+and \key{Ctrl+Enter}, which pastes the abbreviation where you were
+writing.
+
+\index{quick_phrase@\texttt{quick\_phrase}}%
+Turn it on in the settings dialog (tab \menu{General}, \menu{fcitx5}),
+or in the file:
+
+\begin{verbatim}
+[settings]
+quick_phrase = true
+\end{verbatim}
+
+\noindent\index{py-abbr.mb@\texttt{py-abbr.mb}}%
+py-abbr then writes
+\path{~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb} and asks fcitx5
+to read it again, each time the abbreviations change (on saving in the
+settings dialog, and also when you edit the file by hand while the window
+runs). That file has the abbreviations that are always the same, and they
+work even when py-abbr is not running.
+
+\index{fcitx5!add-on}\index{fcitx5-lua@\texttt{fcitx5-lua}}%
+For all the others (dates, the clipboard, filters, commands, prompts)
+py-abbr installs also a small add-on for fcitx5, in
+\path{~/.local/share/fcitx5/addon/pyabbr.conf} and
+\path{~/.local/share/fcitx5/lua/pyabbr/main.lua}. It needs two things:
+\begin{itemize}
+\item the package \texttt{fcitx5-lua} (\texttt{sudo dnf install
+  fcitx5-lua}), and to restart fcitx5 once after installing it, so it
+  loads the add-on (log out and in, or run \texttt{fcitx5 -rd}); py-abbr
+  tells you with a notification what is missing;
+\item the window running (\texttt{py-abbr app --hidden}, as it starts
+  with the session), since the add-on asks it, over D-Bus, what to offer
+  for what you write.
+\end{itemize}
+
+Then, while you write in Quick Phrase, the list has the same results as
+the window, computed at that moment: \texttt{isod} gives today's date.
+What has to run first (a command marked \texttt{lazy}, an abbreviation
+with questions, one that opens a page) shows a {\ttfamily ▸}; choosing it
+writes nothing at once: py-abbr runs it, asks you if it must, and pastes
+the result where you were writing, as \key{Ctrl+Enter} does in the
+window.
+
+In Quick Phrase the space chooses the first entry, so the text for an
+abbreviation that takes one goes after a colon: \texttt{tr:hello} is
+what \texttt{tr hello} is in the window. Turning \texttt{quick\_phrase}
+off removes the file and the add-on. Some more things to know:
+\begin{itemize}
+\item The key of Quick Phrase is fcitx5's: by default
+  \key{Super+`} or \key{Super+;}. You can change it in fcitx5's settings,
+  under \menu{Addons\then Quick Phrase}.
+\item fcitx5 lists every name that starts with what you write:
+  \texttt{si} shows \texttt{sig} and the others. Upper case counts there,
+  so a name with capitals goes also in lower case (\texttt{GPL} and
+  \texttt{gpl}).
+\item In the file go only the abbreviations that are always the same
+  (also one that includes another fixed one with \ph{abbr:\ldots}), and
+  their aliases; names with spaces don't go. The add-on gives the rest.
+\item fcitx5 waits for py-abbr's answer at each key, at most 0.3
+  seconds: a \ph{cmd:\ldots} slower than that gives nothing in Quick
+  Phrase (mark it \texttt{lazy = true}, and it runs when chosen).
+\item Formatted abbreviations (\texttt{format = "markdown"}) are written
+  as they are in the file, with the Markdown signs.
+\item Be careful in a terminal with an abbreviation of several lines: a
+  line break there may run the line as a command.
+\end{itemize}
+
+% ==================================================================
+\section{The bundled examples, and importing from espanso}
+\label{sec:examples}
+
+\subsection{The bundled examples}
+
+\index{examples}\index{abbreviations.toml@\texttt{abbreviations.toml}}%
+The example file (\texttt{abbreviations.toml} in the project) has around
+90 abbreviations. Your configuration starts as a copy of it, and it is
+also a good documentation of the syntax. Some of them:
+\begin{description}
+\item[Dates:]\index{dates} \texttt{isod} (also \texttt{today}),
+  \texttt{isodt}, \texttt{isot}, \texttt{ts} (for file names),
+  \texttt{tmrw}, \texttt{yday}, \texttt{nweek}, \texttt{dmy},
+  \texttt{longd}, \texttt{week}, \texttt{epoch}, \texttt{fecha} (in
+  Spanish), \texttt{on next friday} (a date in plain English, with
+  \texttt{date -d}), \texttt{days} (days until a date), \texttt{due} (a
+  date picker).
+\item[Case and identifiers:] \texttt{title}, \texttt{lower},
+  \texttt{upper}, \texttt{sentence}, \texttt{caps}, \texttt{swap},
+  \texttt{snake}, \texttt{kebab}, \texttt{camel}, \texttt{pascal},
+  \texttt{const}, \texttt{slug}.
+\item[Cleaning:] \texttt{join}, \texttt{unwrap} (text copied from a PDF),
+  \texttt{sort}, \texttt{sortr}, \texttt{sortu}, \texttt{sortc},
+  \texttt{numl}, \texttt{wc}.
+\item[Quotes:] \texttt{g2d}, \texttt{d2g}, \texttt{g2s}, \texttt{d2s},
+  \texttt{smartq}, \texttt{straightq}, \texttt{quote}, \texttt{guil}.
+\item[LaTeX and Markdown:]\index{latex@\LaTeX} \texttt{emph}, \texttt{emc}
+  (with the cursor inside), \texttt{cite}, \texttt{citep} (asks for the
+  page), \texttt{cit} (\texttt{ex cit Cicero Off. 1.3}), \texttt{latex},
+  \texttt{mdlink}.
+\item[Latin:]\index{latin@Latin} \texttt{annus}, \texttt{roman},
+  \texttt{unroman}, \texttt{macrons}, \texttt{logeion}.
+\item[Spanish:] \texttt{fecha}, \texttt{rae}, \texttt{guil}.
+\item[Bibliography:]\index{bibtex@BibTeX} \texttt{bib} (BibTeX for a
+  typed or copied DOI, computed on \key{Enter}), \texttt{askdoi} (asks for
+  the DOI), \texttt{doi} (opens the article).
+\item[Letters and mail:] \texttt{letter}, \texttt{cover},
+  \texttt{signoff}, \texttt{greet}, \texttt{sig}, \texttt{mdsig}
+  (formatted), \texttt{mail}.
+\item[Symbols:] \texttt{em}, \texttt{en}, \texttt{sect}, \texttt{para},
+  \texttt{check}, \texttt{copy}, \texttt{crme}, \texttt{reg},
+  \texttt{tm}, \texttt{deg}, \texttt{dag}, \texttt{ddag},
+  \texttt{bullet}, \texttt{ell}, \texttt{times}, \texttt{nbsp},
+  \texttt{nnbsp} and more.
+\item[Others:] \texttt{uuid}, \texttt{me}, \texttt{kernel}, \texttt{gh},
+  \texttt{coin}, \texttt{calc}.
+\end{description}
+
+\noindent New examples that come with an update are not added to your
+file by themselves; copy the ones you want from the file of the project.
+
+\subsection{Importing from espanso}
+
+\index{espanso}\index{import-espanso@\texttt{--import-espanso}}\index{pyyaml@PyYAML}%
+espanso (\url{https://espanso.org}) is another program for
+abbreviations, with many shared packages. You can bring its files here
+(this needs PyYAML):
+
+\begin{verbatim}
+$ ./py_abbr.py --import-espanso base.yml          # shows it
+$ ./py_abbr.py --import-espanso base.yml --write  # adds it
+\end{verbatim}
+
+\noindent What is converted: triggers (\texttt{:date} becomes
+\texttt{date}; with several triggers, the first one), \texttt{replace},
+\texttt{markdown} and \texttt{html}, the cursor \texttt{\$|\$}, forms with
+their fields, and the variables \texttt{echo}, \texttt{date} (with
+format and offset), \texttt{clipboard}, \texttt{shell}, \texttt{script},
+\texttt{choice}, \texttt{match} and \texttt{form}. What is not converted
+is skipped, with the reason: regex triggers, images, the variable
+\texttt{random}, global variables, commands that contain braces, and
+names that you have already. With \texttt{--write} the old configuration
+is kept as \texttt{abbreviations.toml.bak}.
+
+% ==================================================================
+\section{The command line}
+\label{sec:cli}
+
+\index{command line}\index{py_abbr.py@\texttt{py\_abbr.py}}\index{list@\texttt{--list}}\index{expand@\texttt{--expand}}\index{page@\texttt{--page}}%
+The runner, \texttt{py\_abbr.py} (\texttt{py-abbr} with the package):
+
+\begin{verbatim}
+$ ./py_abbr.py --list                  # all, with their result now
+$ ./py_abbr.py --expand ex gh octocat  # what KRunner shows for it
+$ ./py_abbr.py --page help             # writes the help page
+$ ./py_abbr.py --import-espanso FILE [--write]
+\end{verbatim}
+
+\noindent With \texttt{--expand}, the prompts are asked in the terminal.
+\texttt{--page} prints the path of the page it wrote; \texttt{--page list} writes the list page.
+
+\index{py_abbr_app.py@\texttt{py\_abbr\_app.py}}\index{hidden@\texttt{--hidden}}\index{show@\texttt{--show}}\index{clip@\texttt{--clip}}\index{no-tray@\texttt{--no-tray}}\index{quit@\texttt{--quit}}\index{welcome@\texttt{--welcome}}\index{pause-history@\texttt{--pause-history}, \texttt{--resume-history}}%
+The window, \texttt{py\_abbr\_app.py} (\texttt{py-abbr app} with the
+package):
+
+\begin{verbatim}
+$ ./py_abbr_app.py [--hidden | --show | --clip | --no-tray | --quit]
+$ ./py_abbr_app.py --welcome         # the first steps again
+$ ./py_abbr_app.py --pause-history [MINUTES] | --resume-history
+$ ./py_abbr_app.py --replace-klipper | --use-klipper
+\end{verbatim}
+
+\begin{description}
+\item[no option] starts the program and shows the window, or shows or
+  hides it if the program runs already;
+\item[\texttt{--hidden}] starts it hidden, in the tray, as it starts with
+  the session;
+\item[\texttt{--show}] shows the window;
+\item[\texttt{--clip}] opens the window on the clipboard history;
+\item[\texttt{--no-tray}] starts, this time, a program of its own: it
+  does not pass to the one that is running (so a version from the source
+  can be tried without closing the installed one), it has no tray icon
+  whatever the settings say, and it ends when its window closes (after
+  the paste or the question it was doing). It can not go with
+  \texttt{--hidden};
+\item[\texttt{--quit}] quits the running program;
+\item[\texttt{--welcome}] shows the welcome dialog again;
+\item[\texttt{--pause-history}, \texttt{--resume-history}] pause the
+  clipboard history for some minutes (without a number, until it is
+  resumed), and resume it;
+\item[\texttt{--replace-klipper}, \texttt{--use-klipper}] give the
+  clipboard history to py-abbr, or back to Klipper
+  (section~\ref{sec:klipper}).
+\end{description}
+
+\noindent\index{settings@\texttt{py-abbr settings}}%
+\texttt{py-abbr settings} (or \texttt{./py\_abbr\_settings.py}) opens the
+settings dialog.
+
+\index{environment variables!py_abbr_debug@\texttt{PY\_ABBR\_DEBUG}}\index{environment variables!py_abbr_qt@\texttt{PY\_ABBR\_QT}}%
+Two environment variables change how it runs: \texttt{PY\_ABBR\_QT}
+chooses the Qt for Python (section~\ref{sec:requirements}), and
+\texttt{PY\_ABBR\_DEBUG=1} writes in the terminal a line for each step of
+a paste (section~\ref{sec:problems}).
+
+\index{tests}\index{test.py@\texttt{tools/test.py}}%
+The tests run with \texttt{python3 tools/test.py} (or \texttt{uv run
+tools/test.py}): every test file in a process of its own, all at the same
+time. They use a copy of the example configuration and never touch your
+clipboard.
+
+% ==================================================================
+\section{Where things are saved}
+\label{sec:files}
+
+\index{files of the program}\index{configuration file}\index{state folder}%
+\begin{longtable}{@{}>{\raggedright}p{0.5\textwidth}p{0.44\textwidth}@{}}
+\toprule
+File & What\\
+\midrule
+\endhead
+\path{~/.config/py-abbr/abbreviations.toml} & Your abbreviations and
+settings.\\
+\path{~/.config/py-abbr/abbreviations.toml.bak} & The previous version,
+after saving with the dialog or importing.\\
+\path{~/.local/state/py-abbr/backups/} & The dated copies of your file,
+the last 20 (\menu{Backups: Restore\ldots}).\\
+\path{~/.local/state/py-abbr/clipboard.sqlite3} & The clipboard history,
+and its pictures in \path{clipboard-images/}.\\
+\path{~/.local/state/py-abbr/usage.json} & How many times and when you
+used each abbreviation.\\
+\path{~/.local/state/py-abbr/searches.json} & The searches you typed
+before, for \key{Ctrl+Up}.\\
+\path{~/.local/state/py-abbr/added.json} & When each abbreviation
+appeared, for the order \menu{Newest first} of the settings dialog.\\
+\path{~/.local/state/py-abbr/dialog.json} & The order chosen for the list
+of the settings dialog.\\
+\path{~/.local/state/py-abbr/portal-token} & The permission of the portal
+for pasting.\\
+\path{~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb} & Your fixed
+abbreviations for fcitx5's Quick Phrase, only with \texttt{quick\_phrase
+= true} (the add-on is beside, in \path{addon/} and \path{lua/pyabbr/}).\\
+\path{~/.cache/py-abbr/} & The help and list pages, and a small KWin
+script for knowing the active window.\\
+\path{~/.local/share/krunner/dbusplugins/krunner-abbr.desktop} & The
+registration in KRunner.\\
+\path{~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service}
+& The registration in D-Bus.\\
+\path{~/.local/share/applications/io.github.nivaca.AbbrApp.desktop} & The
+window without KRunner, in the application menu.\\
+\path{~/.local/share/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg}
+& Its icon in the menu.\\
+\path{~/.local/share/kcmkeys/py-abbr.kksrc} & The scheme of shortcuts,
+with \texttt{install.sh} (with the package,
+\path{/usr/share/kcmkeys/py-abbr.kksrc}).\\
+\bottomrule
+\end{longtable}
+
+\noindent The last five are made by \texttt{install.sh}; with the
+package, the same files are under \path{/usr/share}.
+
+% ==================================================================
+\section{Keys}
+\label{sec:keys}
+
+\index{keys}%
+The keys of the window. Those marked with an asterisk can be changed in
+the tab \menu{Keys} of the settings (section~\ref{sec:tab-keys}); the
+others are fixed.
+
+\index{enter@\key{Enter}}\index{ctrl+enter@\key{Ctrl+Enter}}\index{ctrl+shift+enter@\key{Ctrl+Shift+Enter}}\index{ctrl+c@\key{Ctrl+C}}\index{alt+1@\key{Alt+1}\ldots\key{Alt+9}}\index{tab@\key{Tab}}\index{alt+t@\key{Alt+T}}\index{alt+e@\key{Alt+E}}\index{ctrl+n@\key{Ctrl+N}}\index{ctrl+,@\key{Ctrl+,}}\index{ctrl+up@\key{Ctrl+Up}, \key{Ctrl+Down}}\index{f1@\key{F1}}\index{esc@\key{Esc}}\index{ctrl+p@\key{Ctrl+P}}\index{shift+del@\key{Shift+Del}}\index{shift+up@\key{Shift+Up}, \key{Shift+Down}}%
+\begin{longtable}{@{}>{\raggedright}p{0.32\textwidth}p{0.62\textwidth}@{}}
+\toprule
+Key & What it does\\
+\midrule
+\endhead
+\multicolumn{2}{@{}l}{\emph{In the window}}\\
+\key{Enter}* & Copies the result (\texttt{|paste} at the end pastes it
+too).\\
+\key{Ctrl+Enter}* & Copies the result, closes the window and pastes it in
+the window where you were (half a second later).\\
+\key{Ctrl+Shift+Enter}* & The same as \key{Ctrl+Enter}, but pastes plain
+text, also for an abbreviation with \texttt{format = "markdown"} or
+\texttt{"html"}.\\
+\key{Ctrl+C}* & Copies the result and leaves the window open, to copy
+more than one thing. With text chosen in the search line, it copies that
+text, as always.\\
+\key{Alt+1} \ldots\ \key{Alt+9} & Copy the result with that number (the
+first nine have their number at the left).\\
+\key{Tab} & Completes the name of the chosen abbreviation, filter or
+command in the search line.\\
+\key{Up}, \key{Down}, \key{Page Up}, \key{Page Down} & Move in the
+list.\\
+\key{Alt+T}* & Copies the template of the abbreviation, not the
+result.\\
+\key{Alt+E}* & Opens the abbreviation in the settings dialog (in the
+history, edits the entry).\\
+\key{Ctrl+N}* & Makes a new abbreviation, named as the word you typed,
+with the text of the clipboard (in the history, with the text of the
+entry).\\
+\key{Ctrl+,}* & Opens the settings dialog.\\
+\key{Ctrl+Up}, \key{Ctrl+Down} & Bring back what you typed before, the
+older ones with \key{Ctrl+Up}.\\
+\key{F1} & Shows all the keys in the line under the results, or again
+only those of the chosen result.\\
+\key{Esc} & Closes the window. It closes also when you click somewhere
+else.\\
+\key{Alt}+drag & Moves the window.\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{In the clipboard history}}\\
+\key{Ctrl+P}* & Pins the entry, or unpins it.\\
+\key{Shift+Del}* & Deletes the entry.\\
+\key{Shift+Up}, \key{Shift+Down} & Choose several entries (also
+\key{Ctrl}+click and \key{Shift}+click).\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{With the mouse}}\\
+Click & Chooses a result.\\
+Double click & Copies it.\\
+Middle button & Pastes it.\\
+Right button & A menu with all the actions.\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{In the settings dialog}}\\
+\key{Ctrl+Z} & In the list of abbreviations, brings back the one
+removed (\menu{Undo}).\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{In KRunner}}\\
+\key{Enter} & Copies the result (or pastes it, with \texttt{|paste}).\\
+\key{Tab}, arrows & Reach the buttons of a result.\\
+\bottomrule
+\end{longtable}
+
+\index{shortcut, global}%
+The global shortcuts that open the window (\key{Meta+Alt+Space}) and the
+history (\key{Meta+V}) are those you give in Plasma or in your desktop
+(section~\ref{sec:shortcut}).
+
+% ==================================================================
+\section{When something goes wrong}
+\label{sec:problems}
+
+\index{troubleshooting}\index{known limits}%
+\begin{description}
+\item[Nothing is pasted.] The notification says what failed. If you said
+  no to the question of Plasma, restart the runner (\texttt{pkill -f
+  py\_abbr}) to be asked again, or delete
+  \texttt{portal-token} (section~\ref{sec:paste}), or install
+  \texttt{ydotool} and enable its service.
+\item[In a terminal, the paste does nothing.]\index{environment variables!py_abbr_debug@\texttt{PY\_ABBR\_DEBUG}}
+  Probably the terminal is not in the list; add it in
+  \texttt{[paste\_keys]} with \texttt{ctrl+shift+v}. To see what py-abbr
+  does when it pastes (which window it found, which keys it sent and how),
+  start it with \texttt{PY\_ABBR\_DEBUG=1}, for example
+  \texttt{PY\_ABBR\_DEBUG=1 py-abbr app}: it writes a line for each step
+  in the terminal. In GNOME on Wayland, paste yourself in terminals.
+\item[The paste goes nowhere.] Make \menu{Paste after}, in the tab
+  \menu{Window}, longer.
+\item[HTML tags appear when pasting.] It is the limit of formatted text
+  on Wayland (section~\ref{sec:formatted}).
+\item[\ph{selection} gives the old text of KRunner.] When KRunner opens,
+  it can select the previous search, and then this is the selection.
+  Select the text again, or tell KRunner in its settings not to keep the
+  last search.
+\item[A command is slow.] Commands run on each key you press, with a
+  limit of \texttt{cmd\_timeout} seconds. The window runs them aside and
+  doesn't wait; KRunner does. For slow ones, such as downloads, put
+  \texttt{lazy = true}.
+\item[Changes in the code are not used.] The runner keeps running; stop
+  it with \texttt{pkill -f py\_abbr.py} and it starts again on the next
+  query. The window: \texttt{py-abbr app --quit}, and start it again.
+\item[The comments in my file disappeared.] The settings dialog writes
+  the file again; if you prefer your comments, edit the file by hand.
+\item[The file has an error.] py-abbr keeps the last good version; the
+  settings dialog shows the error. A wrong value in \texttt{[window]} is
+  not an error: the nearest good value is used.
+\item[The clipboard history is empty.] The history is kept by the window,
+  which must be running: tick \menu{Start} in the tab \menu{Window}. With
+  \texttt{history = "klipper"}, \texttt{clip} shows Klipper's.
+\item[The window opens in the wrong place.] On Wayland outside Plasma the
+  desktop decides where a window opens.
+\item[Quick Phrase gives only the fixed abbreviations.] Install
+  \texttt{fcitx5-lua}, restart fcitx5 once, and keep the window running
+  (section~\ref{sec:fcitx}).
+\item[Both the package and \texttt{install.sh}.] The copy of
+  \texttt{install.sh} wins; run \texttt{./uninstall.sh}.
+\end{description}
+
+\noindent\index{reporting problems}\index{github@GitHub!issues}%
+Problems and wishes can be written as issues on GitHub
+(\url{https://github.com/nivaca/py-abbr/issues}), or sent to
+\href{mailto:nicolasvaughan@proton.me}{\texttt{nicolasvaughan@proton.me}}.
+
+\printindex
+
+\end{document}
+
+% ===============================================
+%%% Local Variables:
+%%% mode: latex
+%%% lsp-ltex-plus-language: "es-CO"
+%%% TeX-master: t
+%%% End:

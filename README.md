@@ -21,6 +21,12 @@ hand or with a settings dialog.
 I wrote it for my own work (mostly LaTeX, Latin and Spanish texts), so many examples
 come from there, but it is general.
 
+![The window of py-abbr: "date" written, and the abbreviations that give dates](docs/img/window_en.png)
+
+**The manual.** Everything here is also in the user manual, with pictures of the window
+and of each tab of the settings: [docs/MANUAL_en.pdf](docs/MANUAL_en.pdf) (in Spanish,
+[docs/MANUAL_es.pdf](docs/MANUAL_es.pdf)).
+
 **A new name.** Until the version 3.0.0 it was called krunner-abbr, because at the
 beginning it was only a plugin for KRunner. Since 4.0.0 it is py-abbr. Nothing changes
 for you: the first time it starts, your configuration moves by itself from
@@ -261,6 +267,8 @@ command is never executed half written.
 If you don't use any keyword (empty `prefix`), these commands still work with `ex`.
 
 
+![`emoji star` in the window: the emoji with their names and keywords](docs/img/emoji_en.png)
+
 ## Copying and pasting
 
 Enter **copies** the result. To **paste** it too, write `|paste` at the end of the query:
@@ -358,6 +366,8 @@ session, and (in Plasma, when Klipper keeps the clipboard) keeping the clipboard
 in py-abbr instead. **Skip** leaves all as it is; it does not come again by itself, but
 `py-abbr app --welcome`, or **First Steps…** in the menu of the tray icon, shows it
 again.
+
+![The dialog First steps: the shortcut and the start with the session](docs/img/welcome_en.png)
 
 In the window you do not write the keyword: write `isod`, `sig Ana`, `|upper text`,
 `case text`, `clip word`, `settings` or `help` directly. Like KRunner, the window is only
@@ -459,6 +469,8 @@ py-abbr keeps its own history of what you copy, so you don't need Klipper (or an
 clipboard manager). It keeps text and pictures, and also, if you want, what you only
 select (the primary selection). Write `clip` in the window to see it (or `ex clip` in
 KRunner), with a word after it to search: `clip invoice`.
+
+![The clipboard history in the window: each entry with the program where it was copied](docs/img/clipboard_en.png)
 
 For a shortcut like Meta+V, give a global shortcut to this command, that opens the window
 directly on the history:
@@ -882,6 +894,8 @@ questions come when you press Enter. All of them appear together, in one small w
 (this needs PyQt6 or PySide6; without them, `kdialog` asks them one after the other). If you
 cancel, nothing is copied.
 
+![The form of the bundled `letter`: a name and a message](docs/img/form_en.png)
+
 The same label is asked only once, also when it is used several times. So
 `Dear {ask:Name}, … {ask:Name}` asks for the name one time. The prompts inside an
 abbreviation included with `{abbr:…}` go in the same form.
@@ -1143,6 +1157,8 @@ an option (its name or its field) to read what it does. It opens on the tab you 
 last, as long as the app runs (after a new start, on General); opened on an
 abbreviation (Alt+E, Ctrl+N), on the tab of the abbreviations.
 
+![The tab Abbreviations of the settings dialog](docs/img/settings_abbreviations_en.png)
+
 - **General:** the language (English or Spanish), suggestions, command timeout, how to
   ask Claude, notifications, ranking by use, fuzzy search, disabled groups, the languages of the emoji.
 - **Abbreviations:** the list on the left (with a filter, and a menu for its order: by
@@ -1261,6 +1277,11 @@ Then, in the folder:
 The PyQt6 of uv brings its own Qt, so the windows look like Fusion and not like the style
 of your desktop. To try it beside the installed one, which may be running, add `--no-tray`:
 `uv run py_abbr_app.py --no-tray`.
+
+The pictures of this README and of the manuals are made with `uv run python
+tools/screenshots.py`, in English and in Spanish, without a screen and with the bundled
+examples (never your own configuration). The manuals are LaTeX files, built with
+LuaLaTeX: `cd docs && latexmk MANUAL_en.tex MANUAL_es.tex`.
 
 ## Command line
 

@@ -1,0 +1,2732 @@
+\newcommand*{\version}{4.7.1}
+
+\documentclass[12pt,
+              article,
+              oneside
+              ]{memoir}
+
+\usepackage{iftex}
+
+\ifluatex
+  \usepackage{fontspec}
+\fi
+
+\usepackage[
+  % latin,
+  % english,
+  spanish,% <- principal
+  es-minimal,
+  es-noshorthands,
+  es-tabla,
+]{babel}
+
+\ifluatex
+% LuaLaTeX --------------------
+\defaultfontfeatures{Ligatures=TeX, Scale=MatchLowercase}
+\usepackage[MainFeatures={medium,
+  Ligatures=Common,
+  Numbers=OldStyle,
+  SmallCapsFeatures = {LetterSpace=5.0}}]
+{junicodevf}
+%
+% (sin las ligaduras de TeX: --clip no se vuelve una raya)
+\setmonofont[Scale=MatchLowercase, Ligatures=ResetAll]{DejaVu Sans Mono}
+\else
+% PDFLaTeX ---------------------
+\usepackage[T1]{fontenc}
+\usepackage[osf]{libertinus}
+\usepackage[scaled=0.9]{FiraMono}
+\input glyphtounicode
+\pdfgentounicode=1
+\fi
+
+\usepackage[babel=true, verbose=false, tracking=true, expansion=true, protrusion=true, final, draft=false]{microtype}
+\SetTracking{ encoding = *, shape = sc }{ 30 }
+\SetTracking[context = notracking, ]{encoding = *}{0}
+
+\usepackage[autostyle=false, style=british]{csquotes}
+\usepackage{latexcolors}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\clubpenalty=9999
+\widowpenalty=9999
+\brokenpenalty=5000
+\frenchspacing
+\raggedbottom
+\midsloppy
+\parindent=14pt
+\fboxsep=2pt
+
+\renewcommand\thesection{\arabic{section}}
+\chapterstyle{reparticle}
+
+\usepackage{enumitem}
+\setlist{noitemsep, nosep}
+\setlist[description]{font=\itshape}
+
+% las citas, con la sangría del párrafo
+\renewenvironment{quote}%
+ {\begin{list}{}%
+              {\setlength\rightmargin{0pt}%
+              \setlength\leftmargin{\parindent}}%
+  \item[]\small\ignorespaces}
+ {\unskip\end{list}}
+
+% verbatim blocks a bit smaller, so the TOML lines fit
+\makeatletter
+\renewcommand*{\verbatim@font}{\ttfamily\small}
+\makeatother
+
+\definecolor{Link}{HTML}{408080}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  filecolor=blue,
+  citecolor = black,
+  urlcolor=Link,
+}
+\urlstyle{tt}
+\usepackage{bookmark}
+
+\setlength{\droptitle}{-2cm}
+
+\title{\bfseries%
+  \texttt{py-abbr} v.\version{} \\
+  Manual del usuario}
+
+\author{%
+  Nicolás Vaughan\\
+  \begin{minipage}[t]{0.8\linewidth}
+    \centering\small%
+    \href{mailto:nicolasvaughan@proton.me}{\texttt{nicolasvaughan@proton.me}}\\
+    \url{https://nicolasvaughan.org}\\
+    \url{https://github.com/nivaca/py-abbr}\\
+  \end{minipage}}
+
+\date{2026-12-02}
+
+% the screenshots, made by tools/screenshots.py
+\graphicspath{{img/}}
+\usepackage{longtable}
+\usepackage{array}
+
+% título y autor también en los metadatos del PDF
+\hypersetup{pdftitle={py-abbr: manual del usuario}, pdfauthor={Nicolás Vaughan}}
+
+% the index (makeindex, with the style manual.ist: see latexmkrc)
+\makeindex
+
+% menús, teclas y capturas de la ventana
+\newcommand*{\menu}[1]{\textit{#1}}
+\newcommand*{\then}{\,>\,}
+\newcommand*{\key}[1]{\texttt{#1}}
+\newcommand*{\shot}[3]{%
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=#2\textwidth,height=0.75\textheight,keepaspectratio]{#1}
+    \caption{#3}
+    \label{fig:#1}
+  \end{figure}}
+
+% el directorio personal, dentro de \texttt
+\newcommand*{\home}{\textasciitilde}
+
+% long identifiers may break after an underscore
+\renewcommand*{\_}{\textunderscore\allowbreak}
+
+\begin{document}
+\maketitle
+
+\tableofcontents*
+
+% ================================================================
+\section{Introducción}
+\label{sec:intro}
+
+\noindent
+\texttt{py-abbr} es un pequeño programa para Linux que expande
+abreviaturas. Uno escribe una abreviatura, por ejemplo \texttt{isod}, y
+pulsa \key{Intro}; la expansión (en este caso la fecha de hoy,
+\texttt{2026-12-02}) queda en el portapapeles y, si se quiere, se pega
+también en la ventana donde se estaba trabajando.
+
+\index{ventana}\index{krunner@KRunner}\index{palabra clave}%
+Las mismas abreviaturas se usan de dos maneras:
+\begin{itemize}
+\item en \emph{su propia ventana}, que se abre con una combinación de
+  teclas, en Plasma, en GNOME o en otros escritorios
+  (sección~\ref{sec:window});
+\item en \emph{KRunner}, el lanzador de KDE Plasma 6, donde se escribe una
+  palabra clave antes de la abreviatura: \texttt{ex isod}
+  (sección~\ref{sec:krunner}).
+\end{itemize}
+
+\noindent La idea es sencilla, pero una abreviatura puede hacer bastante:
+\index{fechas}\index{formulario}\index{ordenes de la terminal@órdenes de la terminal}\index{comillas}\index{latin@latín}%
+fechas en cualquier formato y en cualquier idioma, el texto del
+portapapeles, pequeños formularios que piden algún dato, órdenes de la
+terminal, cambios de mayúsculas y de comillas, ayudas para el latín y el
+español, enlaces que se abren en el navegador, preguntas a Claude. Todo
+vive en un solo archivo de texto, que se edita a mano o con el diálogo de
+configuración. Lo escribí para mi propio trabajo (sobre todo LaTeX y textos
+en latín y en español), y por eso muchos ejemplos vienen de allí; pero el
+programa sirve para cualquier cosa que se escriba a menudo.
+
+\index{krunner-abbr}\index{nombre del programa}%
+Hasta la versión 3.0.0 se llamó \texttt{krunner-abbr}, porque al principio
+era solo un complemento de KRunner. Desde la 4.0.0 se llama
+\texttt{py-abbr}, y para quien lo usaba antes nada cambia: la primera vez
+que arranca, la configuración pasa sola de
+\path{~/.config/krunner-abbr} a \path{~/.config/py-abbr} (en el lugar
+viejo queda un enlace con el nombre de antes), el paquete \texttt{py-abbr}
+reemplaza a \texttt{krunner-abbr} al actualizar, y en KRunner todo sigue
+como estaba. Las direcciones viejas de los repositorios llevan a las
+nuevas. Quien lo instaló con \texttt{install.sh} debe correrlo otra vez
+desde la carpeta; hasta entonces el registro viejo sigue funcionando.
+
+\shot{window_es}{0.75}{La ventana de \texttt{py-abbr} con la búsqueda
+  \texttt{date}: las abreviaturas que la tienen en el nombre, en la
+  descripción o en el texto, cada una con su resultado, y debajo la vista
+  previa del resultado elegido y la línea de teclas.}
+
+\index{menus@menús}\index{teclas}%
+En este manual, los menús, las pestañas, los botones y los campos van en
+cursiva, con los submenús tras un \enquote{>}, así:
+\menu{Pausar el historial\then Durante una hora}; las teclas van como
+\key{Ctrl+Intro}, y lo que se escribe, como \texttt{ex isod}. Los nombres
+son los de la interfaz en español; con la interfaz en inglés
+(sección~\ref{sec:settings-general}) todo aparece en inglés. Las
+abreviaturas, los marcadores y los filtros se escriben siempre igual, en
+cualquier idioma: \texttt{isod}, \texttt{\{date\}}, \texttt{|upper}.
+
+\index{licencia}\index{software de terceros}%
+\texttt{py-abbr} es software libre: puede redistribuirse y modificarse
+según los términos de la Licencia Pública General de GNU, publicada por la
+Free Software Foundation, versión 3 o (a elección de cada cual) cualquier
+versión posterior (GPL-3.0-or-later). Se distribuye con la esperanza de que
+sea útil, pero sin ninguna garantía, ni siquiera la implícita de
+comerciabilidad o de idoneidad para un propósito particular. El texto de
+la licencia está en el archivo \texttt{LICENSE}; si falta, véase
+\url{https://www.gnu.org/licenses/}. El software que usa y los datos que
+toma de otros proyectos libres (los colores de Breeze, Nord y Solarized,
+entre otros) están en \texttt{docs/TERCEROS\_es.md}, con sus autores y sus
+licencias.
+
+% ================================================================
+\section{Instalación}
+\label{sec:install}
+
+\subsection{Lo que necesita}
+\label{sec:requirements}
+
+\index{requisitos}\index{python@Python}\index{plasma@Plasma}\index{wayland@Wayland}\index{x11@X11}\index{gnome@GNOME}%
+El complemento de KRunner pide KDE Plasma 6 con KRunner, en Wayland o en
+X11; se desarrolló en Fedora con KWin en Wayland. La ventana funciona
+también en otros escritorios, como GNOME, y allí no hace falta Plasma.
+Siempre se necesita Python 3.14 o posterior, con \texttt{dbus-python} y
+PyGObject (en Fedora, \texttt{python3-dbus} y \texttt{python3-gobject}),
+que normalmente ya vienen con Plasma, y para el portapapeles Klipper (el de
+Plasma), o si no \texttt{wl-clipboard} (\texttt{wl-copy},
+\texttt{wl-paste}) o \texttt{xclip}.
+
+\index{pyqt6@PyQt6}\index{pyside6@PySide6}\index{kdialog@\texttt{kdialog}}\index{ydotool@\texttt{ydotool}}\index{pyyaml@PyYAML}\index{curl@\texttt{curl}}\index{claude@Claude}\index{wl-clipboard@\texttt{wl-clipboard}}%
+Otras cosas solo hacen falta para algunas funciones:
+
+\begin{longtable}{@{}>{\raggedright}p{0.36\textwidth}p{0.58\textwidth}@{}}
+\toprule
+Qué & Para qué\\
+\midrule
+\endhead
+PyQt6 (\texttt{python3-pyqt6}) o PySide6 (\texttt{python3-pyside6}) &
+El diálogo de configuración, la ventana y el formulario que muestra
+juntas todas las preguntas de una abreviatura. Sin ellos, las preguntas
+llegan una por una con \texttt{kdialog}.\\
+\texttt{kdialog} & Las preguntas, cuando no hay Qt para Python.\\
+\texttt{ydotool} (con su servicio) & Pegar, solo si el portal de Plasma no
+funciona (sección~\ref{sec:paste}).\\
+\texttt{wl-clipboard} & El texto con formato (HTML) en el portapapeles, y
+\texttt{\{selection\}}.\\
+PyYAML (\texttt{python3-pyyaml}) & Importar archivos de espanso.\\
+\texttt{curl} & Solo para los ejemplos que descargan BibTeX.\\
+Claude Code (\texttt{claude}) o la biblioteca de Anthropic
+(\texttt{python3-anthropic}) & Preguntarle a Claude
+(sección~\ref{sec:ai}).\\
+\bottomrule
+\end{longtable}
+
+\index{py_abbr_qt@\texttt{PY\_ABBR\_QT}}\index{shiboken6@\texttt{shiboken6}}%
+\noindent El programa prueba primero PyQt6. PySide6 lo prueba en un
+proceso aparte, porque se cae cuando su \texttt{shiboken6} es de otra
+versión (por ejemplo, uno instalado con pip en \path{~/.local} encima del
+de Fedora). La variable de entorno \texttt{PY\_ABBR\_QT=pyside6} obliga a
+usar PySide6, y \texttt{PY\_ABBR\_QT=none} hace como si no hubiera Qt.
+
+\subsection{Desde Copr, en Fedora}
+\label{sec:copr}
+
+\index{copr@Copr}\index{fedora@Fedora}\index{rpm@RPM}%
+Lo más fácil es Copr
+(\url{https://copr.fedorainfracloud.org/coprs/nivaca/py-abbr/}), para
+Fedora 44, 45 y Rawhide. Una vez activado, \texttt{dnf} lo actualiza con
+el resto del sistema:
+
+\begin{verbatim}
+sudo dnf copr enable nivaca/py-abbr
+sudo dnf install py-abbr
+\end{verbatim}
+
+\index{krunner-abbr}%
+\noindent Si estaba instalado \texttt{krunner-abbr}, este paquete lo
+reemplaza.
+
+\index{py-abbr (orden)@\texttt{py-abbr} (orden)}%
+El paquete pone el programa en \path{/usr/share/py-abbr} y deja una orden,
+\texttt{py-abbr}: \texttt{py-abbr app} abre la ventana,
+\texttt{py-abbr settings} el diálogo de configuración, y
+\texttt{py-abbr -{}-list} y las demás opciones van al programa de la línea
+de comandos (sección~\ref{sec:cli}). La configuración se crea la primera
+vez que arranca el servicio de KRunner, a partir de los ejemplos, y solo
+si no existe ya un archivo (o un enlace) con ese nombre. El paquete no
+necesita Plasma, así que puede instalarse también en GNOME y en otros
+escritorios para usar la ventana; allí los archivos de KRunner
+simplemente no se usan. Recomienda \texttt{kdialog} solo cuando Plasma
+está instalado.
+
+\subsection{El RPM a mano}
+\label{sec:rpm}
+
+\index{rpm@RPM!firma}\index{clave publica@clave pública}%
+Cada versión publicada en GitHub trae el RPM firmado y la clave pública
+que lo firma, \texttt{RPM-GPG-KEY-py-abbr}. Para instalarlo sin Copr,
+\texttt{rpm} debe conocer antes la clave:
+
+\begin{verbatim}
+sudo rpm --import RPM-GPG-KEY-py-abbr
+sudo dnf install ./py-abbr-VERSIÓN-1.fc45.noarch.rpm
+\end{verbatim}
+
+\index{build_rpm.py@\texttt{build\_rpm.py}}\index{mock@\texttt{mock}}%
+\noindent También puede hacerse el RPM desde las fuentes:
+
+\begin{verbatim}
+sudo dnf install rpm-build rpm-sign
+./build_rpm.py
+sudo rpm --import packaging/RPM-GPG-KEY-py-abbr
+sudo dnf install build/rpm/py-abbr-VERSIÓN-1.fc45.noarch.rpm
+\end{verbatim}
+
+\noindent El script toma la versión de \texttt{\_\_version\_\_} en
+\texttt{py\_abbr.py} y los archivos de la carpeta de git (también los que
+aún no están en un commit), y deja los paquetes en
+\path{build/rpm/}. Antes de construir corre las pruebas, con
+\texttt{\%check}. Los paquetes se firman siempre con mi clave (la parte
+pública es \path{packaging/RPM-GPG-KEY-py-abbr}), y el script comprueba
+cada firma como lo hace \texttt{dnf}, solo con esa clave pública. Tiene
+otras opciones:
+\begin{itemize}
+\item \texttt{-{}-srpm} hace solo el paquete fuente;
+\item \texttt{-{}-release 2} hace un segundo paquete de la misma versión;
+\item \texttt{-{}-mock fedora-44-x86\_64} lo construye otra vez en un
+  sistema limpio con \texttt{mock}, la mejor prueba de que no falta
+  ninguna dependencia;
+\item \texttt{-{}-copr nivaca/py-abbr} manda el paquete fuente a Copr, que
+  lo construye para cada Fedora del proyecto (necesita
+  \texttt{copr-cli} y su clave de acceso en \path{~/.config/copr}).
+\end{itemize}
+
+\index{install.sh@\texttt{install.sh}}%
+\noindent Conviene usar el paquete \emph{o} \texttt{install.sh}, no los
+dos. Si están ambos, gana la copia de \texttt{install.sh} en la carpeta
+personal; antes de instalar el RPM, corra \texttt{./uninstall.sh}.
+
+\subsection{El ZIP e \texttt{install.sh}}
+\label{sec:install-sh}
+
+\index{zip@ZIP}\index{install.sh@\texttt{install.sh}}%
+Cada versión trae también un ZIP del programa,
+\texttt{py-abbr-VERSIÓN.zip}. Se descomprime en una carpeta que vaya a
+quedarse donde está, y desde ella se corre:
+
+\begin{verbatim}
+./install.sh
+\end{verbatim}
+
+\noindent Lo mismo vale para una copia del repositorio. El script hace
+cuatro cosas:
+\begin{enumerate}
+\item Registra el complemento en KRunner
+  (\path{~/.local/share/krunner/dbusplugins/krunner-abbr.desktop}) y en
+  D-Bus
+  (\path{~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service}).
+  D-Bus arranca el servicio por sí solo la primera vez que KRunner lo
+  necesita, así que no hay nada que poner en el inicio automático.
+\item Crea la configuración, \path{~/.config/py-abbr/abbreviations.toml},
+  como copia del archivo de ejemplos del proyecto. Si el archivo ya
+  existe, no lo toca nunca, tampoco cuando es un enlace simbólico (por
+  ejemplo, a Dropbox).
+\item Detiene el servicio en marcha y KRunner, para que la consulta
+  siguiente use el código nuevo.
+\item En Plasma, pregunta si el historial del portapapeles de
+  \texttt{py-abbr} debe reemplazar a Klipper
+  (sección~\ref{sec:klipper}); la respuesta puede darse de antemano con
+  \texttt{-{}-replace-klipper} o \texttt{-{}-keep-klipper}.
+\end{enumerate}
+
+\noindent El programa corre directamente desde esa carpeta; si la mueve,
+corra otra vez \texttt{./install.sh}.
+
+\subsection{Actualizar}
+\label{sec:update}
+
+\index{actualizar}%
+Con Copr, \texttt{dnf} actualiza \texttt{py-abbr} junto con el resto del
+sistema. Con \texttt{install.sh}, basta traer el código nuevo (un ZIP
+nuevo, o \texttt{git pull}) y correr otra vez \texttt{./install.sh}. La
+configuración queda como estaba: los ejemplos nuevos no se le añaden
+solos. Para tenerlos, búsquelos en el \texttt{abbreviations.toml} del
+proyecto y copie los que quiera.
+
+\index{ejemplos!volver a los}%
+Para empezar de nuevo con la configuración de ejemplo:
+
+\begin{verbatim}
+./install.sh --clean
+\end{verbatim}
+
+\noindent Esto reemplaza \path{~/.config/py-abbr/abbreviations.toml} por
+el ejemplo, pero antes guarda el archivo viejo a su lado, como
+\texttt{abbreviations.toml.bak-} seguido de la fecha y la hora. Si el
+archivo es un enlace simbólico, se reemplaza el archivo al que apunta.
+
+\index{pkill@\texttt{pkill}}%
+Quien cambie el código por su cuenta solo tiene que detener el servicio;
+D-Bus lo arranca de nuevo con la consulta siguiente:
+
+\begin{verbatim}
+pkill -f py_abbr.py
+\end{verbatim}
+
+\subsection{Quitar el programa}
+\label{sec:uninstall}
+
+\index{desinstalar}\index{uninstall.sh@\texttt{uninstall.sh}}%
+Con el paquete, \texttt{sudo dnf remove py-abbr}. Con
+\texttt{install.sh}:
+
+\begin{verbatim}
+./uninstall.sh            # quita el complemento, deja las abreviaturas
+./uninstall.sh --purge    # quita también ~/.config/py-abbr
+\end{verbatim}
+
+\subsection{Comprobar las firmas de una versión}
+\label{sec:signatures}
+
+\index{firmas}\index{sha256sums@\texttt{SHA256SUMS}}\index{gpg@\texttt{gpg}}\index{zenodo@Zenodo}%
+Cada versión en GitHub trae el RPM, el ZIP del programa y el código
+fuente (\texttt{.tar.gz}), cada uno con su firma (\texttt{.asc}), y
+\texttt{SHA256SUMS} con su firma también. Para comprobar lo descargado,
+con la clave pública que acompaña la versión:
+
+\begin{verbatim}
+gpg --import RPM-GPG-KEY-py-abbr
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+\end{verbatim}
+
+\noindent Desde la 4.2.0, cada versión se guarda además en Zenodo, con el
+código fuente y los mismos archivos firmados:
+\href{https://doi.org/10.5281/zenodo.24735541}{10.5281/zenodo.24735541}
+(este DOI lleva siempre a la versión más reciente).
+
+\index{release.py@\texttt{tools/release.py}}%
+Los paquetes de una versión los hace \texttt{tools/release.py}. Corre las
+pruebas (con el Python del sistema, sin Qt como en Copr, y en el entorno
+de uv de \texttt{uv.lock}; esto último necesita los paquetes
+\texttt{-devel} de la sección~\ref{sec:uv}, o \texttt{-{}-no-uv}),
+construye el RPM firmado, el ZIP y el código fuente, los firma, comprueba
+cada firma y deja los más recientes en \path{dist/}. Con
+\texttt{-{}-publish} también los publica, siempre en este orden: primero
+la construcción en Copr (si falla, no se publica nada más), luego la
+etiqueta firmada y la versión en GitHub, y al final el depósito en Zenodo
+(\texttt{-{}-no-zenodo} lo omite). \texttt{-{}-dry-run} muestra antes los
+pasos.
+
+\subsection{Desde las fuentes, con uv}
+\label{sec:uv}
+
+\index{uv@\texttt{uv}}\index{fuentes, correr desde las}%
+La carpeta del programa es también un proyecto de uv
+(\url{https://docs.astral.sh/uv/}), para correrlo y probarlo sin
+instalarlo. uv arma su propio entorno en \path{.venv}, con todas las
+bibliotecas y Python 3.14 o posterior. Allí se compilan
+\texttt{dbus-python} y PyGObject, que piden, una sola vez, estos paquetes:
+
+\begin{verbatim}
+sudo dnf install dbus-devel gobject-introspection-devel cairo-gobject-devel
+\end{verbatim}
+
+\noindent Luego, en la carpeta:
+
+\begin{verbatim}
+uv sync                          # hace .venv (--extra espanso: PyYAML)
+uv run py_abbr_app.py            # la ventana
+uv run py_abbr_settings.py       # el diálogo de configuración
+uv run py_abbr.py --expand ex isod
+uv run tools/test.py             # las pruebas
+\end{verbatim}
+
+\index{fusion@Fusion}\index{no-tray@\texttt{-{}-no-tray}}%
+\noindent El PyQt6 de uv trae su propio Qt, así que las ventanas se ven
+con el estilo Fusion y no con el del escritorio. Para probar esta copia
+junto a la instalada, que quizá esté corriendo, añada
+\texttt{-{}-no-tray}: \texttt{uv run py\_abbr\_app.py -{}-no-tray}
+(sección~\ref{sec:cli}). Para preguntarle a Claude por la API desde esta
+copia, \texttt{uv sync -{}-extra ai} instala la biblioteca de Anthropic.
+
+% ================================================================
+\section{Primeros pasos}
+\label{sec:first-steps}
+
+\subsection{La bienvenida}
+\label{sec:welcome}
+
+\index{primeros pasos}\index{bienvenida}%
+La primera vez que se abre la ventana (cuando nunca se ha usado
+\texttt{py-abbr}), antes de ella aparece un pequeño diálogo,
+\menu{Bienvenido a py-abbr}. Explica en dos frases cómo se usa y ofrece
+dejar listas tres cosas: la combinación de teclas que abre la ventana
+(\menu{Atajo}), el arranque con la sesión (\menu{Inicio}) y, en Plasma,
+cuando Klipper guarda el portapapeles, guardar el historial en
+\texttt{py-abbr} en su lugar (\menu{Portapapeles}). \menu{Hecho} aplica lo
+elegido; \menu{Omitir} deja todo como está. El diálogo no vuelve solo,
+pero puede abrirse otra vez con \menu{Primeros pasos…} en el menú del
+icono de la bandeja, o con \texttt{py-abbr app -{}-welcome}.
+
+\shot{welcome_es}{0.7}{La bienvenida, fuera de Plasma: el campo del atajo,
+  con la orden que conviene asignar en la configuración del teclado del
+  escritorio, y el arranque con la sesión, ya marcado.}
+
+\subsection{La combinación de teclas}
+\label{sec:shortcut}
+
+\index{atajo global}\index{meta+alt+espacio@\texttt{Meta+Alt+Espacio}}%
+La misma orden arranca el programa y muestra la ventana; después la
+muestra otra vez, o la esconde si está abierta:
+
+\begin{verbatim}
+py-abbr app                    # con el paquete de Fedora
+./py_abbr_app.py               # desde la carpeta del programa
+\end{verbatim}
+
+\noindent Por eso lo mejor es darle a esa orden una combinación de teclas
+global. Lo habitual es \key{Meta+Alt+Espacio} para la ventana, la que la
+bienvenida ya propone, y \key{Meta+V} para el historial del portapapeles
+(sección~\ref{sec:clipboard}).
+\begin{itemize}
+\item \emph{En Plasma}, en el diálogo de configuración, pestaña
+  \menu{Ventana}, haga clic en el campo \menu{Atajo}, pulse las teclas y
+  guarde. Un atajo que se haya dado antes en Preferencias del sistema
+  aparece allí, y pasa a la entrada propia de \texttt{py-abbr} cuando se
+  cambia, para que solo uno abra la ventana. Si otro programa ya tiene esas
+  teclas, nada cambia, y el diálogo dice cuál las tiene.
+\item \emph{En GNOME}, en \menu{Configuración\then Teclado\then Atajos de
+  teclado\then Atajos personalizados}, con la orden \texttt{py-abbr app}
+  (o la ruta completa de \texttt{py\_abbr\_app.py}).
+\end{itemize}
+
+\index{esquema de atajos}\index{kksrc@\texttt{py-abbr.kksrc}}\index{meta+v@\texttt{Meta+V}}%
+Para dar los dos atajos de una vez en Plasma, el paquete de Fedora y
+\texttt{install.sh} instalan un esquema de atajos. En Preferencias del
+sistema, \menu{Atajos\then Importar…}, elija en la lista
+\menu{py-abbr (Meta+Alt+Space, Meta+V)}. El esquema crea dos órdenes
+propias, «py-abbr window» y «py-abbr clipboard history», que corren
+\texttt{py-abbr app} y \texttt{py-abbr app -{}-clip} (con
+\texttt{install.sh}, el \texttt{py\_abbr\_app.py} de la carpeta). Es el
+archivo \path{/usr/share/kcmkeys/py-abbr.kksrc} (con \texttt{install.sh},
+\path{~/.local/share/kcmkeys/py-abbr.kksrc}). \key{Meta+V} es de Klipper:
+libérela antes (en \menu{Atajos}, la acción de Klipper que muestra los
+elementos del portapapeles en la posición del ratón). O no use el archivo
+para esa tecla: \texttt{py-abbr app -{}-replace-klipper} se la quita a
+Klipper y se la da al historial por sí solo (sección~\ref{sec:klipper}).
+
+\subsection{Escribir una abreviatura}
+\label{sec:first-abbr}
+
+\index{abreviaturas!escribir}\index{argumento}%
+En la ventana se escribe la abreviatura sola, sin palabra clave; en
+KRunner (que se abre con \key{Alt+Espacio} o \key{Alt+F2}), la palabra
+clave delante, \texttt{ex}. Mientras no se escribe nada, la ventana es
+solo la línea de búsqueda; los resultados se abren debajo en cuanto se
+empieza a escribir. Unos ejemplos, tal como se escriben en la ventana (en
+KRunner, con \texttt{ex} delante):
+\begin{itemize}
+\item \texttt{isod}: una abreviatura. Con \key{Intro}, la fecha de hoy
+  queda en el portapapeles.
+\item \texttt{is}: desde dos letras (el número puede cambiarse), aparecen
+  también las abreviaturas que empiezan así, debajo de la exacta.
+\item \texttt{fecha}: desde tres letras, se buscan también las palabras de
+  las descripciones y de las palabras clave de las abreviaturas, un poco
+  más abajo en la lista, y al final las palabras de su texto:
+  \texttt{regards} encuentra la abreviatura que escribe «Best regards».
+\item \texttt{date iso}: con varias palabras, las abreviaturas que las
+  tienen todas, en cualquier orden, en el nombre, la descripción, las
+  palabras clave o el texto.
+\item \texttt{upper hola mundo}: el texto que sigue a la abreviatura es su
+  \emph{argumento}. Muchas lo usan, y cuando no se escribe nada toman el
+  portapapeles.
+\end{itemize}
+
+\noindent Los nombres no distinguen mayúsculas: \texttt{ISOD} es lo mismo
+que \texttt{isod}. En KRunner, \texttt{ex} sola lista todas las
+abreviaturas con su resultado; en la ventana, \texttt{list}. El orden de
+los resultados se explica en la sección~\ref{sec:finding}.
+
+\subsection{\key{Intro} y \key{Ctrl+Intro}}
+\label{sec:enter}
+
+\index{intro@\texttt{Intro}}\index{ctrl+intro@\texttt{Ctrl+Intro}}\index{copiar}\index{pegar}\index{notificaciones}%
+\key{Intro} copia el resultado. En la ventana, \key{Ctrl+Intro} lo copia,
+cierra la ventana y lo pega donde se estaba escribiendo, medio segundo
+después. En KRunner, y también en la ventana, \texttt{|paste} al final de
+lo escrito hace que \key{Intro} pegue además de copiar:
+\texttt{isod|paste} (sección~\ref{sec:paste}).
+
+Después de cada copia, una pequeña notificación del escritorio muestra lo
+copiado. Puede apagarse (\texttt{notify = false}, o
+\menu{Notificaciones} en la pestaña \menu{General}). Las abreviaturas que
+solo se calculan al pulsar \key{Intro}, y los errores, avisan siempre,
+porque su resultado no se ve antes.
+
+% ================================================================
+\section{La ventana}
+\label{sec:window}
+
+\index{ventana}%
+\texttt{py\_abbr\_app.py} es una pequeña ventana de búsqueda con las mismas
+abreviaturas, los mismos filtros y el mismo archivo de configuración que
+KRunner. Funciona en Plasma y en otros escritorios, como GNOME, y necesita
+PyQt6 o PySide6. Se abre con la orden de la sección~\ref{sec:shortcut}. La
+ventana y KRunner pueden usarse a la vez: leen el mismo archivo y cuentan
+juntos los usos de cada abreviatura.
+
+\subsection{Buscar}
+\label{sec:window-search}
+
+\index{busqueda@búsqueda}\index{ordenes propias@órdenes propias}%
+En la ventana no se escribe la palabra clave: \texttt{isod},
+\texttt{sig Ana}, \texttt{|upper texto}, \texttt{case texto},
+\texttt{clip palabra}, \texttt{settings} o \texttt{help} van directamente.
+Para ver todas las abreviaturas, escriba \texttt{list}. Las letras
+escritas aparecen en negrita en los resultados, para que se vea por qué
+está cada uno. Una abreviatura que pregunta algo antes de dar su resultado
+lleva «…» tras su título. Cuando nada coincide, una línea gris en la lista
+sugiere qué probar.
+
+\index{tab@\texttt{Tab}}%
+\key{Tab} completa en la línea de búsqueda el nombre de la abreviatura,
+el filtro o la orden elegidos. \key{Arriba}, \key{Abajo}, \key{RePág} y
+\key{AvPág} se mueven en la lista. Las nueve primeras filas llevan su
+número a la izquierda, y \key{Alt+1} … \key{Alt+9} copian la fila de ese
+número.
+
+\subsection{La vista previa y la línea de teclas}
+\label{sec:window-preview}
+
+\index{vista previa}\index{linea de teclas@línea de teclas}\index{f1@\texttt{F1}}%
+Debajo de la lista se ve el resultado entero antes de copiarlo; para las
+abreviaturas que preguntan algo o que se calculan con \key{Intro}, se ve
+su plantilla. Con \texttt{format = "markdown"} o \texttt{"html"}, la vista
+previa muestra el texto ya con formato, como se pegará.
+
+Más abajo, la línea de teclas da las del resultado elegido y lo que
+\key{Intro} hace con él («Intro copia», «Intro pregunta y copia»,
+«Intro abre», «Intro le pregunta a Claude»). \key{F1} muestra todas las
+teclas, y otra vez \key{F1} vuelve a las pocas del resultado. La tabla
+completa está en la sección~\ref{sec:keys}.
+
+\index{ventana!tamano@tamaño}%
+La ventana es tan alta como lo que muestra: la lista se encoge a sus
+resultados (hasta \texttt{rows}) y la vista previa a su texto (hasta
+\texttt{preview\_lines}); crece hacia abajo, así que la línea de búsqueda
+no se mueve.
+
+\subsection{Las teclas que copian y pegan}
+\label{sec:window-keys}
+
+\index{ctrl+c@\texttt{Ctrl+C}}\index{alt+t@\texttt{Alt+T}}\index{plantilla}\index{pegar!sin formato}%
+\key{Intro} copia el resultado; \key{Ctrl+Intro} lo copia, cierra la
+ventana y lo pega en la ventana donde se estaba (medio segundo después).
+\key{Ctrl+Mayús+Intro} hace lo mismo, pero pega el texto sin formato,
+también para una abreviatura con \texttt{format = "markdown"} o
+\texttt{"html"}. \key{Ctrl+C} copia el resultado y deja la ventana
+abierta, para copiar más de una cosa; si hay texto seleccionado en la
+línea de búsqueda, copia ese texto, como siempre. \key{Alt+T} copia la
+plantilla de la abreviatura, no su resultado. \key{Esc} cierra la ventana,
+que se cierra también al hacer clic en otra.
+
+\subsection{Grupos}
+\label{sec:window-groups}
+
+\index{grupos}\index{almohadilla@\texttt{\#} (grupos)}%
+\texttt{\#} sola lista todas las abreviaturas por grupo, cada grupo bajo su
+nombre; las que no tienen grupo van al final, bajo «General».
+\texttt{\#lat} lista solo los grupos cuyo nombre empieza por «lat», y
+\texttt{\#lat sig} busca \texttt{sig} solo en ellos. En una búsqueda
+normal, cuando los resultados vienen de más de un grupo, también aparecen
+juntos bajo el nombre de su grupo, como en KRunner;
+\texttt{group\_headers = false} en \texttt{[window]} quita esos nombres.
+
+\shot{groups_es}{0.75}{\texttt{\#lookup}: solo el grupo «Lookup», con su
+  nombre encima. La primera fila abre una carpeta, por eso la línea de
+  teclas dice «Intro abre».}
+
+\subsection{Las búsquedas de antes y las recientes}
+\label{sec:window-recent}
+
+\index{busquedas anteriores@búsquedas anteriores}\index{ctrl+arriba@\texttt{Ctrl+Arriba}}\index{recientes}%
+\key{Ctrl+Arriba} y \key{Ctrl+Abajo} traen de vuelta lo que se escribió
+antes: las búsquedas tras las cuales se eligió un resultado, las últimas
+100, las más viejas con \key{Ctrl+Arriba}. Solo salen las que contienen lo
+que hay en la línea: escriba \texttt{ai} y \key{Ctrl+Arriba} encuentra las
+cadenas \texttt{|ai(…)} de antes. Seguir escribiendo detiene el recorrido.
+Se guardan en \path{~/.local/state/py-abbr/searches.json}.
+
+Si se quiere, la ventana muestra al abrirse las últimas abreviaturas
+usadas (\menu{Recientes} en la pestaña \menu{Ventana}, con cuántas); si
+no, es solo la línea de búsqueda hasta que se escribe.
+
+\subsection{El ratón y arrastrar}
+\label{sec:window-mouse}
+
+\index{raton@ratón}\index{arrastrar}%
+Un clic elige un resultado, un doble clic lo copia, el botón del medio lo
+pega y el botón derecho abre un menú con todas las acciones
+(\menu{Copiar}, \menu{Copiar y dejar la ventana abierta},
+\menu{Copiar, cerrar y pegar}, \menu{Pegar sin formato},
+\menu{Copiar la plantilla}, \menu{Editar la abreviatura} y, en el
+historial, \menu{Fijar o soltar} y \menu{Borrar del historial}).
+
+Un resultado puede arrastrarse a otro programa: a un documento, a un
+correo, al navegador (una abreviatura con \texttt{action = "open"} cae como
+enlace), o una imagen del historial al gestor de archivos. Las
+abreviaturas con formato caen con su formato, donde el programa lo acepte.
+Las que preguntan algo, o que se calculan con \key{Intro}, no pueden
+arrastrarse, porque aún no tienen resultado.
+
+\index{mover la ventana}%
+La ventana no tiene barra de título: \key{Alt}+clic y arrastrar, en
+cualquier parte de ella, la mueve. La próxima vez que se abra estará de
+nuevo en su lugar de siempre.
+
+\subsection{Editar y crear abreviaturas}
+\label{sec:window-edit}
+
+\index{alt+e@\texttt{Alt+E}}\index{ctrl+n@\texttt{Ctrl+N}}\index{abreviaturas!nueva}%
+\key{Alt+E} abre la abreviatura elegida en el diálogo de configuración.
+\key{Ctrl+N} hace una abreviatura nueva: el diálogo se abre con ella,
+nombrada como la palabra escrita en la línea y con el texto del
+portapapeles; si el nombre ya existe, abre esa. \key{Ctrl+,} abre el
+diálogo de configuración, que está también en el menú del icono de la
+bandeja. Estas teclas y las de copiar se cambian en la pestaña
+\menu{Teclas} (sección~\ref{sec:settings-keys}).
+
+\subsection{El icono de la bandeja}
+\label{sec:tray}
+
+\index{bandeja del sistema}\index{icono}\index{appindicator@AppIndicator}\index{quit@\texttt{-{}-quit}}%
+El programa se queda corriendo en segundo plano, así que la ventana abre
+rápido. Si el escritorio tiene bandeja del sistema, allí hay un icono con
+un menú: \menu{Abrir}, \menu{Configuración…}, \menu{Primeros pasos…},
+\menu{Ayuda}, \menu{Lista de py-abbr}, las \menu{Copias recientes} y
+\menu{Pausar el historial} (sección~\ref{sec:clipboard}) y \menu{Salir}.
+El icono es una pequeña tecla con «ab» y tres puntos, del color del texto
+del tema. La entrada del menú de aplicaciones tiene la misma tecla, blanca
+con letras oscuras, para que se vea en menús claros y oscuros. En GNOME, la
+bandeja necesita la extensión AppIndicator. Sin el icono, el programa se
+cierra con \texttt{py\_abbr\_app.py -{}-quit} (o \texttt{py-abbr app
+-{}-quit}).
+
+\subsection{La posición y la apariencia}
+\label{sec:window-position}
+
+\index{posicion de la ventana@posición de la ventana}\index{kwin@KWin!script}%
+La ventana se abre centrada en la parte de arriba de la pantalla, como
+KRunner, o en el medio. En X11 el programa la pone allí; en Wayland un
+programa no puede hacerlo, así que en Plasma se encarga un pequeño script
+de KWin, y en otros escritorios de Wayland decide el escritorio.
+
+La letra, los colores, la densidad de la lista, la opacidad, las esquinas,
+el borde, la sombra y la animación se eligen en la pestaña
+\menu{Apariencia}; el ancho, el alto de la lista, la vista previa, el
+cierre al perder el foco, el icono y el arranque con la sesión, en la
+pestaña \menu{Ventana} (secciones~\ref{sec:settings-window}
+y~\ref{sec:settings-look}). La ventana toma los cambios en cuanto se
+guardan.
+
+% ================================================================
+\section{Copiar y pegar}
+\label{sec:paste}
+
+\index{copiar}\index{pegar}\index{paste@\texttt{"|paste}}%
+\key{Intro} \emph{copia} el resultado. Para que además lo \emph{pegue},
+escriba \texttt{|paste} al final de la consulta (aquí, como en KRunner):
+
+\begin{verbatim}
+ex isod|paste           la abreviatura
+ex sig Ana|paste        también con un argumento
+ex |upper|paste         una cadena de filtros sobre el portapapeles
+ex |upper|paste texto   ... o sobre un texto
+ex |paste               el portapapeles tal como está
+\end{verbatim}
+
+\noindent El resultado dice «Intro pega», así que se sabe antes de
+pulsar \key{Intro}. Sin \texttt{|paste} no se pega nada, solo se copia.
+En la ventana, \key{Ctrl+Intro} hace lo mismo sin escribir nada más.
+
+\subsection{El portal de control remoto}
+\label{sec:portal}
+
+\index{portal de control remoto}\index{permiso para pegar}\index{portal-token@\texttt{portal-token}}%
+Para pegar, el programa pulsa \key{Ctrl+V} en la ventana que se estaba
+usando antes de KRunner o de su propia ventana. En Wayland un programa no
+puede mandar teclas a otras ventanas por su cuenta; \texttt{py-abbr} usa
+el portal de «control remoto» de Plasma, así que no hace falta instalar
+nada. La primera vez que pega, Plasma pregunta si el programa puede
+controlar el teclado: diga que sí y elija recordarlo. El permiso se guarda
+en \path{~/.local/state/py-abbr/portal-token}; si borra ese archivo, se
+pregunta otra vez.
+
+\subsection{\texttt{ydotool} y los demás}
+\label{sec:ydotool}
+
+\index{ydotool@\texttt{ydotool}}\index{wtype@\texttt{wtype}}\index{xdotool@\texttt{xdotool}}%
+Si el portal no funciona (o se le dijo que no), el programa prueba
+\texttt{ydotool}, que necesita su servicio:
+
+\begin{verbatim}
+sudo dnf install ydotool
+sudo systemctl enable --now ydotool
+\end{verbatim}
+
+\noindent \texttt{wtype} funciona en algunos compositores, pero en KWin
+normalmente no. En X11 se usa también \texttt{xdotool}. Si nada funciona,
+el texto queda en el portapapeles y una notificación explica por qué no se
+pegó.
+
+\subsection{Las terminales}
+\label{sec:terminals}
+
+\index{terminales}\index{ctrl+mayus+v@\texttt{Ctrl+Mayús+V}}%
+Casi todas las terminales pegan con \key{Ctrl+Mayús+V}, no con
+\key{Ctrl+V}. Antes de pegar, el programa le pregunta a KWin qué ventana
+tiene el foco, y para estos programas usa \key{Ctrl+Mayús+V}: Konsole,
+Yakuake, kitty, Alacritty, foot, WezTerm, Ghostty, GNOME Terminal y
+Console, Ptyxis, Tilix, Terminator, xterm, Hyper, cool-retro-term,
+Contour y Rio. Si KWin no responde en medio segundo, se usa
+\key{Ctrl+V}. En X11 la pregunta se hace con \texttt{xprop}. En GNOME con
+Wayland nadie puede saber qué ventana tiene el foco, así que allí se pega
+siempre con \key{Ctrl+V}; para una terminal, use \key{Intro} y pegue
+usted mismo.
+
+\index{paste_keys@\texttt{[paste\_keys]}}\index{clase de ventana}%
+Para otros programas, las teclas pueden indicarse en una tabla
+\texttt{[paste\_keys]} del archivo de configuración:
+
+\begin{verbatim}
+[paste_keys]
+"org.example.app" = "shift+insert"
+\end{verbatim}
+
+\noindent El nombre es la clase de ventana o el nombre del archivo
+\texttt{.desktop} del programa (en Plasma se ve en el diálogo de reglas
+de ventana, con el botón que detecta las propiedades de una ventana). Las teclas
+posibles son \texttt{ctrl+v}, \texttt{ctrl+shift+v} y
+\texttt{shift+insert}.
+
+\subsection{El cursor: \texttt{\{cursor\}}}
+\label{sec:cursor}
+
+\index{marcadores!cursor@\texttt{cursor}}\index{cursor}%
+Con \texttt{\{cursor\}} en una abreviatura se decide dónde queda el cursor
+después de pegar. Por ejemplo, \verb|\emph{{{cursor}}}| pega
+\verb|\emph{}| y deja el cursor entre las llaves, listo para escribir. El
+programa lo consigue pulsando la flecha \key{Izquierda} las veces que haga
+falta. Cuando el texto solo se copia, \texttt{\{cursor\}} simplemente
+desaparece; en el texto con formato no se tiene en cuenta.
+
+\subsection{Devolver el portapapeles}
+\label{sec:restore}
+
+\index{restore_clipboard@\texttt{restore\_clipboard}}\index{portapapeles!devolver}%
+Después de pegar, el portapapeles queda como estaba: medio segundo más
+tarde \texttt{py-abbr} devuelve lo que se había copiado (como texto
+simple, o la imagen, si era una imagen de su historial), y la abreviatura
+pegada no entra en el historial del portapapeles. Así puede pegarse una
+abreviatura en medio de otras copias. \texttt{restore\_clipboard = false}
+en \texttt{[settings]} (\menu{Al pegar}, en la pestaña \menu{General})
+deja la abreviatura en el portapapeles, como antes de la 4.4.0. Pegar una
+entrada del historial es distinto: esa sí se queda en el portapapeles,
+porque para eso se eligió.
+
+% ================================================================
+\section{Órdenes propias}
+\label{sec:builtins}
+
+\index{ordenes propias@órdenes propias}%
+Estas palabras funcionan siempre, aunque haya una abreviatura con el mismo
+nombre. En la ventana se escriben solas; en KRunner, tras la palabra clave
+(\texttt{ex help}). Si KRunner no usa palabra clave (\texttt{prefix}
+vacío), siguen funcionando con \texttt{ex}.
+
+\subsection{\texttt{settings}, \texttt{help} y \texttt{list}}
+\label{sec:help-list}
+
+\index{settings@\texttt{settings}}\index{help@\texttt{help}}\index{list@\texttt{list}}\index{pagina de ayuda@página de ayuda}\index{pagina de la lista@página de la lista}%
+\texttt{settings} abre el diálogo de configuración
+(sección~\ref{sec:settings}). \texttt{help} (o \texttt{?}) abre en el
+navegador la página de ayuda, y \texttt{list} la página con todas las
+abreviaturas, su plantilla y su resultado en ese momento. Las dos páginas
+se hacen en el acto a partir del código y de la configuración, así que
+siempre están al día; están en inglés, en cualquier idioma de la
+interfaz.
+\begin{itemize}
+\item \emph{La ayuda} explica el uso, todos los marcadores (con su
+  resultado del momento, cuando tiene sentido), todos los filtros con un
+  ejemplo calculado de cada uno, los estilos de comillas y la
+  configuración.
+\item \emph{La lista} tiene un resumen, un campo de búsqueda (en nombres,
+  descripciones, palabras clave, alias, grupos y plantillas), botones para
+  mostrar solo algunas clases (las que toman texto escrito, las que usan
+  el portapapeles, las que preguntan, las que se calculan con
+  \key{Intro}, las que tienen formato, las que abren enlaces, las que se
+  sugieren por el portapapeles, las que corren órdenes, las que tienen
+  errores) y una tabla con la plantilla (con colores y enlaces), el
+  resultado del momento, un ejemplo con texto escrito, las preguntas del
+  formulario y cuántas veces se ha usado cada una. Se ordena por grupo o
+  por uso, y un clic en un nombre copia lo que hay que escribir en
+  KRunner.
+\end{itemize}
+
+\noindent Cuando una abreviatura no funciona con lo que hay en el
+portapapeles (por ejemplo, \texttt{roman} con una fecha), la página lo dice
+en gris, sin marcarlo como error.
+
+\subsection{\texttt{case}}
+\label{sec:case}
+
+\index{case@\texttt{case}}\index{mayusculas y minusculas@mayúsculas y minúsculas}%
+\texttt{case Algún Texto} muestra el texto en cada estilo de mayúsculas:
+MAYÚSCULAS, minúsculas, título, oración, \texttt{snake\_case},
+\texttt{camelCase}, \texttt{Train-Case} y otros, hasta veinte; cuando dos
+estilos dan lo mismo, se muestra una vez. Sin texto, usa el portapapeles.
+Se elige uno y se pulsa \key{Intro}.
+
+\subsection{\texttt{emoji}}
+\label{sec:emoji}
+
+\index{emoji@\texttt{emoji}}\index{cldr@CLDR}\index{emoji_languages@\texttt{emoji\_languages}}%
+\texttt{emoji palabra} busca emojis por sus nombres y palabras clave:
+\texttt{emoji star} da la estrella y la estrella brillante,
+\texttt{emoji heart} el corazón y los demás corazones,
+\texttt{emoji flag colombia} la bandera de Colombia. Cada palabra escrita
+debe ser el comienzo de una palabra del nombre o de las palabras clave;
+primero salen los nombres, luego las palabras clave, hasta treinta. Busca
+en inglés, en el idioma de la interfaz y en los idiomas de
+\texttt{emoji\_languages} (con \texttt{["es"]},
+\texttt{emoji estrella}). Las variantes con un tono de piel salen solo
+cuando una palabra las pide (\texttt{emoji thumbs up medium}).
+\key{Intro} copia el emoji elegido.
+
+Los nombres son los del CLDR de Unicode, del paquete
+\texttt{cldr-emoji-annotation} de Fedora, que el RPM recomienda; sin él,
+se usan los nombres ingleses de Unicode.
+
+\shot{emoji_es}{0.75}{\texttt{emoji star}, con la interfaz en español: los
+  nombres y las palabras clave de cada emoji en español, y el emoji
+  dibujado como icono de su fila.}
+
+\subsection{\texttt{char}}
+\label{sec:char}
+
+\index{char@\texttt{char}}\index{unicode@Unicode!nombres}\index{caracteres}%
+\texttt{char nombre} busca caracteres por su nombre en Unicode, en inglés:
+\texttt{char alpha} da α, \texttt{char e acute} da é, \texttt{char em dash}
+da —. Cada palabra escrita debe estar en el nombre; las palabras enteras y
+los nombres cortos van primero, hasta treinta. Un código
+(\texttt{char U+00E9}) da ese carácter, y un carácter pegado después de
+\texttt{char} muestra su nombre y su código. \key{Intro} copia el
+carácter.
+
+\shot{char_es}{0.75}{\texttt{char macron a}: las letras con macrón, cada
+  una con su código y su nombre en Unicode.}
+
+\subsection{\texttt{calc}}
+\label{sec:calc}
+
+\index{calc@\texttt{calc}}\index{calculos@cálculos}%
+\texttt{calc} no es una orden propia sino una de las abreviaturas de
+ejemplo, \verb+{input|calc}+, pero se usa como si lo fuera:
+\texttt{calc 2*(3+4)/7} da \texttt{2}. Acepta las operaciones del filtro
+\texttt{calc} (sección~\ref{sec:filters}): \texttt{+ - * / // \% **},
+paréntesis, \texttt{round(x, n)} y \texttt{abs(x)}. Sin texto, calcula lo
+que hay en el portapapeles.
+
+\shot{calc_es}{0.75}{\texttt{calc 2*(3+4)/7}: el resultado, ya listo para
+  copiar.}
+
+\subsection{Cadenas de filtros}
+\label{sec:filter-chains}
+
+\index{filtros!cadenas}%
+\texttt{|filtro|filtro texto} aplica cualquier cadena de filtros
+(sección~\ref{sec:filters}) al texto escrito, o al portapapeles si no se
+escribe nada. Por ejemplo, \texttt{|unhyphen|join} limpia un texto
+copiado de un PDF, y \verb/|replace(" ", "_") a b c/ da
+\texttt{a\_b\_c}.
+
+Cuando el nombre del último filtro no está completo, se ofrecen todos los
+filtros que empiezan así, cada uno con su resultado, para elegir:
+\texttt{|tr} muestra \texttt{|train}, y \texttt{|} solo muestra todos. Una
+cadena que contiene \texttt{sh(…)} solo se ejecuta al pulsar \key{Intro},
+nunca mientras se escribe, para que una orden no corra a medio escribir.
+
+\shot{filters_es}{0.75}{\texttt{title el nombre de la rosa}: la abreviatura
+  de ejemplo \texttt{title}, que aplica el filtro \texttt{title} al texto
+  escrito.}
+
+\subsection{\texttt{clip}}
+\label{sec:clip}
+
+\index{clip@\texttt{clip}}%
+\texttt{clip} muestra el historial del portapapeles, y \texttt{clip
+palabra} busca en él, sin distinguir mayúsculas ni tildes. \key{Intro}
+copia otra vez la entrada elegida. Con el historial de Klipper muestra
+hasta treinta entradas. El historial propio de \texttt{py-abbr} se explica
+en la sección siguiente.
+
+% ================================================================
+\section{El historial del portapapeles}
+\label{sec:clipboard}
+
+\index{portapapeles!historial}\index{historial del portapapeles}%
+\texttt{py-abbr} guarda su propio historial de lo que se copia, así que no
+hace falta Klipper ni ningún otro gestor del portapapeles. Guarda textos e
+imágenes y, si se quiere, también lo que solo se selecciona (la selección
+primaria). En la ventana se ve con \texttt{clip} (en KRunner,
+\texttt{ex clip}), y una palabra después busca en él:
+\texttt{clip factura}.
+
+\index{clip (opción)@\texttt{-{}-clip}}\index{meta+v@\texttt{Meta+V}}%
+Para un atajo como \key{Meta+V}, dé un atajo global a esta orden, que abre
+la ventana directamente en el historial:
+
+\begin{verbatim}
+py-abbr app --clip              # con el paquete de Fedora
+./py_abbr_app.py --clip         # desde la carpeta
+\end{verbatim}
+
+\noindent En Plasma, el campo \menu{Atajo} de la pestaña
+\menu{Portapapeles} del diálogo de configuración lo hace por usted, como
+el de la pestaña \menu{Ventana} lo hace para la ventana.
+
+\shot{clipboard_es}{0.75}{\texttt{clip}: el historial, con el contenido
+  actual del portapapeles primero, y bajo cada entrada cuándo se copió y
+  desde qué programa.}
+
+\subsection{Las entradas}
+\label{sec:clip-entries}
+
+\index{fijar}\index{ctrl+p@\texttt{Ctrl+P}}\index{mayus+supr@\texttt{Mayús+Supr}}%
+En el historial, \key{Intro} copia una entrada, \key{Ctrl+Intro} la pega,
+\key{Ctrl+P} la fija (una entrada fijada no se descarta nunca, y va
+primero) y \key{Mayús+Supr} la borra. El botón derecho tiene las mismas
+acciones. \key{Ctrl+N} hace una abreviatura nueva con el texto de la
+entrada: el diálogo de configuración se abre con ella, y sus llaves van
+dobladas, para que sigan siendo llaves y no se tomen por marcadores.
+\begin{description}
+\item[Varias a la vez.] \key{Mayús+Arriba} y \key{Mayús+Abajo} (o
+  \key{Ctrl}+clic, \key{Mayús}+clic) eligen más de una entrada;
+  \key{Intro} las copia juntas y \key{Ctrl+Intro} las pega, una por línea,
+  en el orden de la lista.
+\item[Editar y anotar.] \key{Alt+E} abre la entrada, \menu{Editar la
+  entrada}: se le cambia el texto o se le pone una nota. La nota aparece
+  bajo la entrada y \texttt{clip} la encuentra, así que una palabra en una
+  nota sirve de etiqueta (\texttt{clip factura} encuentra las entradas con
+  «factura» en el texto o en la nota). De una imagen solo puede cambiarse
+  la nota.
+\item[Cuándo y dónde.] Bajo cada entrada se ve cuándo se copió por última
+  vez y desde qué programa («copiado hace 5 min en kate»), donde el
+  escritorio lo dice (KWin, X11).
+\item[Solo algunas.] \texttt{clip img} lista las imágenes,
+  \texttt{clip pin} las entradas fijadas y \texttt{clip today} lo copiado
+  hoy (también \texttt{clip imagen}, \texttt{clip fijadas},
+  \texttt{clip hoy}). Una palabra después busca entre ellas:
+  \texttt{clip hoy factura}.
+\item[Desde la bandeja.] El menú del icono de la bandeja tiene las diez
+  últimas copias, en \menu{Copias recientes}: un clic copia una otra vez.
+\end{description}
+
+\subsection{Dónde se guarda, y lo que no se guarda}
+\label{sec:clip-storage}
+
+\index{clipboard.sqlite3@\texttt{clipboard.sqlite3}}\index{contrasenas@contraseñas}\index{expresiones regulares}\index{pausar el historial}%
+El historial lo guarda la ventana, así que la ventana debe estar
+corriendo: iníciela con la sesión (pestaña \menu{Ventana} de la
+configuración). Queda en \path{~/.local/state/py-abbr/clipboard.sqlite3},
+y las imágenes al lado, en \path{clipboard-images/}. Algunas cosas no se
+guardan nunca, o solo como se indique:
+\begin{description}
+\item[Contraseñas.] Lo que un gestor de contraseñas (como KeePassXC) marca
+  como secreto no se guarda nunca.
+\item[Los programas excluidos,] por su clase de ventana (\menu{Menos de},
+  en la pestaña \menu{Portapapeles}).
+\item[Las copias grandes.] Lo que pasa de 5~MB no se guarda (el límite
+  puede cambiarse).
+\item[Los textos que se describan] con expresiones regulares
+  (\menu{No si coincide con}, una por línea; \texttt{ignore} en el
+  archivo): por ejemplo \verb|^\d{6}$| para los códigos de seis cifras que
+  mandan algunos sitios, o \verb|(?i)iban| para todo lo que nombre un
+  IBAN.
+\item[Las entradas viejas.] Con \menu{Olvidar tras}
+  (\texttt{max\_age\_days}), las entradas que no se usan en tantos días se
+  borran; las fijadas se quedan. Con 0 (\menu{Nunca}, lo predeterminado)
+  se guardan siempre.
+\item[Cualquier cosa, por un rato.] En el menú del icono de la bandeja,
+  \menu{Pausar el historial} no guarda nada durante 5 minutos
+  (\menu{Durante 5 minutos}), una hora (\menu{Durante una hora}) o hasta
+  elegir \menu{Reanudar el historial} (\menu{Hasta que lo reanude}); el
+  texto emergente del icono lo dice mientras dura la pausa. Desde un
+  script, \texttt{py-abbr app -{}-pause-history 10} (en minutos; sin
+  número, hasta \texttt{py-abbr app -{}-resume-history}).
+\end{description}
+
+\index{keep_contents@\texttt{keep\_contents}}%
+Cuando se cierra el programa que copió algo, el portapapeles queda vacío;
+\texttt{py-abbr} devuelve entonces lo último que se copió (esto puede
+apagarse).
+
+\subsection{Cómo mira el portapapeles}
+\label{sec:clip-watch}
+
+\index{wl-paste@\texttt{wl-paste}}\index{data control@«data control»}\index{xwayland@XWayland}%
+En Wayland usa \texttt{wl-paste -{}-watch} (de \texttt{wl-clipboard}), que
+necesita el protocolo «data control» del escritorio: lo tienen KWin y los
+escritorios de wlroots (Sway, Hyprland…). GNOME no lo tiene, así que allí,
+y en X11, un pequeño ayudante mira el portapapeles de X11 (en GNOME, por
+XWayland). Las ideas vienen de CopyQ, cliphist, GPaste y otros gestores
+del portapapeles; los créditos están en \texttt{docs/TERCEROS\_es.md}.
+
+\subsection{El historial de py-abbr o el de Klipper}
+\label{sec:klipper}
+
+\index{klipper@Klipper}\index{replace-klipper@\texttt{-{}-replace-klipper}}\index{use-klipper@\texttt{-{}-use-klipper}}%
+En Plasma, Klipper guarda también un historial. Dos programas que guardan
+el portapapeles pueden pisarse, así que con el historial de
+\texttt{py-abbr} conviene apagar Klipper. Una sola orden lo hace todo
+(\texttt{install.sh} pregunta si correrla; con el RPM, córrala usted una
+vez):
+
+\begin{verbatim}
+py-abbr app --replace-klipper     # o ./py_abbr_app.py --replace-klipper
+\end{verbatim}
+
+\noindent Quita el Portapapeles de la bandeja del sistema, le quita
+\key{Meta+V} a Klipper y se lo da a \texttt{py-abbr app -{}-clip} (salvo
+que otro atajo ya tenga \key{Meta+V}: entonces lo avisa), pone
+\texttt{history = "own"} y arranca la ventana con la sesión. Klipper, que
+corre dentro del escritorio de Plasma, se detiene del todo en el próximo
+ingreso. Para volver atrás:
+
+\begin{verbatim}
+py-abbr app --use-klipper
+\end{verbatim}
+
+\noindent A mano, lo mismo es: clic derecho en el icono del portapapeles de
+la bandeja, configurar la bandeja del sistema, sus entradas, y
+el Portapapeles desactivado; luego, en Preferencias del sistema,
+\menu{Atajos}, quitarle \key{Meta+V} al Portapapeles y dárselo a una orden
+nueva, \texttt{py-abbr app -{}-clip}. Quien prefiera Klipper elige
+\menu{El de Klipper (Plasma)} en la pestaña \menu{Portapapeles}
+(\texttt{history = "klipper"}); entonces \texttt{clip} lista el historial
+de Klipper, como antes.
+
+\subsection{Los ajustes del historial}
+\label{sec:clip-settings}
+
+\index{clipboard@\texttt{[clipboard]}}%
+Están en la tabla \texttt{[clipboard]} del archivo, y el diálogo los
+escribe desde su pestaña \menu{Portapapeles}
+(sección~\ref{sec:settings-clipboard}):
+
+\begin{verbatim}
+[clipboard]
+history = "own"
+max_items = 200
+max_size_mb = 5.0
+images = true
+keep_contents = true
+primary = false
+sync_selection = false
+exclude = []
+ignore = []
+max_age_days = 0
+\end{verbatim}
+
+\begin{longtable}{@{}>{\raggedright}p{0.25\textwidth}>{\raggedright}p{0.14\textwidth}p{0.53\textwidth}@{}}
+\toprule
+Ajuste & Valor inicial & Qué hace\\
+\midrule
+\endhead
+\texttt{history} & \texttt{"own"} & \texttt{"own"}: el historial lo guarda
+\texttt{py-abbr} (la ventana debe estar corriendo). \texttt{"klipper"}: el
+de Klipper, como antes.\\
+\texttt{max\_items} & \texttt{200} & Entradas guardadas, de 10 a 5000. Las
+fijadas no cuentan.\\
+\texttt{max\_size\_mb} & \texttt{5.0} & Lo copiado más grande no se
+guarda.\\
+\texttt{images} & \texttt{true} & Guardar también imágenes.\\
+\texttt{keep\_contents} & \texttt{true} & Devolver la última entrada
+cuando el portapapeles se vacía.\\
+\texttt{primary} & \texttt{false} & Guardar también lo que solo se
+selecciona. Una selección que crece mientras se arrastra es una sola
+entrada.\\
+\texttt{sync\_selection} & \texttt{false} & La selección y el portapapeles
+a la par: lo seleccionado se copia (un momento después de dejar de
+seleccionar), y lo copiado queda seleccionado, para que el botón del medio
+lo pegue. Lo seleccionado entra en el historial como una copia.\\
+\texttt{exclude} & \texttt{[]} & Programas (clase de ventana o nombre del
+archivo \texttt{.desktop}) cuyas copias no se guardan, por ejemplo
+\texttt{["org.keepassxc.keepassxc"]}.\\
+\texttt{ignore} & \texttt{[]} & Expresiones regulares (de Python): un
+texto copiado que coincida con alguna no se guarda, por ejemplo
+\verb|['^\d{6}$']|. Van entre comillas simples, para que las barras
+invertidas se queden.\\
+\texttt{max\_age\_days} & \texttt{0} & Las entradas que no se usan en
+tantos días se olvidan (las fijadas se quedan). \texttt{0}: nunca.\\
+\bottomrule
+\end{longtable}
+
+% ================================================================
+\section{Escribir abreviaturas}
+\label{sec:config}
+
+\subsection{El archivo de configuración}
+\label{sec:config-file}
+
+\index{archivo de configuracion@archivo de configuración}\index{abbreviations.toml@\texttt{abbreviations.toml}}\index{toml@TOML}%
+Todo está en \path{~/.config/py-abbr/abbreviations.toml}, en formato TOML
+(\url{https://toml.io}). Puede editarse a mano o con el diálogo de
+configuración (sección~\ref{sec:settings}). El programa lo lee otra vez
+por sí solo después de cada cambio, desde la tecla siguiente que se pulse
+en KRunner o en la ventana; no hay que reiniciar nada. Si el archivo tiene
+un error, se queda con la última versión buena, y el error aparece en el
+diálogo de configuración y en los registros.
+
+El archivo tiene estas partes:
+\begin{itemize}
+\item \texttt{[settings]}, los ajustes generales
+  (sección~\ref{sec:settings-general});
+\item \texttt{[window]}, solo para la ventana
+  (secciones~\ref{sec:settings-window} a~\ref{sec:settings-keys});
+\item \texttt{[clipboard]}, el historial del portapapeles
+  (sección~\ref{sec:clip-settings});
+\item \texttt{[ai]}, cómo se le pregunta a Claude (sección~\ref{sec:ai});
+\item \texttt{[abbr]}, las abreviaturas;
+\item y, si hace falta, \texttt{[paste\_keys]}, los programas que pegan con
+  otras teclas (sección~\ref{sec:terminals}).
+\end{itemize}
+
+\subsection{\texttt{[abbr]}: la forma simple y la tabla}
+\label{sec:abbr}
+
+\index{abbr@\texttt{[abbr]}}\index{abreviaturas!forma simple}\index{abreviaturas!tabla}%
+Cada abreviatura es una línea simple:
+
+\begin{verbatim}
+[abbr]
+em = "—"
+isod = { text = "{date}", description = "Today's date (ISO)" }
+\end{verbatim}
+
+\noindent o una tabla con más campos:
+
+\begin{verbatim}
+[abbr.logeion]
+text = "https://logeion.uchicago.edu/{input|strip|urlencode}"
+description = "Look up a Latin or Greek word in Logeion"
+icon = "accessories-dictionary"
+action = "open"
+group = "Lookup"
+\end{verbatim}
+
+\noindent Las líneas simples deben ir antes de las tablas, porque así
+funciona TOML. Los textos largos pueden ir entre tres comillas:
+\texttt{"""…"""} (con secuencias de escape) o \texttt{'''…'''} (literal,
+sin escapes; muy práctico para LaTeX).
+
+\subsection{Los campos de una abreviatura}
+\label{sec:fields}
+
+\index{abreviaturas!campos}%
+La tercera columna da el nombre del campo en la pestaña
+\menu{Abreviaturas} del diálogo (sección~\ref{sec:settings-abbr}).
+
+\index{text@\texttt{text}}\index{description@\texttt{description}}\index{icon@\texttt{icon}}\index{lazy@\texttt{lazy}}\index{fallback@\texttt{fallback}}\index{keywords@\texttt{keywords}}\index{aliases@\texttt{aliases}}\index{group@\texttt{group}}\index{format@\texttt{format}}\index{action@\texttt{action}}\index{when@\texttt{when}}\index{apps@\texttt{apps}}\index{propagate_case@\texttt{propagate\_case}}\index{ai (campo)@\texttt{ai} (campo)}\index{alias}%
+\begin{longtable}{@{}>{\raggedright}p{0.17\textwidth}p{0.56\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
+\toprule
+Campo & Qué hace & En el diálogo\\
+\midrule
+\endhead
+\texttt{text} & La plantilla: texto normal, con marcadores entre llaves
+(sección~\ref{sec:placeholders}). El único campo obligatorio (salvo con
+\texttt{ai}). & \menu{Expansión}\\
+\texttt{description} & Se ve bajo el resultado, y se busca desde tres
+letras. & \menu{Descripción}\\
+\texttt{icon} & El nombre de un icono del tema, por ejemplo
+\texttt{edit-paste}, \texttt{view-calendar},
+\texttt{accessories-dictionary}. & \menu{Icono}\\
+\texttt{lazy} & \texttt{true}: el resultado se calcula solo al pulsar
+\key{Intro}, no mientras se escribe. Para cosas lentas, como descargas.
+KRunner muestra la descripción en vez del resultado. & \menu{Calcular solo
+al pulsar Intro}\\
+\texttt{fallback} & \texttt{true}: se ofrece cuando una búsqueda no
+encuentra nada, con todo lo escrito como su texto (su argumento o
+\texttt{\{input\}}): una búsqueda en la web, un diccionario, Claude. Solo
+para abreviaturas que toman un texto; el ejemplo \texttt{web} lo tiene. &
+\menu{Ofrecerla cuando nada coincide, con lo escrito}\\
+\texttt{keywords} & Otras palabras que encuentran la abreviatura:
+\texttt{keywords = "fecha hoy"} o una lista. & \menu{Palabras}\\
+\texttt{aliases} & Otros nombres para la misma abreviatura:
+\texttt{aliases = ["today", "hoy"]}. El nombre verdadero de otra
+abreviatura gana siempre sobre un alias. & \menu{Alias}\\
+\texttt{group} & El encabezado en KRunner y en la ventana, y la sección en
+la página de la lista. Pueden desactivarse grupos enteros. &
+\menu{Grupo}\\
+\texttt{format} & \texttt{"markdown"} o \texttt{"html"}: se copia como
+texto con formato (sección~\ref{sec:formatted}). & \menu{Formato}\\
+\texttt{action} & \texttt{"open"}: \key{Intro} abre el resultado (una
+página web, un archivo o una carpeta) en vez de copiarlo. & \menu{Intro}\\
+\texttt{when} & Una expresión regular. Cuando el portapapeles coincide con
+ella, la palabra clave sola (o la ventana vacía) pone primero esta
+abreviatura. & \menu{Sugerir cuando}\\
+\texttt{apps} & Programas (clase de ventana o nombre del archivo
+\texttt{.desktop}), como \texttt{["kate", "org.kde.kile"]}: la
+abreviatura se ofrece solo cuando se escribe en uno de ellos, y allí va
+primero cuando se escribe solo \texttt{ex}. Solo en Plasma, donde KWin
+dice qué programa es; en otros escritorios se ofrece en todas partes. &
+\menu{Solo en}\\
+\texttt{propagate\_case} & \texttt{true}: el resultado sigue cómo se
+escribe el nombre: \texttt{Sig} lo da con inicial mayúscula, \texttt{SIG}
+en MAYÚSCULAS. & \menu{Seguir las mayúsculas escritas}\\
+\texttt{ai} & Una instrucción para Claude. Al pulsar \key{Intro}, el
+texto va a Claude con ella y la respuesta se pega o se copia. Sin
+\texttt{text}, el texto es lo escrito después del nombre, o si no el
+portapapeles (sección~\ref{sec:ai}). & \menu{Preguntarle a Claude}\\
+\bottomrule
+\end{longtable}
+
+% ================================================================
+\section{Marcadores}
+\label{sec:placeholders}
+
+\index{marcadores}%
+Un marcador es una palabra entre llaves que se reemplaza cuando la
+abreviatura se expande. Todos pueden llevar filtros detrás
+(sección~\ref{sec:filters}): \texttt{\{clipboard|upper\}}.
+
+\subsection{Fechas y horas}
+\label{sec:ph-dates}
+
+\index{fechas}\index{marcadores!date@\texttt{date}}\index{marcadores!time@\texttt{time}}\index{marcadores!now@\texttt{now}}\index{strftime@\texttt{strftime}}\index{idiomas de las fechas}%
+\begin{longtable}{@{}>{\raggedright}p{0.32\textwidth}p{0.6\textwidth}@{}}
+\toprule
+Marcador & Resultado\\
+\midrule
+\endhead
+\texttt{\{date\}} & Hoy, \texttt{2026-10-28}.\\
+\texttt{\{time\}} & Ahora, \texttt{14:05}.\\
+\texttt{\{now\}} & Fecha y hora, \texttt{2026-10-28T14:05:09}.\\
+\texttt{\{date:\%d/\%m/\%Y\}} & Cualquier formato de \texttt{strftime}
+(\url{https://strftime.org}) después de los dos puntos:
+\texttt{28/10/2026}. \texttt{\%-d} da el día sin cero.\\
+\texttt{\{date+1d\}} & Con desplazamientos: \texttt{s} segundos,
+\texttt{m} minutos, \texttt{h} horas, \texttt{d} días, \texttt{w}
+semanas, \texttt{mo} meses, \texttt{y} años. Pueden combinarse:
+\texttt{\{now+1w-2h:\%c\}}.\\
+\texttt{\{date@es:\%A \%d de \%B\}} & Los nombres de los días y los meses
+en otro idioma: \emph{miércoles 28 de octubre}, aunque el escritorio esté
+en inglés. Sirve cualquier \emph{locale} instalado (\texttt{es},
+\texttt{es\_CO}, \texttt{de}, \texttt{fr}, \texttt{it}…). Con
+desplazamientos: \texttt{\{date+1d@es:\%A\}}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{El texto escrito y el portapapeles}
+\label{sec:ph-input}
+
+\index{marcadores!arg@\texttt{arg}}\index{marcadores!clipboard@\texttt{clipboard}}\index{marcadores!input@\texttt{input}}\index{marcadores!selection@\texttt{selection}}\index{seleccion@selección}%
+\begin{longtable}{@{}>{\raggedright}p{0.25\textwidth}p{0.67\textwidth}@{}}
+\toprule
+Marcador & Resultado\\
+\midrule
+\endhead
+\texttt{\{arg\}} & Todo el texto escrito después de la abreviatura: en
+\texttt{gh octocat} es \texttt{octocat}.\\
+\texttt{\{arg:valor\}} & Lo mismo, pero con un valor cuando no se escribe
+nada.\\
+\texttt{\{arg1\}}, \texttt{\{arg2\}}… & Palabras sueltas del texto
+escrito. La última que se usa se lleva todo el resto. Entre "comillas
+dobles", una palabra puede tener espacios. \texttt{cit Cicero Off. 1.3}
+con \verb|{arg1}, \textit{{{arg2}}} {arg3}| da
+\verb|Cicero, \textit{Off.} 1.3|.\\
+\texttt{\{clipboard\}} & Lo que hay ahora en el portapapeles.\\
+\texttt{\{clipboard:2\}} & Una entrada anterior del historial de Klipper:
+\texttt{2} es la anterior a la actual, \texttt{3} la anterior a esa, y
+así.\\
+\texttt{\{input\}} & El texto escrito si lo hay; si no, el portapapeles.
+Casi todos los ejemplos de transformación usan este, para funcionar de las
+dos maneras.\\
+\texttt{\{selection\}} & El texto seleccionado (resaltado) en la pantalla,
+sin copiarlo antes.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Preguntas}
+\label{sec:ph-prompts}
+
+\index{marcadores!ask@\texttt{ask}}\index{marcadores!asktext@\texttt{asktext}}\index{marcadores!choose@\texttt{choose}}\index{marcadores!opt@\texttt{opt}}\index{marcadores!askdate@\texttt{askdate}}\index{preguntas}%
+Estos preguntan algo al pulsar \key{Intro}; la sección~\ref{sec:prompts}
+explica cómo.
+
+\begin{longtable}{@{}>{\raggedright}p{0.32\textwidth}p{0.6\textwidth}@{}}
+\toprule
+Marcador & Resultado\\
+\midrule
+\endhead
+\texttt{\{ask:Etiqueta\}} & Una línea de texto.
+\texttt{\{ask:Etiqueta=valor\}} la da ya escrita.\\
+\texttt{\{asktext:Etiqueta\}} & Varias líneas de texto.\\
+\texttt{\{choose:Etiqueta=a, b, c\}} & Una lista para elegir una opción.
+Una opción con coma va entre "comillas dobles".\\
+\texttt{\{opt:Etiqueta\}…\{/opt\}} & Una casilla: si se marca, el texto
+entre las dos etiquetas se queda; si no, se va.
+\texttt{\{opt:Etiqueta=yes\}} empieza marcada.\\
+\texttt{\{askdate:Etiqueta\}} & Un calendario para elegir una fecha. Da
+\texttt{2026-10-28}; el filtro \texttt{datefmt} le cambia el formato.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Otros marcadores}
+\label{sec:ph-other}
+
+\index{marcadores!abbr@\texttt{abbr}}\index{marcadores!random@\texttt{random}}\index{marcadores!calc@\texttt{calc}}\index{marcadores!uuid@\texttt{uuid}}\index{marcadores!env@\texttt{env}}\index{marcadores!cmd@\texttt{cmd}}\index{ordenes de la terminal@órdenes de la terminal}\index{llaves literales}\index{abbr_arg@\texttt{\$ABBR\_ARG}}%
+\begin{longtable}{@{}>{\raggedright}p{0.25\textwidth}p{0.67\textwidth}@{}}
+\toprule
+Marcador & Resultado\\
+\midrule
+\endhead
+\texttt{\{abbr:nombre\}} & El resultado de otra abreviatura. Así una firma
+o un encabezado viven en un solo lugar. Si se incluyen unas a otras en
+círculo, se obtiene un error, no un ciclo sin fin.\\
+\texttt{\{cursor\}} & Dónde queda el cursor después de pegar
+(sección~\ref{sec:cursor}).\\
+\texttt{\{random:a, b, c\}} & Una de las opciones, al azar.\\
+\texttt{\{calc:2*(3+4)\}} & Aritmética; véase el filtro \texttt{calc}.\\
+\texttt{\{uuid\}} & Un UUID al azar.\\
+\texttt{\{env:USER\}} & Una variable de entorno.\\
+\texttt{\{cmd:orden\}} & Lo que imprime una orden de la terminal. Dentro
+de la orden, \texttt{\$ABBR\_ARG} tiene \texttt{\{arg\}},
+\texttt{\$ABBR\_INPUT} tiene \texttt{\{input\}}, y \texttt{\$ABBR\_ASK1},
+\texttt{\$ABBR\_ASK2}… las respuestas a las preguntas
+(\texttt{\$ABBR\_ASK} es la primera).\\
+\texttt{\{\{} y \texttt{\}\}} & Llaves literales. \verb|\emph{{{input}}}|
+da \verb|\emph{texto}|.\\
+\bottomrule
+\end{longtable}
+
+\index{cmd_timeout@\texttt{cmd\_timeout}}%
+\noindent Un marcador no puede tener \texttt{\{} ni \texttt{\}} dentro. Si
+una orden los necesita, póngala en un pequeño script y llame al script.
+Las órdenes de \texttt{\{cmd:…\}} corren con cada tecla, así que deben ser
+rápidas: tienen \texttt{cmd\_timeout} segundos mientras se escribe, y hasta
+veinte al pulsar \key{Intro} (en las abreviaturas \texttt{lazy} y en las
+que preguntan). En la ventana, una \texttt{\{cmd:…\}} corre aparte: la fila
+dice «Ejecutando…» y se llena cuando acaba, y lo que dio se guarda diez
+segundos mientras se sigue escribiendo. KRunner, en cambio, la espera.
+
+% ================================================================
+\section{Preguntas y el formulario}
+\label{sec:prompts}
+
+\index{preguntas}\index{formulario}%
+Cuando una abreviatura tiene una o más preguntas (\texttt{\{ask\}},
+\texttt{\{asktext\}}, \texttt{\{choose\}}, \texttt{\{opt\}},
+\texttt{\{askdate\}}), KRunner y la ventana no muestran el resultado sino
+la descripción (o la plantilla), y las preguntas llegan al pulsar
+\key{Intro}. Aparecen todas juntas en una pequeña ventana, el formulario,
+que necesita PyQt6 o PySide6; sin ellos, \texttt{kdialog} las hace una
+tras otra. Si se cancela, no se copia nada.
+
+\shot{form_es}{0.5}{El formulario de una abreviatura con dos preguntas: una
+  línea (\texttt{\{ask:Nombre\}}) y un texto de varias líneas
+  (\texttt{\{asktext:Mensaje\}}).}
+
+La misma etiqueta se pregunta una sola vez, aunque se use varias veces:
+\texttt{Dear \{ask:Name\}, … \{ask:Name\}} pide el nombre una vez. Las
+preguntas de una abreviatura incluida con \texttt{\{abbr:…\}} van en el
+mismo formulario.
+
+\index{filtros!silent@\texttt{silent}}%
+Las respuestas pueden pasar por filtros (\texttt{\{ask:Title|titulo\}}), y
+las órdenes de la terminal las reciben en \texttt{\$ABBR\_ASK1},
+\texttt{\$ABBR\_ASK2}… El filtro \texttt{silent} sirve para preguntar algo
+solo para una orden, sin escribirlo en el resultado.
+
+Un ejemplo, la abreviatura \texttt{cover} que viene con el programa:
+
+\begin{verbatim}
+[abbr.cover]
+text = """Dear {ask:Name},
+
+please find attached my application for the {ask:Position} position.\
+{opt:Mention CV=yes} My CV is attached as well.{/opt}
+
+{abbr:signoff}"""
+\end{verbatim}
+
+\noindent (La barra invertida al final de la tercera línea solo la parte
+aquí, para que quepa: en TOML, entre tres comillas dobles, une las dos
+líneas en una.)
+
+% ================================================================
+\section{Filtros}
+\label{sec:filters}
+
+\index{filtros}%
+Los filtros van después de un marcador, con \texttt{|}, y se encadenan de
+izquierda a derecha: \texttt{\{clipboard|unhyphen|join\}},
+\texttt{\{date:\%Y|roman\}}. Algunos toman argumentos entre paréntesis;
+los argumentos con espacios o comas van entre comillas dobles:
+\verb|replace(" ", "_")|. Dentro de \texttt{\{cmd:…\}}, escriba las
+tuberías de la terminal con espacios (\texttt{a | sort}), para que no se
+tomen por filtros. Los mismos filtros funcionan sin abreviatura, sobre el
+texto escrito o el portapapeles: \texttt{|upper|join algún texto}
+(sección~\ref{sec:filter-chains}). La página de ayuda (\texttt{help}) trae
+un ejemplo de cada filtro, calculado en el momento.
+
+\subsection{Mayúsculas y minúsculas}
+\label{sec:f-case}
+
+\index{filtros!upper@\texttt{upper}}\index{filtros!lower@\texttt{lower}}\index{filtros!title@\texttt{title}}\index{filtros!titulo@\texttt{titulo}}\index{filtros!sentence@\texttt{sentence}}\index{filtros!capitalize@\texttt{capitalize}}\index{filtros!swapcase@\texttt{swapcase}}\index{filtros!alternating@\texttt{alternating}}\index{filtros!randomcase@\texttt{randomcase}}\index{titulos@títulos}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{upper}, \texttt{lower} & MAYÚSCULAS, minúsculas.\\
+\texttt{title} & Título a la inglesa (\emph{Title Case}), con las reglas
+de costumbre: palabras pequeñas como \emph{of}, \emph{the}, \emph{and}
+quedan en minúscula, y palabras como \emph{iPhone} o \emph{NASA} no se
+tocan.\\
+\texttt{titulo} & Título a la española: solo la primera palabra con
+mayúscula (\emph{El nombre de la rosa}). Los nombres y las siglas (ONU) se
+quedan, pero solo cuando el resto del texto está en minúscula; en un texto
+Donde Cada Palabra Lleva Mayúscula no hay manera de saber cuáles son
+nombres.\\
+\texttt{sentence} & Como en una oración: mayúscula al principio y después
+de \texttt{.}, \texttt{!}, \texttt{?}.\\
+\texttt{capitalize} & Cada Palabra Con Mayúscula, sin reglas.\\
+\texttt{swapcase} & Cambia las mayúsculas por minúsculas y al revés.\\
+\texttt{alternating}, \texttt{randomcase} & mAyÚsCuLaS aLtErNaDaS y al
+AzAr.\\
+\bottomrule
+\end{longtable}
+
+\index{identificadores}\index{filtros!snake@\texttt{snake}}\index{filtros!kebab@\texttt{kebab}}\index{filtros!camel@\texttt{camel}}\index{filtros!pascal@\texttt{pascal}}\index{filtros!constant@\texttt{constant}}\index{filtros!train@\texttt{train}}%
+\paragraph{Estilos de identificadores.} Estos parten el texto en palabras
+(también \texttt{camelCase} y \texttt{HTTPResponse}), quitan las tildes y
+vuelven a unir las palabras: \texttt{snake} (\texttt{snake\_case}),
+\texttt{kebab} (\texttt{kebab-case}), \texttt{constant}
+(\texttt{CONSTANT\_CASE}), \texttt{dot} (\texttt{dot.case}),
+\texttt{camel} (\texttt{camelCase}), \texttt{pascal}
+(\texttt{PascalCase}), \texttt{train} (\texttt{Train-Case}), \texttt{ada}
+(\texttt{Ada\_Case}), \texttt{cobol} (\texttt{COBOL-CASE}), \texttt{path}
+(\texttt{path/case}), \texttt{flat} (\texttt{flatcase}), \texttt{space}
+(\emph{parse http response}) y \texttt{start} (\emph{Parse HTTP Response},
+con las siglas intactas).
+
+\subsection{Limpiar el texto}
+\label{sec:f-clean}
+
+\index{filtros!join@\texttt{join}}\index{filtros!unhyphen@\texttt{unhyphen}}\index{filtros!squeeze@\texttt{squeeze}}\index{filtros!strip@\texttt{strip}}\index{filtros!replace@\texttt{replace}}\index{filtros!sub@\texttt{sub}}\index{filtros!deaccent@\texttt{deaccent}}\index{filtros!slug@\texttt{slug}}\index{pdf, texto copiado de un@PDF, texto copiado de un}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{join}, \texttt{join(sep)} & Une las líneas con un espacio, o con
+\texttt{sep}.\\
+\texttt{unhyphen} & Vuelve a unir las palabras partidas con guion al final
+de una línea (típico de los PDF).\\
+\texttt{squeeze} & Varios espacios seguidos se vuelven uno.\\
+\texttt{strip} & Quita los espacios y saltos de línea del principio y del
+final.\\
+\texttt{replace(viejo, nuevo)} & Cambia un texto por otro.\\
+\texttt{sub(patrón, reemplazo)} & Lo mismo con una expresión regular
+(sintaxis de Python, \verb|\1| para los grupos).\\
+\texttt{deaccent} & Quita las tildes y otros diacríticos: \emph{café} →
+\emph{cafe}.\\
+\texttt{slug} & Para direcciones web y nombres de archivo:
+\emph{Café: the Menu!} → \texttt{cafe-the-menu}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Líneas y listas}
+\label{sec:f-lines}
+
+\index{filtros!sort@\texttt{sort}}\index{filtros!sortitems@\texttt{sortitems}}\index{filtros!uniq@\texttt{uniq}}\index{filtros!reverse@\texttt{reverse}}\index{filtros!shuffle@\texttt{shuffle}}\index{filtros!number@\texttt{number}}\index{ordenar lineas@ordenar líneas}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{sort}, \texttt{sort(reverse)} & Ordena las líneas de manera
+natural (2 antes que 10), sin distinguir mayúsculas ni tildes.\\
+\verb|sortitems(", ")| & Ordena una lista escrita en una línea:
+\emph{pear, apple} → \emph{apple, pear}. \verb|sortitems(";", reverse)|
+para el orden inverso.\\
+\texttt{uniq} & Quita las líneas repetidas.\\
+\texttt{reverse} & Invierte el orden de las líneas.\\
+\texttt{shuffle} & Baraja las líneas.\\
+\texttt{number} & Numera las líneas que no están vacías: 1. 2. 3.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Codificaciones y números}
+\label{sec:f-numbers}
+
+\index{filtros!urlencode@\texttt{urlencode}}\index{filtros!base64@\texttt{base64}}\index{filtros!utf16@\texttt{utf16}}\index{filtros!latex@\texttt{latex}}\index{filtros!roman@\texttt{roman}}\index{filtros!unroman@\texttt{unroman}}\index{filtros!calc@\texttt{calc}}\index{filtros!datefmt@\texttt{datefmt}}\index{numeros romanos@números romanos}\index{latex@LaTeX}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{urlencode}, \texttt{urldecode} & La codificación con \texttt{\%}
+de las direcciones web.\\
+\texttt{base64}, \texttt{unbase64} & Base64.\\
+\texttt{utf16} & Convierte unidades de código UTF-16 en texto normal
+(UTF-8): \verb|\uD83D\uDE00| dentro de un texto, o las unidades solas,
+como \texttt{D83D DE00} o \texttt{U+00E9}, se vuelven el emoji de la cara
+sonriente y é. Los pares sustitutos se unen; una unidad suelta se vuelve
+el carácter de reemplazo (U+FFFD).\\
+\texttt{latex} & Escapa los caracteres especiales de LaTeX:
+\texttt{\& \% \$ \# \_ \{ \} \textasciitilde{} \textasciicircum{}
+\textbackslash}.\\
+\texttt{roman}, \texttt{unroman} & 2026 $\leftrightarrow$ MMXXVI.\\
+\texttt{calc} & Calcula: \texttt{+ - * / // \% **}, paréntesis,
+\texttt{round(x, n)} y \texttt{abs(x)}. Una coma se lee como punto
+decimal cuando no hay punto (\texttt{1,5*2} → \texttt{3}). Solo acepta
+aritmética, nada más.\\
+\texttt{datefmt(formato)}, \texttt{datefmt(formato, idioma)} & Cambia el
+formato de una fecha escrita como \texttt{2026-10-28} (por ejemplo, la
+respuesta de \texttt{\{askdate\}}):
+\texttt{datefmt(\%A \%-d de \%B, es)}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Latín}
+\label{sec:f-latin}
+
+\index{latin@latín}\index{filtros!nomacrons@\texttt{nomacrons}}\index{filtros!noligatures@\texttt{noligatures}}\index{filtros!latinize@\texttt{latinize}}\index{filtros!vtou@\texttt{vtou}}\index{filtros!jtoi@\texttt{jtoi}}\index{macrones}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{nomacrons} & Quita macrones y breves (\emph{āmīcus} →
+\emph{amicus}); las demás tildes se quedan.\\
+\texttt{noligatures} & \emph{æ œ} → \emph{ae oe}.\\
+\texttt{latinize} & Todo lo necesario para buscar y comparar textos: fuera
+ligaduras, macrones, breves y diéresis (\emph{poëta} → \emph{poeta}), v →
+u y j → i. Lo contrario (ae → æ) no se ofrece, porque no puede hacerse
+bien: \emph{poeta}, \emph{aer}.\\
+\texttt{vtou}, \texttt{jtoi} & Solo v → u, o solo j → i.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Comillas}
+\label{sec:f-quotes}
+
+\index{filtros!quotes@\texttt{quotes}}\index{filtros!smartquotes@\texttt{smartquotes}}\index{filtros!straightquotes@\texttt{straightquotes}}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{quotes(de, a)} & Convierte un estilo de comillas en otro; véase la
+sección~\ref{sec:quotes}.\\
+\texttt{smartquotes} & Comillas rectas → tipográficas, también los
+apóstrofos.\\
+\texttt{straightquotes} & Comillas tipográficas y angulares → rectas.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Contar, y otros}
+\label{sec:f-other}
+
+\index{filtros!stats@\texttt{stats}}\index{filtros!words@\texttt{words}}\index{filtros!chars@\texttt{chars}}\index{filtros!silent@\texttt{silent}}\index{filtros!sh@\texttt{sh}}\index{filtros!ai@\texttt{ai}}\index{filtros!paste@\texttt{paste}}\index{contar palabras}%
+\begin{longtable}{@{}>{\raggedright}p{0.27\textwidth}p{0.65\textwidth}@{}}
+\toprule
+Filtro & Qué hace\\
+\midrule
+\endhead
+\texttt{stats} & «12 words · 70 characters · 2 lines».\\
+\texttt{words}, \texttt{chars} & Solo el número de palabras, o de
+caracteres.\\
+\texttt{silent} & No da nada. Para un \texttt{\{ask\}} que solo usa un
+\texttt{\{cmd\}} posterior.\\
+\texttt{sh(orden)} & Pasa el texto por una orden de la terminal, por
+ejemplo \texttt{sh(sort -u)}. Solo corre al pulsar \key{Intro}.\\
+\texttt{ai(instrucción)} & Manda el texto a Claude con la instrucción y da
+su respuesta, por ejemplo \texttt{ai(Translate into Spanish)}. Solo al
+pulsar \key{Intro} (sección~\ref{sec:ai}).\\
+\texttt{paste} & Al final de una consulta, hace que \key{Intro} pegue
+además de copiar (sección~\ref{sec:paste}).\\
+\bottomrule
+\end{longtable}
+
+% ================================================================
+\section{Preguntarle a Claude}
+\label{sec:ai}
+
+\index{claude@Claude}\index{ai (campo)@\texttt{ai} (campo)}\index{filtros!ai@\texttt{ai}}%
+Una abreviatura puede mandarle un texto a Claude con una instrucción y
+pegar la respuesta. Por ejemplo, para mejorar un texto en inglés:
+
+\begin{verbatim}
+[abbr.rtben]
+ai = "Reformulate this better in English. Give only the new text."
+description = "Reformulate in better English"
+\end{verbatim}
+
+\noindent Copie el texto, escriba \texttt{rtben} en la ventana (o
+\texttt{ex rtben} en KRunner) y pulse \key{Intro}: una notificación dice
+que \texttt{py-abbr} le está preguntando a Claude, y unos segundos después
+la respuesta se pega (o solo se copia, como en las demás abreviaturas).
+Con \texttt{rtben algún texto}, manda el texto escrito en vez del
+portapapeles. En fcitx5 funciona como las abreviaturas que preguntan algo:
+se elige en la lista de la Frase rápida, y \texttt{py-abbr} pega la
+respuesta (sección~\ref{sec:fcitx5}).
+
+Cuando la abreviatura tiene además un \texttt{text}, lo que va a Claude es
+su expansión. Así, \texttt{text = "\{selection\}"} manda el texto
+seleccionado, sin copiarlo antes. El filtro \texttt{ai(…)} hace lo mismo
+dentro de cualquier plantilla o cadena: \texttt{|ai(Translate into
+Spanish)} manda el portapapeles, y
+\texttt{\{input|ai(Make it shorter)|smartquotes\}} sigue con otros
+filtros después de la respuesta.
+
+\index{privacidad}%
+El texto sale del equipo solo al pulsar \key{Intro}. Mientras se escribe,
+KRunner, la ventana y fcitx5 muestran solo la descripción (e «Intro para
+preguntarle a Claude»), y las páginas de ayuda y de la lista nunca mandan
+nada. No lo use con textos que no deban salir del equipo.
+
+\subsection{Las dos maneras de llegar a Claude}
+\label{sec:ai-backends}
+
+\index{claude code@Claude Code}\index{api de anthropic@API de Anthropic}\index{anthropic_api_key@\texttt{ANTHROPIC\_API\_KEY}}%
+Se elige en \texttt{[ai] backend}, o en \menu{Preguntarle a Claude con},
+en la pestaña \menu{General} del diálogo:
+\begin{description}
+\item[La orden \texttt{claude}] (lo predeterminado). Es Claude Code
+  (\url{https://code.claude.com}), con la cuenta de quien lo usa: si
+  \texttt{claude} funciona en una terminal, esto funciona también, sin
+  clave. \texttt{py-abbr} la corre sin herramientas, sin guardar la
+  sesión y sin la configuración propia de Claude Code (\texttt{claude -p -{}-tools
+  "" -{}-no-session-persistence -{}-setting-sources ""}), así que solo
+  responde. Tarda unos segundos más en arrancar.
+\item[La API de Anthropic.] Necesita la biblioteca de Python
+  (\texttt{sudo dnf install python3-anthropic}, o \texttt{uv sync
+  -{}-extra ai} desde las fuentes) y una clave, en
+  \texttt{ANTHROPIC\_API\_KEY} o guardada con \texttt{ant auth login}.
+  Cada petición se paga, según su longitud. Si un control de seguridad de
+  Claude rechaza la petición, la API prueba otro modelo por sí sola.
+\end{description}
+
+\noindent Los errores (no hay orden \texttt{claude}, no hay clave, no hay
+respuesta en \texttt{timeout} segundos, no hay Internet) llegan como
+notificación, y no se copia nada.
+
+\subsection{\texttt{[ai]}}
+\label{sec:ai-settings}
+
+\index{ai (tabla)@\texttt{[ai]}}%
+El diálogo escribe estos ajustes en su pestaña \menu{General}, salvo
+\texttt{command} y \texttt{effort}, que solo están en el archivo:
+
+\begin{verbatim}
+[ai]
+backend = "claude-code"
+model = ""
+timeout = 60.0
+command = "claude"
+effort = ""
+\end{verbatim}
+
+\begin{longtable}{@{}>{\raggedright}p{0.14\textwidth}>{\raggedright}p{0.2\textwidth}p{0.58\textwidth}@{}}
+\toprule
+Ajuste & Valor inicial & Qué hace\\
+\midrule
+\endhead
+\texttt{backend} & \texttt{"claude-code"} & \texttt{"claude-code"}: la
+orden \texttt{claude} de Claude Code, con la cuenta propia, sin clave.
+\texttt{"api"}: la API de Anthropic, con su biblioteca de Python; necesita
+una clave, y cada petición se paga. (\menu{Preguntarle a Claude con})\\
+\texttt{model} & \texttt{""} & Vacío: el predeterminado de cada manera
+(para la API, \texttt{claude-opus-5-5}). Para la orden, también los
+nombres cortos, como \texttt{sonnet}. (\menu{Modelo})\\
+\texttt{timeout} & \texttt{60.0} & Segundos de espera para la respuesta,
+de 5 a 600. (\menu{Esperar a Claude})\\
+\texttt{command} & \texttt{"claude"} & La orden \texttt{claude}, con su
+ruta completa si no está en el \texttt{PATH}.\\
+\texttt{effort} & \texttt{""} & Solo para la API: \texttt{"low"},
+\texttt{"medium"}, \texttt{"high"}, \texttt{"xhigh"} o \texttt{"max"}.
+Vacío: el predeterminado del modelo. Más bajo es más rápido.\\
+\bottomrule
+\end{longtable}
+
+% ================================================================
+\section{Estilos de comillas y texto con formato}
+\label{sec:quotes-format}
+
+\subsection{Estilos de comillas}
+\label{sec:quotes}
+
+\index{comillas}\index{comillas!estilos}%
+Para \texttt{quotes(de, a)}, los estilos son:
+
+\begin{longtable}{@{}>{\raggedright}p{0.3\textwidth}p{0.6\textwidth}@{}}
+\toprule
+Estilo & Comillas\\
+\midrule
+\endhead
+\texttt{straight} & \texttt{"…"}\\
+\texttt{straight-single} & \texttt{'…'}\\
+\texttt{double} & “…”\\
+\texttt{single} & ‘…’\\
+\texttt{guillemets} & «…»\\
+\texttt{single-guillemets} & ‹…›\\
+\texttt{french} & «\,…\,» (con espacios finos de no separación por
+dentro)\\
+\texttt{low} & „…“\\
+\texttt{low-single} & ‚…‘\\
+\bottomrule
+\end{longtable}
+
+\noindent También puede darse un par directamente, como \texttt{«»}.
+
+Con varios pares, todos se convierten en una sola pasada. Esto importa
+para las comillas anidadas: \texttt{quotes(guillemets, double, double,
+single)} convierte «a “b” c» en “a ‘b’ c” como es debido, sin volver a
+convertir las comillas dobles nuevas.
+
+\subsection{Texto con formato}
+\label{sec:formatted}
+
+\index{texto con formato}\index{markdown@Markdown}\index{html@HTML}%
+Con \texttt{format = "markdown"}, la abreviatura se copia como texto con
+formato (HTML), así que \verb|**negrita**|, \verb|*cursiva*|,
+\verb|`código`|, \verb|[enlaces](https://…)|, los títulos con \texttt{\#}
+y las listas con \texttt{-} o \texttt{1.} llegan con su formato a
+programas como Thunderbird, LibreOffice o los editores del navegador. Con
+\texttt{format = "html"}, el HTML lo escribe uno mismo. Cuando se pega en
+una terminal, va el texto simple; \key{Ctrl+Mayús+Intro} en la ventana
+pega siempre el texto simple.
+
+\index{wl-copy@\texttt{wl-copy}}%
+Hay un límite: en Wayland, \texttt{wl-copy} ofrece el HTML a todos los
+programas, también a los que piden texto simple. Por eso, si se pega una
+abreviatura con formato en un campo de texto simple (que no sea una
+terminal), se ven las etiquetas HTML. Además, \texttt{\{cursor\}} no se
+tiene en cuenta en el texto con formato.
+
+% ================================================================
+\section{Encontrar y ordenar abreviaturas}
+\label{sec:finding}
+
+\index{busqueda@búsqueda}\index{orden de los resultados}%
+Los resultados de una búsqueda llegan por niveles, en este orden:
+\begin{description}
+\item[Nombres y alias.] Primero el nombre o el alias exacto; luego
+  (después de \texttt{min\_prefix\_chars} letras) los que empiezan así.
+\item[Erratas al escribir.] Desde cuatro letras, un nombre cuyo comienzo
+  tiene una errata se encuentra antes de terminar de escribirlo:
+  \texttt{signf} y \texttt{sgino} encuentran \texttt{signoff} (una errata
+  en cuatro letras; dos letras cambiadas de lugar cuentan como una).
+\item[Los nombres más cercanos primero.] Entre nombres encontrados de la
+  misma manera, va primero el que las letras escritas cubren más:
+  \texttt{isod} antes que \texttt{isodt}.
+\item[Descripciones y palabras clave.] Desde tres letras, se buscan
+  también las palabras de las descripciones y de \texttt{keywords}, sin
+  distinguir tildes. Van después de los nombres.
+\item[El texto.] Luego las palabras del texto de cada abreviatura (sin
+  sus \texttt{\{…\}}): la fila dice «en el texto». Una palabra se
+  encuentra solo al principio de una palabra: \texttt{day} no encuentra
+  «today».
+\item[Aproximada.] Con \texttt{fuzzy = true} (lo predeterminado), desde
+  tres letras se encuentran también los nombres que tienen las letras
+  escritas en el mismo orden, con otras en medio: \texttt{mcrns}
+  encuentra \texttt{macrons}, con «las letras de «mcrns»» debajo. La
+  primera letra debe ser la misma. Van al final, las más cercanas
+  primero.
+\item[Cuando nada coincide.] Se ofrecen las abreviaturas con
+  \texttt{fallback = true}, con todo lo escrito como su texto:
+  \texttt{lucidus sidera} ofrece buscar «lucidus sidera» en la web (el
+  ejemplo \texttt{web}). La fila dice «nada más coincide».
+\end{description}
+
+\index{rank_by_use@\texttt{rank\_by\_use}}\index{usos}\index{usage.json@\texttt{usage.json}}\index{grupos}\index{disabled_groups@\texttt{disabled\_groups}}%
+\noindent Y además:
+\begin{description}
+\item[Varias palabras.] \texttt{date iso} encuentra las abreviaturas que
+  tienen las dos palabras, en cualquier orden, en el nombre, la
+  descripción, las palabras clave o el texto. Cuando la primera palabra es
+  una abreviatura que toma un argumento, esta sale primero, con el resto
+  como su argumento.
+\item[El uso.] Con \texttt{rank\_by\_use = true}, en cada nivel van
+  primero las abreviaturas que se usan más y más recientemente. Un uso de
+  hace un mes cuenta la mitad que uno de hoy. Las cuentas están en
+  \path{~/.local/state/py-abbr/usage.json}.
+\item[El portapapeles.] Cuando se escribe solo la palabra clave, las
+  abreviaturas cuyo \texttt{when} coincide con el portapapeles van
+  primero, con «coincide con el portapapeles» debajo. Por ejemplo, con un
+  DOI copiado, \texttt{ex} muestra arriba \texttt{bib} y \texttt{doi}.
+\item[Los grupos.] \texttt{group = "LaTeX"} pone la abreviatura bajo ese
+  encabezado en KRunner, en la ventana y en la página de la lista.
+  \texttt{disabled\_groups = ["LaTeX"]} esconde el grupo entero de KRunner
+  y de la ventana; otras abreviaturas pueden seguir incluyéndolas con
+  \texttt{\{abbr:…\}}.
+\item[Los programas.] Una abreviatura con \texttt{apps = ["kate"]} se
+  ofrece solo cuando se estaba escribiendo en Kate (en KRunner o en la
+  ventana), y allí va primero en la lista de \texttt{ex}. Un pequeño
+  script de KWin le dice a \texttt{py-abbr} qué programa tiene el foco; se
+  carga solo cuando alguna abreviatura tiene \texttt{apps}. El nombre de
+  un programa es el mismo de \texttt{[paste\_keys]}: su clase de ventana o
+  el nombre de su archivo \texttt{.desktop}.
+\item[Las mayúsculas.] Con \texttt{propagate\_case = true}, \texttt{Sig}
+  da el resultado con inicial mayúscula y \texttt{SIG} todo en
+  mayúsculas.
+\end{description}
+
+% ================================================================
+\section{El diálogo de configuración}
+\label{sec:settings}
+
+\index{configuracion@configuración!dialogo@diálogo}\index{settings@\texttt{settings}}%
+El diálogo se abre con \texttt{settings} en la ventana (\texttt{ex
+settings} en KRunner), con \key{Ctrl+,} en la ventana, con
+\menu{Configuración…} en el menú del icono de la bandeja, con
+\texttt{py-abbr settings} o con \texttt{./py\_abbr\_settings.py}; necesita
+PyQt6 o PySide6. Al poner el ratón sobre una opción (su nombre o su campo)
+se lee qué hace. Se abre en la pestaña que se usó la última vez, mientras
+el programa siga corriendo (tras un arranque nuevo, en \menu{General});
+abierto sobre una abreviatura (\key{Alt+E}, \key{Ctrl+N}), en la pestaña
+de las abreviaturas.
+
+Abajo, \menu{Abrir el archivo de configuración} abre el archivo con el
+programa que el escritorio tenga para él; \menu{Aceptar} guarda y cierra, \menu{Aplicar} guarda sin cerrar y
+\menu{Cancelar} cierra sin guardar.
+
+\index{comentarios del archivo}%
+Cuidado: al guardar, el diálogo escribe de nuevo el archivo entero, y los
+comentarios escritos a mano en él se pierden (los del comienzo, con la
+referencia, se escriben otra vez). Quien prefiera sus comentarios debe
+editar el archivo a mano.
+
+\subsection{General}
+\label{sec:settings-general}
+
+\index{configuracion@configuración!general@General}\index{idioma de la interfaz}\index{settings (tabla)@\texttt{[settings]}}%
+El idioma de la interfaz, las sugerencias, el tiempo de las órdenes, cómo
+preguntarle a Claude, las notificaciones, el orden por uso, la búsqueda
+aproximada, lo que pasa al pegar, fcitx5, los grupos desactivados, los
+idiomas de los emojis y las copias de seguridad.
+
+\shot{settings_general_es}{0.95}{La pestaña \menu{General}.}
+
+\noindent En el archivo, estos ajustes son la tabla \texttt{[settings]}
+(los de Claude van en \texttt{[ai]}, sección~\ref{sec:ai-settings}):
+
+\begin{verbatim}
+[settings]
+prefix = "ex"
+min_prefix_chars = 2
+cmd_timeout = 2.0
+notify = true
+rank_by_use = true
+restore_clipboard = true
+quick_phrase = false
+fuzzy = true
+language = "auto"
+disabled_groups = []
+\end{verbatim}
+
+\index{prefix@\texttt{prefix}}\index{min_prefix_chars@\texttt{min\_prefix\_chars}}\index{cmd_timeout@\texttt{cmd\_timeout}}\index{notify@\texttt{notify}}\index{fuzzy@\texttt{fuzzy}}\index{language@\texttt{language}}\index{quick_phrase@\texttt{quick\_phrase}}%
+\begin{longtable}{@{}>{\raggedright}p{0.2\textwidth}>{\raggedright}p{0.12\textwidth}p{0.6\textwidth}@{}}
+\toprule
+Ajuste & Valor inicial & Qué hace (y su campo)\\
+\midrule
+\endhead
+\texttt{prefix} & \texttt{"ex"} & La palabra clave de KRunner
+(sección~\ref{sec:krunner}; pestaña \menu{KRunner}, \menu{Palabra
+clave}).\\
+\texttt{min\_prefix\_chars} & \texttt{2} & Después de cuántas letras se
+sugieren las abreviaturas que \emph{empiezan} por lo escrito. \texttt{0}:
+solo nombres exactos. La búsqueda en descripciones, palabras clave y
+textos empieza en tres letras (o en este número, si es mayor).
+(\menu{Sugerir coincidencias parciales desde})\\
+\texttt{cmd\_timeout} & \texttt{2.0} & Segundos que puede tardar una
+\texttt{\{cmd:…\}} o un \texttt{sh(…)} mientras se escribe; al pulsar
+\key{Intro}, hasta veinte (sección~\ref{sec:ph-other}). (\menu{Tiempo de
+las órdenes de la terminal})\\
+\texttt{notify} & \texttt{true} & Una notificación después de cada copia.
+(\menu{Notificaciones})\\
+\texttt{rank\_by\_use} & \texttt{true} & Las abreviaturas que más se usan,
+y más recientemente, van primero. (\menu{Orden})\\
+\texttt{restore\_clipboard} & \texttt{true} & Después de pegar una
+abreviatura, se devuelve lo que había en el portapapeles, y la abreviatura
+no entra en el historial (sección~\ref{sec:restore}). (\menu{Al
+pegar})\\
+\texttt{quick\_phrase} & \texttt{false} & Las abreviaturas también en la
+Frase rápida de fcitx5 (sección~\ref{sec:fcitx5}). (\menu{fcitx5})\\
+\texttt{fuzzy} & \texttt{true} & También los nombres que tienen las letras
+escritas en el mismo orden, con otras en medio: \texttt{mcrns} encuentra
+\texttt{macrons}. Desde tres letras, después de todo lo demás.
+(\menu{Aproximada})\\
+\texttt{language} & \texttt{"auto"} & El idioma de la interfaz:
+\texttt{"auto"} (español si el sistema está en español; si no, inglés),
+\texttt{"en"} o \texttt{"es"}. Cambia la ventana, el diálogo de
+configuración, los resultados en KRunner y las notificaciones; las páginas
+de ayuda y de la lista siguen en inglés. (\menu{Idioma})\\
+\texttt{emoji\_languages} & \texttt{[]} & Idiomas en que \texttt{emoji}
+busca además, como códigos: \texttt{["es"]}, \texttt{["es", "fr"]}. El
+inglés y el idioma de la interfaz se buscan siempre. (\menu{Idiomas de
+los emojis})\\
+\texttt{disabled\_groups} & \texttt{[]} & Grupos que no se ofrecen ni en
+KRunner ni en la ventana, por ejemplo \texttt{["LaTeX"]}. (\menu{Grupos
+desactivados})\\
+\bottomrule
+\end{longtable}
+
+\subsection{Abreviaturas}
+\label{sec:settings-abbr}
+
+\index{configuracion@configuración!abreviaturas@Abreviaturas}\index{insertar marcador@\menu{Insertar marcador}}\index{probar ahora@\menu{Probar ahora}}%
+A la izquierda está la lista de las abreviaturas, con un campo para
+filtrarla (\menu{Filtrar…}) y un menú para su orden: \menu{Por grupo},
+\menu{Como en el archivo}, \menu{Por nombre}, \menu{Las más nuevas
+primero}, \menu{Las más usadas} y \menu{Usadas por última vez}. Ese orden
+cambia solo la lista; el archivo guarda el suyo. Debajo, \menu{Añadir},
+\menu{Duplicar}, \menu{Quitar} y \menu{Deshacer}, que recupera la última
+abreviatura quitada (también \key{Ctrl+Z} en la lista).
+
+A la derecha están todos los campos de la abreviatura elegida, con los
+nombres de la tabla de la sección~\ref{sec:fields}. Junto a
+\menu{Expansión}, el menú \menu{Insertar marcador} trae todos los
+marcadores y los filtros. \menu{Argumento de prueba} sirve para probar el
+texto escrito después del nombre, y \menu{Vista previa} se actualiza
+mientras se escribe. Para las abreviaturas que preguntan algo, o que son
+\texttt{lazy}, o que le preguntan a Claude, el botón \menu{Probar ahora}
+abre el formulario (o manda la petición) y muestra el resultado. El
+diálogo avisa cuando una abreviatura no tiene nombre, tiene espacios en el
+nombre, está dos veces, tiene la expansión vacía o una expresión de
+\menu{Sugerir cuando} que no es válida.
+
+El clic derecho sobre una abreviatura de la lista la duplica
+(\menu{Duplicar}), la quita (\menu{Quitar}) o la propone para los
+ejemplos (\menu{Proponer para los ejemplos…},
+sección~\ref{sec:suggest}).
+
+\shot{settings_abbreviations_es}{0.95}{La pestaña \menu{Abreviaturas}, con
+  la abreviatura de ejemplo \texttt{logeion}: \menu{Intro} la abre en el
+  navegador, y la vista previa muestra la dirección con el texto del
+  portapapeles ya codificado.}
+
+\subsection{Ventana}
+\label{sec:settings-window}
+
+\index{configuracion@configuración!ventana@Ventana}\index{window (tabla)@\texttt{[window]}}%
+Las opciones de la ventana sin KRunner: el atajo global (en Plasma;
+sección~\ref{sec:shortcut}), el ancho, cuántos resultados se ven sin
+desplazar la lista, la vista previa, la posición, el tiempo antes de
+pegar, el cierre al hacer clic en otra ventana, las abreviaturas
+recientes, el icono de la bandeja y el arranque con la sesión (escondida,
+solo en la bandeja). La ventana toma los cambios en cuanto se guardan; el
+arranque con la sesión vale desde el próximo ingreso. Sin el icono de la
+bandeja, el atajo es la única manera de abrir la ventana.
+
+\shot{settings_window_es}{0.95}{La pestaña \menu{Ventana}, fuera de Plasma:
+  el atajo se asigna entonces en la configuración del teclado del
+  escritorio.}
+
+\index{width@\texttt{width}}\index{rows@\texttt{rows}}\index{preview@\texttt{preview}}\index{center@\texttt{center}}\index{paste_delay@\texttt{paste\_delay}}\index{hide_on_blur@\texttt{hide\_on\_blur}}\index{recent@\texttt{recent}}\index{tray_icon@\texttt{tray\_icon}}%
+\begin{longtable}{@{}>{\raggedright}p{0.17\textwidth}>{\raggedright}p{0.12\textwidth}p{0.63\textwidth}@{}}
+\toprule
+Ajuste & Valor inicial & Qué hace (y su campo)\\
+\midrule
+\endhead
+\texttt{width} & \texttt{680} & El ancho de la ventana en píxeles, de 400 a
+1600. (\menu{Ancho})\\
+\texttt{rows} & \texttt{10} & Cuántos resultados se ven sin desplazar la
+lista, de 3 a 20; con menos resultados la lista es más corta. (\menu{Alto
+de la lista})\\
+\texttt{preview} & \texttt{true} & El resultado entero debajo de la lista.
+(\menu{Vista previa})\\
+\texttt{center} & \texttt{false} & \texttt{true}: la ventana se abre en el
+medio de la pantalla; \texttt{false}: centrada en la parte de arriba.
+(\menu{Posición})\\
+\texttt{paste\_delay} & \texttt{0.5} & Segundos entre cerrar la ventana y
+pegar, de 0,1 a 5, para que la ventana donde se estaba vuelva a tener el
+foco; alárguelo si lo pegado no llega. (\menu{Pegar al cabo de})\\
+\texttt{hide\_on\_blur} & \texttt{true} & La ventana se cierra cuando otra
+toma el foco. (\menu{Foco})\\
+\texttt{recent} & \texttt{false} & \texttt{true}: al abrirse, la ventana
+muestra las últimas abreviaturas usadas. (\menu{Recientes})\\
+\texttt{recent\_count} & \texttt{10} & Cuántas (de 1 a 30).
+(\menu{Cuántas})\\
+\texttt{tray\_icon} & \texttt{true} & El icono en la bandeja del sistema.
+(\menu{Bandeja})\\
+\bottomrule
+\end{longtable}
+
+\noindent El atajo global y el arranque con la sesión (\menu{Inicio}) no
+están en el archivo: el primero lo guarda Plasma, y el segundo es una
+entrada del inicio automático del escritorio.
+
+\subsection{Apariencia}
+\label{sec:settings-look}
+
+\index{configuracion@configuración!apariencia@Apariencia}\index{temas de color}\index{colores}\index{letra}\index{doom emacs@Doom Emacs}%
+La letra, los colores y cómo se ve la lista. El tema de colores vale para
+la ventana, el diálogo de configuración y las preguntas; el resto del
+escritorio queda como está. Breeze y Breeze Dark son los colores de KDE;
+los que se llaman Doom son temas de Doom Emacs (de doom-themes,
+\url{https://github.com/doomemacs/themes}).
+
+\shot{settings_look_es}{0.95}{La pestaña \menu{Apariencia}, con la letra y
+  los colores del sistema.}
+
+\index{font@\texttt{font}}\index{color_scheme@\texttt{color\_scheme}}\index{density@\texttt{density}}\index{opacity@\texttt{opacity}}\index{animate@\texttt{animate}}%
+\begin{longtable}{@{}>{\raggedright}p{0.17\textwidth}>{\raggedright}p{0.13\textwidth}p{0.62\textwidth}@{}}
+\toprule
+Ajuste & Valor inicial & Qué hace (y su campo)\\
+\midrule
+\endhead
+\texttt{font} & \texttt{""} & Una familia de letra, por ejemplo
+\texttt{"Noto Serif"}. Vacío: la letra del sistema. (\menu{Letra})\\
+\texttt{font\_size} & \texttt{0} & El tamaño en puntos. \texttt{0}: el
+tamaño del sistema. La línea de búsqueda es un 30\,\% más grande.\\
+\texttt{color\_scheme} & \texttt{"system"} & El tema de colores:
+\texttt{"system"} (\menu{Como el sistema}), \texttt{"breeze"},
+\texttt{"breeze-dark"}, \texttt{"nord"}, \texttt{"solarized-light"}
+(\menu{Solarized claro}), \texttt{"solarized-dark"} (\menu{Solarized
+oscuro}), \texttt{"sepia"}, \texttt{"contrast"} (\menu{Alto contraste}), o
+uno de Doom Emacs: \texttt{"doom-one"}, \texttt{"doom-one-light"},
+\texttt{"doom-vibrant"}, \texttt{"doom-dracula"}, \texttt{"doom-gruvbox"},
+\texttt{"doom-gruvbox-light"}, \texttt{"doom-tokyo-night"},
+\texttt{"doom-palenight"}, \texttt{"doom-material"},
+\texttt{"doom-zenburn"}, \texttt{"doom-nord-light"},
+\texttt{"doom-tomorrow-day"}, \texttt{"doom-nord-aurora"},
+\texttt{"doom-ayu-dark"}, \texttt{"doom-ayu-mirage"},
+\texttt{"doom-ayu-light"} o \texttt{"doom-moonlight"}. Los valores viejos
+\texttt{"light"} y \texttt{"dark"} se leen como Breeze y Breeze Dark.
+(\menu{Colores})\\
+\texttt{density} & \texttt{"normal"} & \texttt{"compact"}: una línea por
+resultado, con los detalles en gris al lado del título;
+\texttt{"normal"}: dos líneas; \texttt{"roomy"}: dos líneas con más
+espacio. (\menu{Lista})\\
+\texttt{numbers} & \texttt{true} & Los números de \key{Alt+1…9}, a la
+izquierda. (\menu{Mostrar})\\
+\texttt{icons} & \texttt{true} & El icono de cada resultado.
+(\menu{Mostrar})\\
+\texttt{alternate\_rows} & \texttt{false} & Filas alternas sombreadas.
+(\menu{Mostrar})\\
+\texttt{key\_hints} & \texttt{true} & La línea de teclas de abajo.
+(\menu{Mostrar})\\
+\texttt{group\_headers} & \texttt{true} & El nombre del grupo encima de
+sus abreviaturas, cuando los resultados vienen de más de un grupo, y
+siempre después de \texttt{\#}. (\menu{Mostrar})\\
+\texttt{preview\_lines} & \texttt{6} & La altura máxima de la vista
+previa, de 2 a 20 líneas; un texto más corto ocupa menos. (\menu{Vista
+previa})\\
+\texttt{preview\_font} & \texttt{"mono"} & La letra del texto simple en la
+vista previa: \texttt{"mono"} (\menu{Monoespaciada}) o \texttt{"window"}
+(la de la ventana). El texto con formato usa siempre la de la ventana.
+(\menu{Vista previa})\\
+\texttt{opacity} & \texttt{100} & La opacidad de la ventana, de 70 a
+100\,\% (en Wayland la aplica KWin). (\menu{Opacidad})\\
+\texttt{corners} & \texttt{"round"} & Esquinas \texttt{"round"}
+(redondeadas) o \texttt{"square"} (rectas). (\menu{Marco})\\
+\texttt{border} & \texttt{true} & Una línea fina alrededor de la ventana.
+(\menu{Marco})\\
+\texttt{shadow} & \texttt{true} & Una sombra suave alrededor de la
+ventana. (\menu{Marco})\\
+\texttt{animate} & \texttt{true} & La ventana aparece y desaparece con un
+fundido, en unos 0,15~s. Sigue la velocidad de las animaciones de Plasma,
+y no se anima cuando estas están apagadas. Al cerrarse para pegar, se
+cierra siempre de inmediato. (\menu{Animación})\\
+\bottomrule
+\end{longtable}
+
+\index{valores fuera de rango}%
+\noindent Un valor equivocado en \texttt{[window]} (una palabra donde va un
+número, un ancho de 5000) no es un error: la ventana usa el valor bueno
+más cercano, o el predeterminado.
+
+\subsection{Teclas}
+\label{sec:settings-keys}
+
+\index{configuracion@configuración!teclas@Teclas}\index{teclas!cambiar}%
+Las teclas de la ventana. Haga clic en un campo y pulse la combinación
+nueva; el botoncito que aparece al final del campo la borra, y un campo
+vacío es la tecla de siempre. \menu{Teclas de siempre} las devuelve
+todas. Los campos muestran las teclas con los nombres de Qt
+(«Retorno» es \key{Intro}).
+
+\shot{settings_keys_es}{0.95}{La pestaña \menu{Teclas}, con las teclas de
+  siempre.}
+
+\index{key_copy@\texttt{key\_copy} y demás}%
+En el archivo van en \texttt{[window]}, escritas como las escribe Qt
+(\texttt{Return} es \key{Intro}):
+
+\begin{longtable}{@{}>{\raggedright}p{0.2\textwidth}>{\raggedright}p{0.25\textwidth}p{0.47\textwidth}@{}}
+\toprule
+Ajuste & Valor inicial & Campo\\
+\midrule
+\endhead
+\texttt{key\_copy} & \texttt{"Return"} & \menu{Copiar el resultado}\\
+\texttt{key\_paste} & \texttt{"Ctrl+Return"} & \menu{Copiar, cerrar y
+pegar}\\
+\texttt{key\_plain} & \texttt{"Ctrl+Shift+\allowbreak Return"} & \menu{Pegar sin
+formato}\\
+\texttt{key\_keep} & \texttt{"Ctrl+C"} & \menu{Copiar y dejar la
+ventana}\\
+\texttt{key\_template} & \texttt{"Alt+T"} & \menu{Copiar la plantilla}\\
+\texttt{key\_edit} & \texttt{"Alt+E"} & \menu{Editar la abreviatura}\\
+\texttt{key\_new} & \texttt{"Ctrl+N"} & \menu{Abreviatura nueva}\\
+\texttt{key\_settings} & \texttt{"Ctrl+,"} & \menu{Abrir la
+configuración}\\
+\texttt{key\_pin} & \texttt{"Ctrl+P"} & \menu{Fijar (historial)}\\
+\texttt{key\_delete} & \texttt{"Shift+Del"} & \menu{Borrar
+(historial)}\\
+\bottomrule
+\end{longtable}
+
+\noindent Una tecla que Qt no entiende, o la misma tecla para dos
+acciones, vuelve a la de siempre. \key{Esc}, \key{Tab}, \key{F1}, las
+flechas, \key{Ctrl+Arriba}, \key{Ctrl+Abajo} y \key{Alt+1} …
+\key{Alt+9} no se cambian.
+
+\subsection{Portapapeles}
+\label{sec:settings-clipboard}
+
+\index{configuracion@configuración!portapapeles@Portapapeles}%
+El historial del portapapeles (sección~\ref{sec:clipboard}) y el atajo
+que lo abre. \menu{Historial} elige entre \menu{El de py-abbr} y
+\menu{El de Klipper (Plasma)}; \menu{Guardar} y \menu{Como máximo} son
+\texttt{max\_items} y \texttt{max\_size\_mb}; \menu{Imágenes},
+\texttt{images}; \menu{Contenido}, \texttt{keep\_contents};
+\menu{Selección}, \texttt{primary} y \texttt{sync\_selection};
+\menu{Menos de}, \texttt{exclude} (separados por comas); \menu{No si
+coincide con}, \texttt{ignore} (una por línea); \menu{Olvidar tras},
+\texttt{max\_age\_days}. \menu{Vaciar el historial} lo borra todo, salvo
+las entradas fijadas. La tabla de estos ajustes está en la
+sección~\ref{sec:clip-settings}.
+
+\shot{settings_clipboard_es}{0.95}{La pestaña \menu{Portapapeles}, con el
+  historial de \texttt{py-abbr}.}
+
+\subsection{KRunner}
+\label{sec:settings-krunner}
+
+\index{configuracion@configuración!krunner@KRunner}%
+Solo la palabra clave (\menu{Palabra clave}), la única opción que es solo
+para KRunner; debajo, el diálogo muestra cómo se escribe una abreviatura
+con ella. Se explica en la sección~\ref{sec:krunner}.
+
+\shot{settings_krunner_es}{0.95}{La pestaña \menu{KRunner}, con la palabra
+  clave de siempre, \texttt{ex}.}
+
+\subsection{Copias de seguridad, y llevar la configuración a otro equipo}
+\label{sec:backups}
+
+\index{copias de seguridad}\index{abbreviations.toml.bak@\texttt{abbreviations.toml.bak}}\index{backups@\texttt{backups/}}\index{restaurar}%
+Al guardar, el diálogo escribe el archivo entero y deja la versión
+anterior como \texttt{abbreviations.toml.bak}. Guarda también una copia
+con fecha en \path{~/.local/state/py-abbr/backups/} (las últimas veinte, y
+solo cuando el archivo cambió). \menu{Restaurar…}, en la fila
+\menu{Copias} de la pestaña \menu{General}, carga una de ellas en el
+diálogo (\menu{Cargar el archivo como estaba el:}); se escribe solo al
+guardar, así que puede mirarse antes.
+
+\index{guardar en un archivo}\index{cargar de un archivo}%
+\menu{Guardar en un archivo…} y \menu{Cargar de un archivo…}, en la misma
+fila, llevan los ajustes y las abreviaturas a un archivo que uno elige:
+para tener una copia aparte, o para llevarlos a otro equipo. Al cargar un
+archivo, el diálogo pregunta qué se toma: \menu{Todo}, \menu{Solo los
+ajustes} (las abreviaturas propias se quedan) o \menu{Solo las
+abreviaturas} (los ajustes propios se quedan). Como con una copia de
+seguridad, nada se escribe hasta guardar. Los atajos globales (los guarda
+Plasma) y el arranque con la sesión no van en el archivo.
+
+\subsection{Proponer una abreviatura para los ejemplos}
+\label{sec:suggest}
+
+\index{proponer una abreviatura}\index{ejemplos!proponer}\index{github@GitHub!incidencias}%
+Quien haya escrito una abreviatura que pueda servirles a otros puede
+proponerla para los ejemplos que trae \texttt{py-abbr}
+(\texttt{abbreviations.toml}): clic derecho sobre ella en la lista,
+\menu{Proponer para los ejemplos…}. Una pequeña ventana la muestra en
+TOML, para corregirla; si algo parece personal (una dirección de correo,
+un número largo), lo dice. \menu{Abrir en GitHub} abre en el navegador una
+incidencia nueva de \texttt{py-abbr}, con el texto ya puesto.
+\texttt{py-abbr} no manda nada: uno la lee en GitHub y la envía, o cierra
+la página. Para eso hace falta una cuenta de GitHub, pero \texttt{py-abbr}
+no la pide. Una abreviatura demasiado larga para la dirección de la página
+va al portapapeles, para pegarla en la incidencia.
+
+\index{examples.py@\texttt{tools/examples.py}}\index{gh@\texttt{gh}}%
+Las propuestas pasan a los ejemplos con \texttt{tools/examples.py}, que
+usa la orden \texttt{gh}:
+
+\begin{verbatim}
+python3 tools/examples.py list          # las propuestas abiertas
+python3 tools/examples.py show 12       # una de ellas, entera
+python3 tools/examples.py add 12 15     # al final de abbreviations.toml
+python3 tools/examples.py close 12 15 --commit abc1234
+\end{verbatim}
+
+\noindent \texttt{list} dice qué conviene mirar: cuándo una propuesta
+corre una orden, lee un archivo o una variable, tiene una dirección web,
+le pregunta a Claude o tiene un nombre que ya está en los ejemplos, pues lo
+que va en los ejemplos corre en el equipo de todos. \texttt{add} rechaza
+un nombre que ya existe (salvo con \texttt{-{}-replace}) y todo lo que no
+sea solo abreviaturas; no hace commit. \texttt{close} cierra las
+incidencias, con las gracias, una vez publicado el commit. Una solicitud
+de cambios (\emph{pull request}) que modifica \texttt{abbreviations.toml}
+también se lista, con el \texttt{gh pr checkout} para revisarla.
+
+% ================================================================
+\section{KRunner}
+\label{sec:krunner}
+
+\index{krunner@KRunner}\index{palabra clave}\index{prefix@\texttt{prefix}}%
+En KRunner (\key{Alt+Espacio} o \key{Alt+F2}) se escribe la palabra clave
+antes de la abreviatura: \texttt{ex isod}. La palabra clave se cambia en
+la pestaña \menu{KRunner} del diálogo (\texttt{prefix} en el archivo).
+Puede ser una palabra, como \texttt{ex}, o un signo, como \texttt{;}. Una
+palabra necesita un espacio después (\texttt{ex isod}); un signo, no
+(\texttt{;isod}). Sin palabra clave, las abreviaturas responden
+directamente, sin nada delante; las órdenes propias siguen funcionando
+entonces con \texttt{ex}. La palabra clave no puede tener espacios. Al
+cambiarla en el diálogo, KRunner se reinicia (solo pide la palabra clave
+al arrancar) y vuelve la próxima vez que se abra.
+
+Casi todo funciona igual que en la ventana. Lo que cambia:
+\begin{itemize}
+\item \texttt{ex} sola lista todas las abreviaturas con su resultado, y
+  pone primero las sugeridas por el portapapeles (\texttt{when}) y las del
+  programa donde se escribía (\texttt{apps}).
+\item Los resultados de varias líneas, o largos, se muestran en hasta
+  cinco líneas, para ver la carta o la entrada de BibTeX antes de
+  copiarla.
+\item \key{Intro} copia; para pegar hay que escribir \texttt{|paste} al
+  final (KRunner no tiene \key{Ctrl+Intro}).
+\item Cada resultado tiene dos botones (con el ratón, o con \key{Tab} y
+  las flechas): \emph{Copiar la plantilla en vez de la expansión} copia la
+  abreviatura sin expandirla, por ejemplo \texttt{\{date\}}, y
+  \emph{Editar esta abreviatura} abre el diálogo de configuración con ella
+  elegida.
+\item Un resultado que es una dirección web puede arrastrarse con el ratón
+  al navegador o a un documento.
+\item \texttt{?} sola en KRunner muestra la ayuda de todos los
+  complementos; la sintaxis de este también está allí.
+\item KRunner espera a que termine una \texttt{\{cmd:…\}}, mientras que la
+  ventana la corre aparte.
+\end{itemize}
+
+% ================================================================
+\section{Escribir abreviaturas con fcitx5}
+\label{sec:fcitx5}
+
+\index{fcitx5}\index{frase rapida@Frase rápida}\index{quick_phrase@\texttt{quick\_phrase}}%
+Quien escriba con fcitx5 (el método de entrada) puede darle sus
+abreviaturas a su \emph{Frase rápida}. Entonces, en cualquier programa que
+tome la entrada de fcitx5 (LibreOffice, editores, Konsole y otras
+terminales), se pulsa la tecla de la Frase rápida, se escribe el nombre y
+se elige: fcitx5 escribe el texto él mismo, sin portapapeles y sin pegar.
+Sin fcitx5, lo más parecido es la ventana: su atajo global, el nombre y
+\key{Ctrl+Intro}, que pega la abreviatura donde se estaba escribiendo.
+
+Se activa en el diálogo (pestaña \menu{General}, \menu{fcitx5}), o en el
+archivo:
+
+\begin{verbatim}
+[settings]
+quick_phrase = true
+\end{verbatim}
+
+\index{py-abbr.mb@\texttt{py-abbr.mb}}%
+\noindent \texttt{py-abbr} escribe entonces
+\path{~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb} y le pide a
+fcitx5 que lo lea otra vez cada vez que las abreviaturas cambian (al
+guardar en el diálogo, y también al editar el archivo a mano mientras la
+ventana está corriendo). Ese archivo tiene las abreviaturas que son
+siempre iguales, y funcionan aunque \texttt{py-abbr} no esté corriendo.
+
+\index{fcitx5-lua@\texttt{fcitx5-lua}}\index{complemento de fcitx5}%
+Para todas las demás (fechas, portapapeles, filtros, órdenes, preguntas),
+\texttt{py-abbr} instala además un pequeño complemento de fcitx5, en
+\path{~/.local/share/fcitx5/addon/pyabbr.conf} y
+\path{~/.local/share/fcitx5/lua/pyabbr/main.lua}. Necesita dos cosas:
+\begin{itemize}
+\item el paquete \texttt{fcitx5-lua} (\texttt{sudo dnf install
+  fcitx5-lua}), y reiniciar fcitx5 una vez después de instalarlo, para que
+  cargue el complemento (salir de la sesión y volver a entrar, o correr
+  \texttt{fcitx5 -rd}); \texttt{py-abbr} avisa con una notificación lo
+  que falte;
+\item la ventana corriendo (\texttt{py-abbr app -{}-hidden}, como arranca
+  con la sesión), porque el complemento le pregunta por D-Bus qué ofrecer
+  para lo escrito.
+\end{itemize}
+
+\noindent Así, mientras se escribe en la Frase rápida, la lista tiene los
+mismos resultados que la ventana, calculados en ese momento:
+\texttt{isod} da la fecha de hoy. Lo que debe ejecutarse primero (una
+orden marcada \texttt{lazy}, una abreviatura con preguntas, una que abre
+una página) lleva un {\ttfamily ▸}; al elegirlo no se escribe nada de inmediato:
+\texttt{py-abbr} lo ejecuta, pregunta si hace falta, y pega el resultado
+donde se estaba escribiendo, como \key{Ctrl+Intro} en la ventana.
+
+En la Frase rápida, el espacio elige la primera entrada, así que el texto
+de una abreviatura que lo toma va después de dos puntos:
+\texttt{tr:hello} es lo que \texttt{tr hello} en la ventana. Desactivar
+\texttt{quick\_phrase} quita el archivo y el complemento. Algunos detalles:
+\begin{itemize}
+\item La tecla de la Frase rápida es la de fcitx5: por omisión
+  \key{Super+`} o \key{Super+;}. Se cambia en la configuración de fcitx5,
+  en los complementos, Frase rápida.
+\item fcitx5 lista cada nombre que empieza por lo escrito: \texttt{si}
+  muestra \texttt{sig} y los demás. Allí las mayúsculas cuentan, así que
+  un nombre con mayúsculas va también en minúsculas (\texttt{GPL} y
+  \texttt{gpl}).
+\item En el archivo van solo las abreviaturas que son siempre iguales
+  (también una que incluye otra fija con \texttt{\{abbr:…\}}) y sus alias;
+  los nombres con espacios no van. El complemento da el resto.
+\item fcitx5 espera la respuesta de \texttt{py-abbr} en cada tecla, a lo
+  sumo 0,3 segundos: una \texttt{\{cmd:…\}} más lenta no da nada en la
+  Frase rápida (márquela \texttt{lazy = true}, y correrá al elegirla).
+\item Las abreviaturas con formato (\texttt{format = "markdown"}) se
+  escriben tal como están en el archivo, con los signos de Markdown.
+\item Cuidado en una terminal con una abreviatura de varias líneas: un
+  salto de línea puede ejecutar la línea como orden.
+\end{itemize}
+
+% ================================================================
+\section{Los ejemplos, e importar de espanso}
+\label{sec:examples}
+
+\subsection{Los ejemplos que vienen con el programa}
+\label{sec:bundled}
+
+\index{ejemplos}%
+El archivo de ejemplo (\texttt{abbreviations.toml}, en el proyecto) tiene
+unas noventa abreviaturas, que sirven también como documentación de la
+sintaxis. Algunas:
+\begin{description}
+\item[Fechas:] \texttt{isod} (también \texttt{today}), \texttt{isodt},
+  \texttt{isot}, \texttt{ts} (para nombres de archivo), \texttt{tmrw},
+  \texttt{yday}, \texttt{nweek}, \texttt{dmy}, \texttt{longd},
+  \texttt{week}, \texttt{epoch}, \texttt{fecha} (en español),
+  \texttt{on next friday} (una fecha en inglés corriente, con
+  \texttt{date -d}), \texttt{days} (días hasta una fecha), \texttt{due}
+  (un calendario).
+\item[Mayúsculas e identificadores:] \texttt{title}, \texttt{lower},
+  \texttt{upper}, \texttt{sentence}, \texttt{caps}, \texttt{swap},
+  \texttt{snake}, \texttt{kebab}, \texttt{camel}, \texttt{pascal},
+  \texttt{const}, \texttt{slug}.
+\item[Limpieza:] \texttt{join}, \texttt{unwrap} (texto copiado de un PDF),
+  \texttt{sort}, \texttt{sortr}, \texttt{sortu}, \texttt{sortc},
+  \texttt{numl}, \texttt{wc}.
+\item[Comillas:] \texttt{g2d}, \texttt{d2g}, \texttt{g2s}, \texttt{d2s},
+  \texttt{smartq}, \texttt{straightq}, \texttt{quote}, \texttt{guil}.
+\item[LaTeX y Markdown:] \texttt{emph}, \texttt{emc} (con el cursor
+  dentro), \texttt{cite}, \texttt{citep} (pide la página), \texttt{cit}
+  (\texttt{cit Cicero Off. 1.3}), \texttt{latex}, \texttt{mdlink}.
+\item[Latín:] \texttt{annus}, \texttt{roman}, \texttt{unroman},
+  \texttt{macrons}, \texttt{logeion}.
+\item[Español:] \texttt{fecha}, \texttt{rae}, \texttt{guil}.
+\item[Bibliografía:] \texttt{bib} (BibTeX para un DOI escrito o copiado,
+  calculado con \key{Intro}), \texttt{askdoi} (pide el DOI), \texttt{doi}
+  (abre el artículo).
+\item[Cartas y correo:] \texttt{letter}, \texttt{cover},
+  \texttt{signoff}, \texttt{greet}, \texttt{sig}, \texttt{mdsig} (con
+  formato), \texttt{mail}.
+\item[Símbolos:] \texttt{em}, \texttt{en}, \texttt{sect}, \texttt{para},
+  \texttt{check}, \texttt{copy}, \texttt{crme}, \texttt{reg},
+  \texttt{tm}, \texttt{deg}, \texttt{dag}, \texttt{ddag},
+  \texttt{bullet}, \texttt{ell}, \texttt{times}, \texttt{nbsp},
+  \texttt{nnbsp} y más.
+\item[Otras:] \texttt{uuid}, \texttt{me}, \texttt{kernel}, \texttt{gh},
+  \texttt{coin}, \texttt{calc}, \texttt{web}.
+\end{description}
+
+\noindent Los ejemplos nuevos de una versión no se añaden solos a una
+configuración que ya existe (sección~\ref{sec:update}).
+
+\subsection{Importar de espanso}
+\label{sec:espanso}
+
+\index{espanso}\index{import-espanso@\texttt{-{}-import-espanso}}%
+espanso (\url{https://espanso.org}) es otro programa de abreviaturas, con
+muchos paquetes compartidos. Sus archivos pueden traerse aquí (necesita
+PyYAML):
+
+\begin{verbatim}
+./py_abbr.py --import-espanso base.yml          # muestra el resultado
+./py_abbr.py --import-espanso base.yml --write  # lo añade
+\end{verbatim}
+
+\noindent Se convierten los disparadores (\texttt{:date} se vuelve
+\texttt{date}; con varios disparadores, el primero), \texttt{replace},
+\texttt{markdown} y \texttt{html}, el cursor \verb+$|$+, los formularios
+con sus campos, y las variables \texttt{echo}, \texttt{date} (con formato
+y desplazamiento), \texttt{clipboard}, \texttt{shell}, \texttt{script},
+\texttt{choice}, \texttt{match} y \texttt{form}. Lo que no se convierte se
+omite, con la razón: disparadores con expresiones regulares, imágenes, la
+variable \texttt{random}, las variables globales, las órdenes que
+contienen llaves y los nombres que ya existen. Con \texttt{-{}-write}, la
+configuración anterior queda como \texttt{abbreviations.toml.bak}.
+
+% ================================================================
+\section{La línea de comandos}
+\label{sec:cli}
+
+\index{linea de comandos@línea de comandos}\index{py_abbr.py@\texttt{py\_abbr.py}}\index{expand@\texttt{-{}-expand}}%
+Con el paquete de Fedora, \texttt{py-abbr} reemplaza a
+\texttt{./py\_abbr.py}, y \texttt{py-abbr app} a \texttt{./py\_abbr\_app.py}.
+
+\begin{verbatim}
+# todas las abreviaturas, con su resultado
+./py_abbr.py --list
+# lo que KRunner muestra para "ex gh octocat"
+./py_abbr.py --expand ex gh octocat
+# escribe la página de ayuda y da su ruta
+./py_abbr.py --page help
+./py_abbr.py --import-espanso ARCHIVO [--write]
+\end{verbatim}
+
+\noindent Con \texttt{-{}-expand}, las preguntas se hacen en la terminal.
+
+\index{py_abbr_app.py@\texttt{py\_abbr\_app.py}}\index{hidden@\texttt{-{}-hidden}}\index{welcome@\texttt{-{}-welcome}}\index{pause-history@\texttt{-{}-pause-history}}\index{no-tray@\texttt{-{}-no-tray}}%
+\begin{verbatim}
+# la ventana
+./py_abbr_app.py [--hidden | --show | --clip | --no-tray | --quit]
+# los primeros pasos otra vez
+./py_abbr_app.py --welcome
+# el historial del portapapeles
+./py_abbr_app.py --pause-history [MINUTOS] | --resume-history
+# el historial en Plasma
+./py_abbr_app.py --replace-klipper | --use-klipper
+\end{verbatim}
+
+\noindent \texttt{-{}-hidden} arranca el programa sin mostrar la ventana
+(así arranca con la sesión), \texttt{-{}-show} la muestra,
+\texttt{-{}-clip} la abre en el historial del portapapeles y
+\texttt{-{}-quit} cierra el programa. \texttt{-{}-no-tray} arranca, esta
+vez, un programa aparte: no le pasa la orden al que ya corre (así una
+versión de las fuentes puede probarse sin cerrar la instalada), no tiene
+icono en la bandeja diga lo que diga la configuración, y termina cuando su
+ventana se cierra (después del pegado o la pregunta que estaba haciendo).
+No puede ir con \texttt{-{}-hidden}.
+
+\index{pruebas}\index{test.py@\texttt{tools/test.py}}%
+Las pruebas corren con \texttt{python3 tools/test.py}: cada archivo de
+pruebas en un proceso propio, todos a la vez. Usan una copia de la
+configuración de ejemplo y nunca tocan el portapapeles.
+
+% ================================================================
+\section{Dónde se guarda todo}
+\label{sec:files}
+
+\index{archivos del programa}\index{carpetas}%
+\begin{longtable}{@{}>{\raggedright}p{0.5\textwidth}p{0.44\textwidth}@{}}
+\toprule
+Archivo & Qué\\
+\midrule
+\endhead
+\path{~/.config/py-abbr/abbreviations.toml} & Las abreviaturas y los
+ajustes.\\
+\path{~/.config/py-abbr/abbreviations.toml.bak} & La versión anterior,
+después de guardar con el diálogo o de importar.\\
+\path{~/.local/state/py-abbr/clipboard.sqlite3} & El historial del
+portapapeles (y sus imágenes, en \path{clipboard-images/}).\\
+\path{~/.local/state/py-abbr/usage.json} & Cuántas veces y cuándo se usó
+cada abreviatura.\\
+\path{~/.local/state/py-abbr/searches.json} & Las búsquedas de antes
+(\key{Ctrl+Arriba}).\\
+\path{~/.local/state/py-abbr/portal-token} & El permiso del portal para
+pegar.\\
+\path{~/.local/state/py-abbr/added.json} & Cuándo apareció cada
+abreviatura, para el orden \menu{Las más nuevas primero} del diálogo. Las
+que ya estaban antes de la 4.5.0 no tienen fecha y van al final.\\
+\path{~/.local/state/py-abbr/dialog.json} & El orden elegido para la lista
+del diálogo.\\
+\path{~/.local/state/py-abbr/backups/} & Las copias con fecha del archivo,
+las últimas veinte (\menu{Copias\then Restaurar…}).\\
+\path{~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb} & Las
+abreviaturas fijas para la Frase rápida de fcitx5, solo con
+\texttt{quick\_phrase = true}.\\
+\path{~/.cache/py-abbr/} & Las páginas de ayuda y de la lista, y un
+pequeño script de KWin para saber cuál es la ventana activa.\\
+\path{~/.local/share/krunner/dbusplugins/krunner-abbr.desktop} & El
+registro en KRunner.\\
+\path{~/.local/share/dbus-1/services/io.github.nivaca.AbbrKRunner.service}
+& El registro en D-Bus.\\
+\path{~/.local/share/applications/io.github.nivaca.AbbrApp.desktop} & La
+ventana, en el menú de aplicaciones.\\
+\path{~/.local/share/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg}
+& Su icono en el menú.\\
+\bottomrule
+\end{longtable}
+
+% ================================================================
+\section{Teclas}
+\label{sec:keys}
+
+\index{teclas}%
+Las teclas de la ventana marcadas con * se cambian en la pestaña
+\menu{Teclas} del diálogo (sección~\ref{sec:settings-keys}); estas son
+las de siempre.
+
+% keep the head of the table with its first rows
+\needspace{12\baselineskip}
+\begin{longtable}{@{}>{\raggedright}p{0.36\textwidth}p{0.58\textwidth}@{}}
+\toprule
+Tecla & Acción\\
+\midrule
+\endhead
+\multicolumn{2}{@{}l}{\emph{Globales}}\\
+\key{Meta+Alt+Espacio} & abrir o esconder la ventana (el atajo propuesto;
+sección~\ref{sec:shortcut})\\
+\key{Meta+V} & abrir el historial del portapapeles (el atajo propuesto)\\
+\key{Alt+Espacio}, \key{Alt+F2} & abrir KRunner\\
+\key{Super+`}, \key{Super+;} & la Frase rápida de fcitx5\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{En la ventana}}\\
+\key{Intro} * & copiar el resultado (con \texttt{|paste} al final,
+pegarlo también)\\
+\key{Ctrl+Intro} * & copiar, cerrar la ventana y pegar donde se estaba\\
+\key{Ctrl+Mayús+Intro} * & lo mismo, pegando el texto sin formato\\
+\key{Ctrl+C} * & copiar y dejar la ventana abierta (con texto
+seleccionado en la línea, copiar ese texto)\\
+\key{Alt+1} … \key{Alt+9} & copiar el resultado con ese número\\
+\key{Tab} & completar el nombre de la abreviatura, el filtro o la orden\\
+\key{Arriba}, \key{Abajo}, \key{RePág}, \key{AvPág} & moverse en la
+lista\\
+\key{Alt+T} * & copiar la plantilla, no el resultado\\
+\key{Alt+E} * & abrir la abreviatura en el diálogo de configuración\\
+\key{Ctrl+N} * & abreviatura nueva, con la palabra escrita y el texto del
+portapapeles\\
+\key{Ctrl+,} * & abrir el diálogo de configuración\\
+\key{Ctrl+Arriba}, \key{Ctrl+Abajo} & las búsquedas de antes, más viejas y
+más nuevas\\
+\key{F1} & todas las teclas en la línea de abajo, o solo las del
+resultado\\
+\key{Esc} & cerrar la ventana\\
+\key{Alt}+arrastrar & mover la ventana\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{En el historial del portapapeles}}\\
+\key{Intro} * & copiar la entrada (o las elegidas, juntas)\\
+\key{Ctrl+Intro} * & pegarla (o pegar las elegidas, una por línea)\\
+\key{Ctrl+P} * & fijarla o soltarla\\
+\key{Mayús+Supr} * & borrarla\\
+\key{Alt+E} * & editar la entrada: su texto y su nota\\
+\key{Ctrl+N} * & abreviatura nueva con el texto de la entrada\\
+\key{Mayús+Arriba}, \key{Mayús+Abajo} & elegir varias entradas (también
+\key{Ctrl}+clic, \key{Mayús}+clic)\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{En KRunner}}\\
+\key{Intro} & copiar el resultado (con \texttt{|paste}, pegarlo también)\\
+\key{Tab} y las flechas & llegar a los botones de un resultado\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{En el diálogo de configuración}}\\
+\key{Ctrl+Z} (en la lista) & recuperar la última abreviatura quitada\\
+\bottomrule
+\end{longtable}
+
+% ================================================================
+\section{Cuando algo falla}
+\label{sec:problems}
+
+\index{problemas}\index{py_abbr_debug@\texttt{PY\_ABBR\_DEBUG}}%
+\begin{description}
+\item[No se pega nada.] La notificación dice qué falló. Si se le dijo que
+  no a la pregunta de Plasma, reinicie el servicio
+  (\texttt{pkill -f py\_abbr}) para que pregunte otra vez, o instale
+  \texttt{ydotool} y active su servicio (sección~\ref{sec:ydotool}).
+\item[En una terminal, pegar no hace nada.] Probablemente la terminal no
+  está en la lista; añádala en \texttt{[paste\_keys]} con
+  \texttt{ctrl+shift+v} (sección~\ref{sec:terminals}). Para ver qué hace
+  \texttt{py-abbr} al pegar (qué ventana encontró, qué teclas mandó y
+  cómo), arránquelo con \texttt{PY\_ABBR\_DEBUG=1}, por ejemplo
+  \texttt{PY\_ABBR\_DEBUG=1 py-abbr app}: escribe una línea por cada paso
+  en la terminal.
+\item[Al pegar aparecen etiquetas HTML.] Es el límite del texto con
+  formato en Wayland (sección~\ref{sec:formatted}).
+\item[\texttt{\{selection\}} da el texto viejo de KRunner.] Al abrirse,
+  KRunner puede seleccionar la búsqueda anterior, y entonces esa es la
+  selección. Seleccione otra vez el texto, o dígale a KRunner, en su
+  configuración, que no guarde la última búsqueda.
+\item[Una orden es lenta.] Las órdenes corren con cada tecla, con un
+  límite de \texttt{cmd\_timeout} segundos. La ventana las corre aparte y
+  no espera; KRunner sí. Para las lentas (descargas), ponga
+  \texttt{lazy = true}.
+\item[Los cambios en el código no se usan.] El servicio sigue corriendo;
+  deténgalo con \texttt{pkill -f py\_abbr.py} y arrancará otra vez con la
+  consulta siguiente.
+\item[Desaparecieron los comentarios del archivo.] El diálogo de
+  configuración escribe el archivo de nuevo; quien prefiera sus
+  comentarios debe editarlo a mano.
+\item[El archivo tiene un error.] El programa sigue con la última versión
+  buena, y el error aparece en el diálogo de configuración
+  (sección~\ref{sec:config-file}).
+\item[El historial del portapapeles no guarda nada.] Lo guarda la ventana,
+  que debe estar corriendo (iníciela con la sesión), y puede estar en
+  pausa: el texto emergente del icono de la bandeja lo dice
+  (sección~\ref{sec:clip-storage}).
+\item[\texttt{py-abbr} está instalado dos veces.] Si se instaló con el
+  paquete y con \texttt{install.sh}, gana la copia de la carpeta personal;
+  corra \texttt{./uninstall.sh} (sección~\ref{sec:rpm}).
+\end{description}
+
+\noindent\index{incidencias}%
+Los problemas y los deseos pueden escribirse como incidencias en GitHub
+(\url{https://github.com/nivaca/py-abbr/issues}), o enviarse a
+\href{mailto:nicolasvaughan@proton.me}{\texttt{nicolasvaughan@proton.me}}.
+
+\printindex
+
+\end{document}
+
+% ===============================================
+%%% Local Variables:
+%%% mode: latex
+%%% lsp-ltex-plus-language: "es-CO"
+%%% TeX-master: t
+%%% End:

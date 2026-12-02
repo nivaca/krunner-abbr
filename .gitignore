@@ -3,3 +3,15 @@ dist/
 __pycache__/
 .venv/
 local-only/
+# LaTeX: the build files of the manuals (docs/MANUAL_*.tex)
+.auctex-auto/
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.synctex.gz
+docs/*.idx
+docs/*.ind
+docs/*.ilg

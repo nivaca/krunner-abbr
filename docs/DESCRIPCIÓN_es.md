@@ -1,4 +1,4 @@
-# py-abbr 4.7.0: descripción
+# py-abbr 4.7.1: descripción
 
 ## Análisis
 
@@ -36,7 +36,7 @@ Nada sale del equipo sin que el usuario lo mande: para proponer una abreviatura 
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 18 000 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas; PyYAML para importar de espanso, y `anthropic` para la API de Claude, ambas opcionales. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 18 300 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas; PyYAML para importar de espanso, y `anthropic` para la API de Claude, ambas opcionales. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -92,7 +92,7 @@ No funciona en Windows ni en macOS, porque depende de D-Bus y de los portales de
 
 ## Ambiente
 
-Se desarrolló en Fedora 45, con KDE Plasma 6 y KWin en Wayland, y Python 3.15. El código está en GitHub (https://github.com/nivaca/py-abbr), y allí mismo se publican las versiones; desde la 4.2.0 cada una se deposita también en Zenodo (https://doi.org/10.5281/zenodo.24735541). Cada una trae el RPM, un ZIP del programa y el código fuente, cada archivo con su firma (`.asc`), y `SHA256SUMS` con la suya. Las arma y firma `tools/release.py`.
+Se desarrolló en Fedora 45, con KDE Plasma 6 y KWin en Wayland, y Python 3.15. El código está en GitHub (https://github.com/nivaca/py-abbr), y allí mismo se publican las versiones; desde la 4.2.0 cada una se deposita también en Zenodo (https://doi.org/10.5281/zenodo.24735541). Cada una trae el RPM, un ZIP del programa y el código fuente, cada archivo con su firma (`.asc`), y `SHA256SUMS` con la suya. Las arma y firma `tools/release.py`. El manual del usuario, en inglés y en español (`docs/MANUAL_en.pdf`, `docs/MANUAL_es.pdf`), explica todo con imágenes; esas imágenes, y las del README, las hace `tools/screenshots.py` sin pantalla, con los ejemplos del programa. El RPM instala los dos manuales con su documentación.
 
 Para correrlo desde la carpeta sin instalarlo, la carpeta es también un proyecto de uv (`pyproject.toml`, `uv.lock`): `uv sync` hace un entorno propio con todas las bibliotecas y `uv run py_abbr_app.py` abre la ventana. Hay varias maneras de instalarlo. En Fedora, desde Copr: `sudo dnf copr enable nivaca/py-abbr` y `sudo dnf install py-abbr`. Con el RPM de una versión (`sudo dnf install py-abbr-4.2.0-1.fc45.noarch.rpm`), el programa queda en `/usr/share/py-abbr` con la orden `py-abbr`. Desde la carpeta del programa o desde el ZIP basta `./install.sh`, que registra el complemento en KRunner y la ventana en el menú de aplicaciones. No conviene usar a la vez el RPM e `install.sh`. En KRunner se escribe la palabra clave y la abreviatura (`ex isod`); la ventana se abre con `py-abbr app` o con `./py_abbr_app.py`, orden a la que conviene asignarle una combinación de teclas global.
 

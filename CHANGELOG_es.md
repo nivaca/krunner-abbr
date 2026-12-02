@@ -5,6 +5,16 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.7.1 — 2026-12-02
+
+- **Un manual del usuario**, en inglés y en español (`docs/MANUAL_en.pdf`,
+  `docs/MANUAL_es.pdf`): todo lo que dice el README, ordenado como manual,
+  con imágenes de la ventana y de cada pestaña de la configuración, una
+  tabla de las teclas y un índice analítico. El RPM instala ambos con su
+  documentación.
+- **Imágenes** en el README, y `tools/screenshots.py`, que las hace en los
+  dos idiomas sin pantalla, con los ejemplos que trae el programa.
+
 ## 4.7.0 — 2026-12-02
 
 - **Emojis por su nombre.** `emoji star` muestra ⭐, 🌟, 🌠 y los demás
