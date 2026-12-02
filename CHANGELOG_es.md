@@ -2,8 +2,8 @@
 
 Los cambios notables de py-abbr, que se llamó krunner-abbr hasta la 3.0.0.
 Las versiones publicadas están en
-[GitHub](https://github.com/nivaca/py-abbr/releases) y
-[Codeberg](https://codeberg.org/nivaca/py-abbr/releases).
+[GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
+[Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
 ## 4.2.0 — 2026-12-01
 

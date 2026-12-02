@@ -322,6 +322,18 @@ waits a moment and does it only if the clipboard is still empty.  In
 the window, `py-abbr app --clip` opens the history directly, for a key
 like Meta+V, with its own keys to pin and delete.
 
+12. Zenodo, and GitHub alone
+---------------------------
+
+After 4.2.0 I stopped publishing on Codeberg: the releases are on GitHub
+alone, and the copy on Codeberg is private.  Instead, each release is now
+deposited on Zenodo, which keeps it with a DOI.  The tool for that,
+`tools/zenodo.py`, is the one I wrote for py-pdfocr: it gathers the source
+of the tag and the files of the release, checks every signature with only
+the public key, and uploads them with the README as the description.  4.2.0
+was deposited by hand, from the files of its GitHub release; from then on
+`tools/release.py` does it after GitHub, as the last step.
+
 Testing
 -------
 

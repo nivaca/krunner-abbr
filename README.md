@@ -166,7 +166,7 @@ file (or link) yet. The files for the package are in the folder `packaging/`.
 
 ### Releases
 
-Each release on GitHub and Codeberg has the RPM, a ZIP of the program (unzip it and run
+Each release on GitHub has the RPM, a ZIP of the program (unzip it and run
 `./install.sh`) and the source (`.tar.gz`), each one with its signature (`.asc`), and
 `SHA256SUMS` with its signature too. To check what you downloaded:
 
@@ -179,8 +179,13 @@ Python of the system, without Qt as on Copr, and in the uv environment of `uv.lo
 last one needs the `-devel` packages of the uv section, or `--no-uv`), builds the
 signed RPM, the ZIP and the source, signs them and checks every signature, and keeps the
 newest ones in `dist/`. With `--publish` it also publishes it, always in this order: the build on Copr first
-(if it fails, nothing else is published), then the signed tag and the releases on GitHub
-and Codeberg. `--dry-run` shows the steps first.
+(if it fails, nothing else is published), then the signed tag and the release on GitHub,
+and last the deposit on Zenodo (`--no-zenodo` leaves it out). `--dry-run` shows the steps
+first.
+
+Every release since 4.2.0 is also kept on Zenodo, with the source and the same signed
+files: [10.5281/zenodo.24735541](https://doi.org/10.5281/zenodo.24735541) (this DOI
+always leads to the newest version).
 
 Note: use the package **or** `install.sh`, not both. If both are installed, the copy of
 `install.sh` in your home folder wins; run `./uninstall.sh` before installing the RPM.

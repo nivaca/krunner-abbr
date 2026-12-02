@@ -4,7 +4,8 @@
 """Hace los paquetes de una versión de py-abbr, firmados, y si se pide los publica.
 
     python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
-                             [--no-tests] [--no-uv] [--no-copr] [--dry-run] [--yes]
+                             [--no-tests] [--no-uv] [--no-copr] [--no-zenodo]
+                             [--zenodo-draft] [--dry-run] [--yes]
 
 Sin --publish solo construye y firma, en este orden:
 
@@ -26,14 +27,17 @@ Con --publish, después (nunca con --working-tree):
 
 6. manda el RPM de código a Copr (proyecto nivaca/py-abbr), que lo compila para cada
    Fedora del proyecto, y espera el resultado; salvo con --no-copr. Copr va primero: si
-   su compilación falla, nada llega a GitHub ni a Codeberg;
+   su compilación falla, nada llega a GitHub ni a Zenodo;
 7. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
    --verify); si la etiqueta ya está en otro commit, se detiene;
-8. sube main y la etiqueta a origin (sus direcciones de subida son GitHub y Codeberg);
-9. hace la versión en GitHub (gh), y después en Codeberg (por su API,
-   tools/codeberg.py), o reemplaza sus archivos si ya existe; las notas son la sección de
-   la versión en CHANGELOG.md, o --notes-file;
-10. borra build/release/: las forjas ya tienen esos archivos.
+8. sube main y la etiqueta a origin (GitHub, la única forja);
+9. hace la versión en GitHub (gh), o reemplaza sus archivos si ya existe; las notas son
+   la sección de la versión en CHANGELOG.md, o --notes-file;
+10. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect --packages:
+    el árbol de la etiqueta y los archivos publicados, firmados y comprobados) y, salvo
+    con --no-zenodo, lo sube y lo publica con un DOI nuevo (con --zenodo-draft queda
+    como borrador); el token, de $ZENODO_TOKEN o del llavero, se revisa al empezar;
+11. borra build/release/ y build/zenodo/: GitHub y Zenodo ya tienen esos archivos.
 
 Antes de hacer nada muestra las órdenes y pregunta; --yes no pregunta y --dry-run solo
 las muestra.
@@ -101,6 +105,11 @@ class Release:
         if not self.args.no_tests and not self.args.no_uv and not shutil.which("uv"):
             sys.exit("uv is missing: install it, or use --no-uv to skip the tests in its "
                      "environment")
+        if self.args.publish and not self.args.no_zenodo and not self.args.dry_run and \
+                subprocess.run([sys.executable, str(ROOT / "tools" / "zenodo.py"), "check-token"],
+                               capture_output=True).returncode != 0:
+            sys.exit("the upload to Zenodo needs a token (see tools/zenodo.py check-token); "
+                     "--no-zenodo leaves it out")
         if self.args.publish and not self.args.no_copr and not shutil.which("copr-cli"):
             sys.exit("copr-cli is missing: sudo dnf install copr-cli (or use --no-copr)")
         self.fingerprint = build_rpm.signing_fingerprint(build_rpm.SIGNING_KEY)
@@ -187,20 +196,30 @@ class Release:
                 + [RELEASE / build_rpm.PUBLIC_KEY.name])
 
     def publish(self) -> None:
-        # siempre en este orden: Copr, GitHub, Codeberg
+        # siempre en este orden: Copr, GitHub, Zenodo
         if not self.args.no_copr:
             # Copr compila el RPM de código para cada Fedora del proyecto y lo firma con
             # su propia clave; copr-cli espera hasta que termina, y un fallo lo detiene todo
             self.step(f"Copr: build the source RPM for every Fedora of {COPR}",
                       lambda: sh(sys.executable, "build_rpm.py", "--copr", COPR))
         self.step(f"Tag HEAD as {self.tag}, signed, and verify the tag", self.make_tag)
-        self.step(f"Push main and {self.tag} to origin (GitHub and Codeberg)",
+        self.step(f"Push main and {self.tag} to origin (GitHub)",
                   lambda: (sh("git", "push", "origin", "main"),
                            sh("git", "push", "origin", self.tag)))
         self.step("GitHub: make the release, or replace its files", self.github)
-        self.step("Codeberg: make the release, or replace its files (its API)", self.codeberg)
-        self.step(f"Delete {RELEASE.relative_to(ROOT)}/ (the forges have it)",
-                  lambda: shutil.rmtree(RELEASE))
+        if not self.args.no_zenodo:
+            zenodo = [sys.executable, "tools/zenodo.py"]
+            self.step("Zenodo: collect the deposit in build/zenodo/, signed and checked",
+                      lambda: sh(*zenodo, "collect", "--tag", self.tag, "--packages"))
+            self.step("Zenodo: upload the deposit" + (" as a draft (not published)"
+                                                       if self.args.zenodo_draft
+                                                       else " and publish it (a new DOI)"),
+                      lambda: sh(*zenodo, "upload",
+                                 *([] if self.args.zenodo_draft else ["--publish"])))
+        self.step(f"Delete {RELEASE.relative_to(ROOT)}/ and build/zenodo/ (GitHub and Zenodo "
+                  "have them)",
+                  lambda: (shutil.rmtree(RELEASE),
+                           shutil.rmtree(ROOT / "build" / "zenodo", ignore_errors=True)))
 
     def notes(self) -> Path:
         path = RELEASE / "NOTES.md"
@@ -229,18 +248,6 @@ class Release:
             sh("gh", "release", "create", self.tag, *files, "--repo", GITHUB,
                "--title", f"{NAME} {self.version}", "--notes-file", str(self.notes()),
                "--verify-tag")
-
-    def codeberg(self) -> None:
-        sys.path.insert(0, str(ROOT / "tools"))
-        import codeberg
-
-        files = [str(p) for p in self.published()]
-        tool = [sys.executable, "tools/codeberg.py"]
-        if codeberg.release(codeberg.REPO, self.tag) is not None:
-            sh(*tool, "upload", self.tag, *files)
-        else:
-            sh(*tool, "create", self.tag, "--title", f"{NAME} {self.version}",
-               "--notes-file", str(self.notes()), *files)
 
     # ------------------------------------------------------------ running
 
@@ -272,7 +279,8 @@ def main(argv=None) -> int:
     ap.add_argument("--working-tree", action="store_true",
                     help="build from the files as they are, also uncommitted (to try them)")
     ap.add_argument("--publish", action="store_true",
-                    help="also tag, push and make the releases on GitHub and Codeberg")
+                    help="also tag, push, make the release on GitHub and deposit it on "
+                         "Zenodo")
     ap.add_argument("--notes-file", metavar="FILE",
                     help="release notes (default: the version's section of CHANGELOG.md)")
     ap.add_argument("--no-tests", action="store_true", help="don't run the tests")
@@ -281,6 +289,11 @@ def main(argv=None) -> int:
                          "packages of D-Bus, GObject Introspection and cairo)")
     ap.add_argument("--no-copr", action="store_true",
                     help="with --publish: don't send the build to Copr")
+    ap.add_argument("--no-zenodo", action="store_true",
+                    help="with --publish: don't upload the deposit to Zenodo")
+    ap.add_argument("--zenodo-draft", action="store_true",
+                    help="with --publish: leave the Zenodo deposit as a draft, to publish "
+                         "later with tools/zenodo.py publish")
     ap.add_argument("-n", "--dry-run", action="store_true", help="only show the steps")
     ap.add_argument("-y", "--yes", action="store_true", help="don't ask before starting")
     return Release(ap.parse_args(argv)).run()

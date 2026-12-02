@@ -28,7 +28,7 @@ espanso = ["PyYAML>=6.0"]
 
 [project.urls]
 Homepage = "https://github.com/nivaca/py-abbr"
-Source = "https://codeberg.org/nivaca/py-abbr"
+Source = "https://github.com/nivaca/py-abbr"
 Changelog = "https://github.com/nivaca/py-abbr/blob/main/CHANGELOG.md"
 
 [dependency-groups]
