@@ -169,6 +169,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         f"rank_by_use = {'true' if settings.get('rank_by_use', True) else 'false'}",
         f"fuzzy = {'true' if settings.get('fuzzy', True) else 'false'}",
         f"restore_clipboard = {'true' if settings.get('restore_clipboard', True) else 'false'}",
+        f"quick_phrase = {'true' if settings.get('quick_phrase', False) else 'false'}",
         f"language = {toml_str(settings.get('language', 'auto'))}",
         "disabled_groups = [" + ", ".join(toml_str(g) for g in settings.get("disabled_groups", [])) + "]",
     ]
@@ -426,6 +427,16 @@ class SettingsDialog(QDialog):
         self.restore_check = QCheckBox("After pasting, put back what was on the clipboard")
         self.restore_check.toggled.connect(self._general_changed)
         form.addRow("Pasting:", self.restore_check)
+        # fcitx5: la tecla de la Frase rápida y el nombre escriben la abreviatura
+        self.quick_phrase_check = QCheckBox("Offer the fixed abbreviations in fcitx5's "
+                                            "Quick Phrase")
+        self.quick_phrase_check.toggled.connect(self._general_changed)
+        form.addRow("fcitx5:", self.quick_phrase_check)
+        form.addRow("", self._hint(
+            "Where you write with fcitx5, its Quick Phrase key (Super+` or Super+;) and "
+            "the name write the abbreviation. Only abbreviations without placeholders go "
+            "there: dates or the clipboard would get old in a file."
+        ))
         self.disabled_groups_edit = QLineEdit(placeholderText="e.g. LaTeX, Symbols")
         self.disabled_groups_edit.textChanged.connect(self._general_changed)
         form.addRow("Disabled groups:", self.disabled_groups_edit)
@@ -554,6 +565,22 @@ class SettingsDialog(QDialog):
             "ignore": [p for p in self.clip_ignore_edit.toPlainText().splitlines() if p.strip()],
             "max_age_days": self.clip_age_spin.value(),
         })
+
+    def _sync_quick_phrase(self) -> None:
+        """fcitx5's Quick Phrase, also when the window app is not running."""
+        from py_abbr_config import Config
+        from py_abbr_i18n import language, set_language
+        from py_abbr_quickphrase import sync
+
+        shown = language()  # leer la configuración cambia el idioma: el del diálogo queda
+        try:
+            cfg = Config(self.path)
+            cfg.reload_if_changed()
+            sync(cfg)
+        except Exception as e:  # nunca impide guardar
+            print(f"quick phrases: {e}", file=sys.stderr)
+        finally:
+            set_language(shown)
 
     def restore_backup(self) -> None:
         """Choose a dated copy and load it into the dialog (not saved yet)."""
@@ -1063,6 +1090,7 @@ class SettingsDialog(QDialog):
         self.rank_check.setChecked(bool(settings.get("rank_by_use", True)))
         self.fuzzy_check.setChecked(bool(settings.get("fuzzy", True)))
         self.restore_check.setChecked(bool(settings.get("restore_clipboard", True)))
+        self.quick_phrase_check.setChecked(bool(settings.get("quick_phrase", False)))
         language = settings.get("language", "auto")
         self.language_combo.setCurrentIndex(LANGUAGES.index(language)
                                             if language in LANGUAGES else 0)
@@ -1110,6 +1138,7 @@ class SettingsDialog(QDialog):
             "rank_by_use": self.rank_check.isChecked(),
             "fuzzy": self.fuzzy_check.isChecked(),
             "restore_clipboard": self.restore_check.isChecked(),
+            "quick_phrase": self.quick_phrase_check.isChecked(),
             "language": self.language_combo.currentData(),
             "window": self._window_settings(),
             "clipboard": self._clipboard_settings(),
@@ -1127,6 +1156,7 @@ class SettingsDialog(QDialog):
         tmp.write_text(text)
         os.replace(tmp, self.path)
         self._save_shortcuts()  # not in the file either: Plasma keeps them
+        self._sync_quick_phrase()
         try:  # not in the file: a .desktop in the autostart folder
             if self.autostart_check.isChecked() != autostart_enabled():
                 set_autostart(self.autostart_check.isChecked())

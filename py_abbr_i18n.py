@@ -235,6 +235,14 @@ ES = {
     "copied {} h ago": "copiado hace {} h", "copied yesterday": "copiado ayer",
     "copied {} days ago": "copiado hace {} días", "{} in {}": "{} en {}",
     "Recent Copies": "Copias recientes", "Characters": "Caracteres",
+    "Offer the fixed abbreviations in fcitx5's Quick Phrase":
+        "Ofrecer las abreviaturas fijas en la Frase rápida de fcitx5",
+    "Where you write with fcitx5, its Quick Phrase key (Super+` or Super+;) and the name "
+    "write the abbreviation. Only abbreviations without placeholders go there: dates or "
+    "the clipboard would get old in a file.":
+        "Donde se escriba con fcitx5, la tecla de la Frase rápida (Super+` o Super+;) y el "
+        "nombre escriben la abreviatura. Solo van las que no tienen marcadores: las fechas "
+        "o el portapapeles quedarían viejos en un archivo.",
     "Type the name of a character after “char”: alpha, e acute, em dash…":
         "Escriba el nombre de un carácter después de «char», en inglés: alpha, e acute, "
         "em dash…",

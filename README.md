@@ -41,6 +41,7 @@ until then).
 - [Copying and pasting](#copying-and-pasting)
 - [The window without KRunner](#the-window-without-krunner)
 - [Clipboard history](#clipboard-history)
+- [Writing abbreviations with fcitx5](#writing-abbreviations-with-fcitx5)
 - [The configuration file](#the-configuration-file)
 - [Placeholders](#placeholders)
 - [Prompts and the form](#prompts-and-the-form)
@@ -510,6 +511,39 @@ choose "Klipper's" in the tab Clipboard of the settings (`history = "klipper"`);
 `clip` lists Klipper's history, as before.
 
 
+## Writing abbreviations with fcitx5
+
+If you write with fcitx5 (the input method), py-abbr can give your abbreviations to its
+**Quick Phrase**. Then, in any program that takes fcitx5's input (LibreOffice, editors,
+Konsole and other terminals), you press the Quick Phrase key, write the name, and choose
+it: fcitx5 writes the text itself, without the clipboard and without pasting.
+
+Turn it on in the settings dialog (tab General, **fcitx5**), or in the file:
+
+```toml
+[settings]
+quick_phrase = true
+```
+
+py-abbr writes then `~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb` and asks fcitx5
+to read it again, each time the abbreviations change (on saving in the settings
+dialog, and also when you edit the file by hand while the window app runs). Turning it
+off removes the file.
+
+- The key of Quick Phrase is fcitx5's: by default Super+` or Super+;. You can change it
+  in fcitx5's settings, under Addons, Quick Phrase.
+- fcitx5 lists every name that starts with what you write: `si` shows `sig` and the
+  others. Upper case counts there, so a name with capitals goes also in lower case
+  (`GPL` and `gpl`).
+- Only the abbreviations that are always the same go there: no dates, clipboard,
+  commands, prompts or typed text, since in a file they would get old. An abbreviation
+  that includes another fixed one with `{abbr:…}` goes. Aliases go too; names with
+  spaces don't.
+- Formatted abbreviations (`format = "markdown"`) are written as they are in the file,
+  with the Markdown signs.
+- Be careful in a terminal with an abbreviation of several lines: a line break there may
+  run the line as a command.
+
 ## The configuration file
 
 Everything is in `~/.config/py-abbr/abbreviations.toml`, in [TOML](https://toml.io)
@@ -530,6 +564,7 @@ cmd_timeout = 2.0
 notify = true
 rank_by_use = true
 restore_clipboard = true
+quick_phrase = false
 fuzzy = true
 language = "auto"
 disabled_groups = []
@@ -543,6 +578,7 @@ disabled_groups = []
 | `notify` | `true` | A notification after every copy. |
 | `rank_by_use` | `true` | The abbreviations that you use more, and more recently, come first. |
 | `restore_clipboard` | `true` | After pasting an abbreviation, what was on the clipboard is put back, and the abbreviation is not kept in the history. See [Copying and pasting](#copying-and-pasting). |
+| `quick_phrase` | `false` | The abbreviations without placeholders also in fcitx5's Quick Phrase. See [Writing abbreviations with fcitx5](#writing-abbreviations-with-fcitx5). |
 | `fuzzy` | `true` | Also the names that have the letters you wrote, in the same order, with others between them: `mcrns` finds `macrons`. From 3 letters, after all the other matches. |
 | `language` | `"auto"` | The language of the interface: `"auto"` (Spanish if your system is in Spanish, if not English), `"en"` or `"es"`. It changes the window, the settings dialog, the results in KRunner and the notifications; the help and list pages and this README are only in English. |
 | `disabled_groups` | `[]` | Groups that are not offered in KRunner nor in the window, for example `["LaTeX"]`. |
@@ -1071,6 +1107,7 @@ paste or the question it was doing). It can not go with `--hidden`.
 | `~/.config/py-abbr/abbreviations.toml.bak` | The previous version, after saving with the dialog or importing. |
 | `~/.local/state/py-abbr/clipboard.sqlite3` | The clipboard history (and its pictures in `clipboard-images/`). |
 | `~/.local/state/py-abbr/usage.json` | How many times and when you used each abbreviation. |
+| `~/.local/share/fcitx5/data/quickphrase.d/py-abbr.mb` | Your fixed abbreviations for fcitx5's Quick Phrase, only with `quick_phrase = true`. |
 | `~/.local/state/py-abbr/backups/` | The dated copies of your file, the last 20 (settings dialog, Restore a Backup…). |
 | `~/.cache/py-abbr/` | The help and list pages, and a small KWin script for knowing the active window. |
 | `~/.local/share/krunner/dbusplugins/krunner-abbr.desktop` | The registration in KRunner. |

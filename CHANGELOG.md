@@ -59,6 +59,10 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 - **Selection and clipboard in step** (`sync_selection` in `[clipboard]`,
   off by default): what is selected is copied, and what is copied is
   selected.
+- **fcitx5's Quick Phrase** (`quick_phrase` in `[settings]`, off by
+  default): the abbreviations without placeholders are written for it,
+  so its key (Super+`) and the name write them in any program that uses
+  fcitx5, terminals included, without the clipboard.
 - **`char`: characters by name.** `char alpha` gives α, `char e acute`
   é; also `char U+00E9`, and a pasted character shows its name.
 - **Ctrl+Shift+Enter pastes as plain text** (`key_plain`), also a

@@ -1174,6 +1174,14 @@ def sync_watcher(window: Launcher) -> None:
         pass
 
 
+def sync_quick_phrase(window: Launcher) -> None:
+    """The fixed abbreviations in fcitx5's Quick Phrase, as quick_phrase says."""
+    from py_abbr_quickphrase import sync
+
+    window.engine.cfg.reload_if_changed()
+    sync(window.engine.cfg)
+
+
 def watch_config(window: Launcher) -> QFileSystemWatcher:
     """Follow the configuration file, so the settings dialog acts at once."""
     watcher = QFileSystemWatcher(window)
@@ -1185,6 +1193,7 @@ def watch_config(window: Launcher) -> QFileSystemWatcher:
             watcher.addPath(path)
         sync_tray(window)
         sync_watcher(window)
+        sync_quick_phrase(window)
 
     watcher.addPath(path)
     watcher.addPath(os.path.dirname(path))  # para ver el archivo nuevo
@@ -1352,6 +1361,7 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
     window.no_tray = no_tray
     sync_tray(window)  # the tray icon, if the settings want it
     sync_watcher(window)  # the clipboard history, if the settings want it
+    sync_quick_phrase(window)  # fcitx5's Quick Phrase, if the settings want it
     window.watcher = watch_config(window)
     # al salir, los wl-paste que miran el portapapeles se van también
     app.aboutToQuit.connect(lambda: window.clip_watcher and window.clip_watcher.stop())

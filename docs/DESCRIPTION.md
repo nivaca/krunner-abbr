@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in seventeen stages.
+by hand.  Here I explain how it was made, in eighteen stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -507,10 +507,32 @@ fast enough to do at every key.  Every word typed must be in the name,
 and whole words and short names come first, so `alpha` gives the Greek
 letter before the Latin alpha and the APL symbol.
 
+18. Abbreviations through fcitx5
+--------------------------------
+
+The last item of the list was to expand abbreviations as they are
+typed, as espanso does.  On Wayland a program cannot see what is typed
+in another one, and there were three ways around that: reading the
+keyboard devices, as espanso does, which makes the program a keylogger
+and sees keys, not letters (a dead key and an e are not yet an é); a
+plugin for KWin, which would break with each version; or the input
+method, which receives the real characters and knows when a field is
+a password.  I write with fcitx5, and what I wanted was a key that
+asks for an abbreviation, not expansion of every word.  fcitx5 has
+that already, its Quick Phrase, which reads phrases from files.
+
+So py-abbr writes one of those files, with the abbreviations that are
+always the same, and asks fcitx5 over D-Bus to read it again.  I read
+fcitx5's source to learn the format: a name, a space, and the text,
+quoted and escaped when it has spaces or line breaks.  What changes,
+like a date or the clipboard, is left out, because in a file it would
+get old.  It works in terminals too, where pasting was always the weak
+point, since fcitx5 writes the text as if typed.
+
 Testing
 -------
 
-The program has 183 tests in `tests/`.  They check the filters, the
+The program has 187 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -530,4 +552,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 70 files, around 18,900 lines, 14,500 of them in Python.
+program now has 72 files, around 19,200 lines, 14,700 of them in Python.

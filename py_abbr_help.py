@@ -652,6 +652,8 @@ converting the new double quotes again.</p>
          '"es". This page is only in English.'),
         ("restore_clipboard", c(yes(cfg.restore_clipboard)), "After pasting an abbreviation, "
          "what was on the clipboard is put back (as text, or the picture of the history)."),
+        ("quick_phrase", c(yes(cfg.quick_phrase)), "The abbreviations without placeholders "
+         "also in fcitx5's Quick Phrase: its key (Super+`) and the name write them."),
         ("rank_by_use", c(yes(cfg.rank_by_use)), "The abbreviations you use more, and more "
          "recently, come first. A use of a month ago counts half."),
         ("fuzzy", c(yes(cfg.fuzzy)), "Also the names with the typed letters in order: mcrns "

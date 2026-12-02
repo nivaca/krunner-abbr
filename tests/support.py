@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Nicolas Vaughan
 """Lo común de las pruebas: una configuración de prueba y un escritorio de mentira.
 
-Se importa antes que los módulos del programa. Pone XDG_CONFIG_HOME, XDG_STATE_HOME y
-XDG_CACHE_HOME en una carpeta temporal, con una copia de la configuración de ejemplo, así
+Se importa antes que los módulos del programa. Pone XDG_CONFIG_HOME, XDG_STATE_HOME,
+XDG_CACHE_HOME y XDG_DATA_HOME en una carpeta temporal, con una copia de la configuración de ejemplo, así
 que ninguna prueba toca la del usuario. desktop() reemplaza el portapapeles, el pegado y
 las notificaciones en todos los módulos que los importan.
 """
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 WORK = Path(tempfile.mkdtemp(prefix="py-abbr-test-"))
-for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
+for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
     os.environ[name] = str(WORK / name.lower())
 (WORK / "xdg_config_home" / "py-abbr").mkdir(parents=True)
 CONFIG = WORK / "xdg_config_home" / "py-abbr" / "abbreviations.toml"
