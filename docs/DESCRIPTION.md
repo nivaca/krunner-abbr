@@ -748,10 +748,19 @@ asks once for each query and waits for the answer, so there the
 command still runs at once.  A test with a command that sleeps 0.4
 seconds checks that typing doesn't wait for it.
 
+The suggestions for the examples, sent from the settings dialog, arrive
+as GitHub issues, and copying each one by hand into `abbreviations.toml`
+was slow and easy to get wrong.  `tools/examples.py` now lists them with
+`gh`, says what to look at in each (a command, a file, a web address, a
+name already taken), since an example runs on the computer of everyone
+who keeps it, and adds the chosen ones at the end of the file; it
+closes their issues with thanks once they are published.  Three of my
+own abbreviations went into the examples at the same time.
+
 Testing
 -------
 
-The program has 232 tests in `tests/`.  They check the filters, the
+The program has 236 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -771,4 +780,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 77 files, around 22,600 lines, 17,200 of them in Python.
+program now has 79 files, around 22,900 lines, 17,500 of them in Python.

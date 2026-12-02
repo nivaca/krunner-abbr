@@ -190,6 +190,11 @@ kernel = { text = "{cmd:uname -r}", description = "Linux kernel version" }
 # --- with arguments
 gh = { text = "https://github.com/{arg}", description = "GitHub URL: gh username" }
 
+# --- code
+GPL = { text = "GPL-3.0-or-later", description = "SPDX identifier of the GNU GPL 3 or later" }
+gclone = { text = "git clone --depth=1 {clipboard}", description = "git clone of the address on the clipboard" }
+"c&p" = { text = "commit and push", description = "Commit and push" }
+
 # --- symbols
 em = { text = "—", description = "Em dash" }
 en = { text = "–", description = "En dash" }

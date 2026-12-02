@@ -1173,6 +1173,21 @@ Nothing is sent by py-abbr: you read it on GitHub and submit it, or close the pa
 need a GitHub account for that, but py-abbr does not ask for it. An abbreviation too
 long for the address of the page goes to the clipboard, to paste it in the issue.
 
+The suggestions are taken into the examples with `tools/examples.py`, which uses the
+`gh` command:
+
+    python3 tools/examples.py list          # the open suggestions, with what to look at
+    python3 tools/examples.py show 12       # one of them, whole
+    python3 tools/examples.py add 12 15     # written at the end of abbreviations.toml
+    python3 tools/examples.py close 12 15 --commit abc1234   # once published, with thanks
+
+`list` says when a suggestion runs a command, reads a file or a variable, has a web
+address, asks Claude, or has a name already in the examples, since what goes in the
+examples runs on everyone's computer. `add` refuses a name already there (unless
+`--replace`) and anything that is not only abbreviations; it does not commit. A pull
+request that changes `abbreviations.toml` is listed too, with the `gh pr checkout` to
+look at it.
+
 
 ## The help and list pages
 

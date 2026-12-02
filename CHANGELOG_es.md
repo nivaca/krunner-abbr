@@ -39,6 +39,13 @@ Las versiones publicadas están en
   con `{cmd:…}` se calcula en otro hilo: su fila dice «Ejecutando…» y se
   llena cuando la orden termina, y se puede seguir escribiendo. KRunner
   la calcula como antes.
+- **Tres ejemplos más:** `GPL` (el identificador SPDX de la GPL 3 o
+  posterior), `gclone` (`git clone --depth=1` de la dirección que está en
+  el portapapeles) y `c&p` («commit and push»).
+- **`tools/examples.py`** muestra las abreviaturas propuestas en GitHub
+  para los ejemplos («Suggest for the Examples…»), dice qué mirar en cada
+  una, añade las elegidas a `abbreviations.toml` y, una vez publicadas,
+  cierra sus incidencias con un agradecimiento.
 
 ## 4.6.0 — 2026-12-02
 

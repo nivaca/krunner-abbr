@@ -37,6 +37,13 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   with `{cmd:…}` is computed in another thread: its row says
   "Running…" and fills in when the command ends, and you can go on
   typing. KRunner computes it as before.
+- **Three more examples:** `GPL` (the SPDX identifier of the GPL 3 or
+  later), `gclone` (`git clone --depth=1` of the address on the
+  clipboard) and `c&p` ("commit and push").
+- **`tools/examples.py`** lists the abbreviations suggested for the
+  examples on GitHub ("Suggest for the Examples…"), says what to look at
+  in each, adds the chosen ones to `abbreviations.toml`, and closes their
+  issues with thanks once published.
 
 ## 4.6.0 — 2026-12-02
 
