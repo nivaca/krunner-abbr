@@ -36,7 +36,7 @@ Nada sale del equipo sin que el usuario lo mande: para proponer una abreviatura 
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 17 900 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas; PyYAML para importar de espanso, y `anthropic` para la API de Claude, ambas opcionales. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 18 000 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas; PyYAML para importar de espanso, y `anthropic` para la API de Claude, ambas opcionales. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 

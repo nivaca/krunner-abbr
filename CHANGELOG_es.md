@@ -5,7 +5,7 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.7.0 — sin publicar todavía
+## 4.7.0 — 2026-12-02
 
 - **Emojis por su nombre.** `emoji star` muestra ⭐, 🌟, 🌠 y los demás
   emojis cuyo nombre o palabras clave tienen lo escrito; Intro copia

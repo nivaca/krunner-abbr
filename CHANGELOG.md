@@ -4,7 +4,7 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.7.0 — not released yet
+## 4.7.0 — 2026-12-02
 
 - **Emoji by name.** `emoji star` lists ⭐, 🌟, 🌠 and the other emoji
   whose name or keywords have the words typed; Enter copies one. The

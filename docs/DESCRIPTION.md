@@ -821,4 +821,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 82 files, around 23,500 lines, 17,900 of them in Python.
+program now has 82 files, around 23,700 lines, 18,000 of them in Python.
