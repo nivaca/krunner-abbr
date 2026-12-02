@@ -1092,10 +1092,11 @@ are also a good documentation of the syntax. Some of them:
 
 ## The settings dialog
 
-`ex settings`, or `./py_abbr_settings.py` (needs PyQt6 or PySide6).
+`ex settings`, or `./py_abbr_settings.py` (needs PyQt6 or PySide6). Put the mouse over
+an option (its name or its field) to read what it does.
 
-- **General:** the language (English or Spanish), suggestions, command timeout,
-  notifications, ranking by use, fuzzy search, disabled groups.
+- **General:** the language (English or Spanish), suggestions, command timeout, how to
+  ask Claude, notifications, ranking by use, fuzzy search, disabled groups.
 - **Abbreviations:** the list on the left (with a filter, and a menu for its order: by
   group, as in the file, by name, newest first, most used, last used; it changes only
   the list, the file keeps its order), and on the right all the
