@@ -8,6 +8,7 @@ orden se resuelve antes, por D-Bus, sin cargar Qt ni el motor.
 
 import html
 import os
+import signal
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
@@ -16,6 +17,7 @@ import sys
 import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
+from gi.repository import GLib
 
 from py_abbr_app import (APP_ID, APP_PATH, APP_SERVICE, autostart_broken, call_running,
                          set_autostart)
@@ -1667,6 +1669,14 @@ class AppBus(dbus.service.Object):
         self.window.engine.report_window(str(ids))
 
 
+def quit_on_signals(app) -> None:
+    """Ctrl+C in the terminal, or pkill (SIGTERM): quit as from the tray, so the
+    clipboard watchers stop and the KWin script goes. Qt's loop runs GLib's, which
+    answers the signal at once (Python alone would wait for some Python code to run)."""
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, lambda: app.quit() or False)
+
+
 def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
         clip: bool = False, welcome: bool = False) -> None:
     """Start the app: own the D-Bus name, build the window, run Qt's loop.
@@ -1716,6 +1726,7 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
     # el guion que dice el programa enfocado (si alguna abreviatura tiene `apps`)
     app.aboutToQuit.connect(lambda: engine.focus_script and kwin_unload(engine.focus_script))
     AppBus(name, window)
+    quit_on_signals(app)
     engine.cfg.reload_if_changed()
     engine.watch_focus()  # now, while the program where one writes still has the focus
     # the first time (or with --welcome), the guide first, then the window

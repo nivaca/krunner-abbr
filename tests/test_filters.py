@@ -22,6 +22,15 @@ class Filters(unittest.TestCase):
         self.assertEqual(run("|snake", "Hello World"), "hello_world")
         self.assertEqual(run("|camel", "hello big world"), "helloBigWorld")
 
+    def test_calc_says_nothing_about_other_text(self):
+        import warnings
+        from py_abbr_filters import calc
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            with self.assertRaises(ValueError):
+                calc("pkill -f '[p]y_abbr(_app)?\\.py'")  # a command on the clipboard
+        self.assertEqual([str(w.message) for w in seen], [])
+
     def test_numbers_and_text(self):
         self.assertEqual(run("|roman", "2026"), "MMXXVI")
         self.assertEqual(run("|unroman", "MMXXVI"), "2026")

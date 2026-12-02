@@ -50,6 +50,11 @@ Las versiones publicadas están en
 - **El diálogo de configuración abre en la última pestaña usada**
   mientras el programa corre (tras un arranque nuevo, en General), y en
   las abreviaturas cuando se abre sobre una (Alt+E, Ctrl+N).
+- **Arreglos.** Ctrl+C en la terminal, y `pkill`, cierran el programa
+  como es debido (antes Ctrl+C terminaba con un TypeError sobre el icono
+  de la bandeja). `calc` ya no imprime un aviso de Python cuando el
+  portapapeles tiene un texto que no es una cuenta, como una orden con
+  `\.`.
 - **`tools/examples.py`** muestra las abreviaturas propuestas en GitHub
   para los ejemplos («Suggest for the Examples…»), dice qué mirar en cada
   una, añade las elegidas a `abbreviations.toml` y, una vez publicadas,

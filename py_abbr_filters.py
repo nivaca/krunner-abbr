@@ -12,6 +12,7 @@ import re
 import subprocess
 import threading
 import unicodedata
+import warnings
 import urllib.parse
 from datetime import datetime
 
@@ -263,7 +264,11 @@ def calc(expr: str) -> str:
         raise ValueError(f"can't calculate “{expr.strip()}”")
 
     try:
-        value = ev(ast.parse(text, mode="eval"))
+        # any text can come here (the clipboard): Python's warnings about it, never shown
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(text, mode="eval")
+        value = ev(tree)
     except (SyntaxError, ZeroDivisionError, TypeError) as e:
         raise ValueError(f"can't calculate “{expr.strip()}”: {e}") from None
     if isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
