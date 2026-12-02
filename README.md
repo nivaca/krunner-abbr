@@ -660,6 +660,8 @@ preview_font = "mono"
 opacity = 100
 corners = "round"
 border = true
+shadow = true
+animate = true
 ```
 
 | Setting | Default | Meaning |
@@ -687,6 +689,8 @@ border = true
 | `opacity` | `100` | The opacity of the window, from 70 to 100 percent (on Wayland, KWin applies it). |
 | `corners` | `"round"` | `"round"` or `"square"` corners. |
 | `border` | `true` | A thin line around the window. |
+| `shadow` | `true` | A soft shadow around the window. |
+| `animate` | `true` | The window fades in when it opens and out when it closes, in about 0.15 s. It follows the speed of Plasma's animations, and doesn't move when they are turned off. Closing to paste is always at once. |
 | `key_copy`, `key_paste`, `key_plain`, `key_keep`, `key_template`, `key_edit`, `key_new`, `key_settings` | `"Return"`, `"Ctrl+Return"`, `"Ctrl+Shift+Return"`, `"Ctrl+C"`, `"Alt+T"`, `"Alt+E"`, `"Ctrl+N"`, `"Ctrl+,"` | The keys of the window, as Qt writes them (`Return` is Enter). A key that Qt does not understand, or the same key for two actions, falls back to the usual one. |
 
 A wrong value (a word where a number goes, a width of 5000) is not an error: the window

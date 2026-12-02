@@ -888,15 +888,19 @@ class SettingsDialog(QDialog):
         form.addRow("Opacity:", self.opacity_spin)
         self.round_check = QCheckBox("Round corners")
         self.border_check = QCheckBox("A thin border")
+        self.shadow_check = QCheckBox("A shadow")
         row = QHBoxLayout()
         row.addWidget(self.round_check)
         row.addWidget(self.border_check)
+        row.addWidget(self.shadow_check)
         row.addStretch(1)
         form.addRow("Frame:", row)
+        self.animate_check = QCheckBox("Fade in when it opens, and out when it closes")
+        form.addRow("Animation:", self.animate_check)
 
         for check in (self.system_font_check, self.numbers_check, self.icons_check,
                       self.alternate_check, self.hints_check, self.headers_check,
-                      self.round_check,
+                      self.round_check, self.shadow_check, self.animate_check,
                       self.border_check):
             check.toggled.connect(self._general_changed)
         for spin in (self.font_size_spin, self.preview_lines_spin, self.opacity_spin):
@@ -1062,6 +1066,8 @@ class SettingsDialog(QDialog):
         self.preview_font_combo.setCurrentIndex(PREVIEW_FONTS.index(window["preview_font"]))
         self.opacity_spin.setValue(window["opacity"])
         self.round_check.setChecked(window["corners"] == "round")
+        self.shadow_check.setChecked(window["shadow"])
+        self.animate_check.setChecked(window["animate"])
         self.border_check.setChecked(window["border"])
         for name, edit in self.key_edits.items():
             edit.setKeySequence(QKeySequence(window[name]))
@@ -1091,6 +1097,8 @@ class SettingsDialog(QDialog):
             "preview_font": self.preview_font_combo.currentData(),
             "opacity": self.opacity_spin.value(),
             "corners": "round" if self.round_check.isChecked() else "square",
+            "shadow": self.shadow_check.isChecked(),
+            "animate": self.animate_check.isChecked(),
             "border": self.border_check.isChecked(),
             # an empty field is the usual key
             **{name: edit.keySequence().toString(QKeySequence.SequenceFormat.PortableText)

@@ -117,8 +117,6 @@ def install_qt_translations(app) -> None:
 # ------------------------------------------------------------------ Spanish
 ES = {
     # ---- the window
-    "Abbreviation, |filters, case …, clip …, settings, help":
-        "Abreviatura, |filtros, case …, clip …, settings, help",
     "copies": "copia", "pastes": "pega", "copies and stays": "copia y sigue",
     "template": "plantilla", "edit": "editar", "new": "nueva", "settings": "configuración",
     "Esc closes": "Esc cierra",
@@ -128,6 +126,12 @@ ES = {
     "Copied: {}": "Copiado: {}",
     "No abbreviation matches.": "Ninguna abreviatura coincide.",
     "No abbreviation matches": "Ninguna abreviatura coincide",
+    "A soft shadow around the window, and a fade when it opens and closes.":
+        "Una sombra suave alrededor de la ventana, y un fundido al abrirse y al cerrarse.",
+    "A shadow": "Una sombra", "Animation:": "Animación:",
+    "Fade in when it opens, and out when it closes":
+        "Aparecer y desaparecer con un fundido",
+    "Abbreviation, filter or command (help)": "Abreviatura, filtro u orden (help)",
     "Fewer letters, Tab to complete, # for the groups, or help for everything":
         "Menos letras, Tab para completar, # para los grupos, o help para verlo todo",
     "asks, then copies": "pregunta y copia", "opens": "abre", "asks Claude": "le pregunta a Claude",

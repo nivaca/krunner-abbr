@@ -8,6 +8,7 @@ orden se resuelve antes, por D-Bus, sin cargar Qt ni el motor.
 
 import html
 import os
+from pathlib import Path
 import sys
 
 import dbus
@@ -26,13 +27,14 @@ from py_abbr_i18n import install_qt_translations, language, tr
 from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CHAR_ID, CHAR_WORD, CLIP_ID,
                            CLIP_WORD, FILTER_ID,
                            PASTE_ID, open_settings, run_builtin)
-from py_abbr_qt.QtCore import (QEvent, QFileSystemWatcher, QItemSelectionModel,
-                                    QKeyCombination, QMimeData,
+from py_abbr_qt.QtCore import (QEasingCurve, QEvent, QFileSystemWatcher, QItemSelectionModel,
+                                    QKeyCombination, QMimeData, QVariantAnimation,
                                     QPointF, QRect, QRectF, QSize, Qt, QTimer, QUrl)
 from py_abbr_qt.QtGui import (QColor, QDrag, QFont, QFontDatabase, QFontMetrics,
                                    QGuiApplication, QIcon, QImage, QKeySequence, QPainter,
                                    QPalette, QPen, QPixmap)
-from py_abbr_qt.QtWidgets import (QApplication, QFrame, QLabel, QLineEdit, QListWidget,
+from py_abbr_qt.QtWidgets import (QApplication, QFrame, QGraphicsOpacityEffect, QLabel,
+                                       QLineEdit, QListWidget,
                                        QListWidgetItem, QMenu, QStyle, QStyledItemDelegate,
                                        QStyleOptionViewItem, QSystemTrayIcon, QTextEdit,
                                        QVBoxLayout, QWidget)
@@ -63,6 +65,30 @@ PLACE_SCRIPT = "py-abbr-place"  # the KWin script that places the window on Wayl
 PLACE_WATCH = "py-abbr-place-watch"  # the one that stays, placing it when it appears
 PAGE = 8  # rows that Page Up and Page Down move
 TYPING_DELAY = 30  # ms: se busca un poco después de la última tecla, no en cada una
+SHADOW = 14  # px around the window for its shadow (transparent, painted by the window)
+FADE_MS = 150  # the fade in and out, at Plasma's usual speed
+FADE_RISE = 8  # px that the window rises into place while it fades in
+
+
+def animation_factor() -> float:
+    """Plasma's speed of animations (kdeglobals, [KDE] AnimationDurationFactor): 1 is
+    the usual one, 0 means none. 1 outside Plasma, or when it can't be read."""
+    path = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kdeglobals"
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return 1.0
+    section = ""
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            section = line
+        elif section == "[KDE]" and line.startswith("AnimationDurationFactor="):
+            try:
+                return max(0.0, float(line.split("=", 1)[1]))
+            except ValueError:
+                return 1.0
+    return 1.0
 DEFAULT_GROUP = "py-abbr"
 # ids that are only hints ("copy some text first"): Enter does nothing with them
 EMPTY_ID = "\x1eempty"  # the line that says nothing matches
@@ -305,7 +331,8 @@ class Delegate(QStyledItemDelegate):
         # la primera fila de cada grupo lleva encima su encabezado
         if index.row() in self.launcher.headers:
             height += self.header_height(option)
-        return QSize(self.launcher.width() - 40, height)
+        # el ancho de la caja, no el de la ventana (que lleva también la sombra)
+        return QSize(self.launcher.box.width() - 40, height)
 
     def paint_header(self, painter, option, text: str) -> int:
         """The name of a group above its first row; returns the height it takes."""
@@ -490,17 +517,31 @@ class Launcher(QWidget):
         self.box = box = QFrame(self)
         box.setObjectName("box")
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setContentsMargins(0, 0, 0, 0)  # room for the shadow: apply_settings
         outer.addWidget(box)
         layout = QVBoxLayout(box)
+        # un poco más de aire adentro
+        layout.setContentsMargins(12, 12, 12, 10)
+        layout.setSpacing(8)
+        # el fundido: se crea al empezar y se quita al terminar (no cuesta mientras se escribe)
+        self.fade = QVariantAnimation(self, startValue=0.0, endValue=1.0)
+        self.fade.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.fade.valueChanged.connect(self.set_reveal)
+        self.fade.finished.connect(self.fade_finished)
+        self.reveal = 1.0  # 0: hidden, 1: fully shown (the shadow and the box follow it)
 
         self.line = QLineEdit(clearButtonEnabled=True)  # its hint: apply_settings
+        # una lupa delante, como en KRunner (si el tema de iconos la tiene)
+        lens = QIcon.fromTheme("search", QIcon.fromTheme("edit-find"))
+        if not lens.isNull():
+            self.line.addAction(lens, QLineEdit.ActionPosition.LeadingPosition)
         layout.addWidget(self.line)
 
         self.list = ResultList(self)
         self.list.setItemDelegate(Delegate(self))
         self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # the focus stays in the line
         self.list.setUniformItemSizes(False)  # las filas con encabezado son más altas
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout.addWidget(self.list)
 
         self.preview = QTextEdit(readOnly=True)  # rich text for Markdown and HTML
@@ -525,6 +566,8 @@ class Launcher(QWidget):
         self.refresh()
         self.was_active = False
         watching = False
+        # se abre (o vuelve mientras se iba): con su fundido
+        appearing = not self.isVisible() or self.closing()
         if not self.isVisible():
             self.adjustSize()
             self.place()
@@ -532,6 +575,8 @@ class Launcher(QWidget):
             # espera, para que aparezca ya en su sitio
             watching = not self.placed_by_qt() and self.watch_placement()
         self.show()
+        if appearing:
+            self.fade_in()
         self.raise_()
         self.activateWindow()
         self.line.setFocus()
@@ -555,7 +600,7 @@ class Launcher(QWidget):
             parts.append(self.preview_max)
         margins = layout.contentsMargins()
         return (sum(parts) + layout.spacing() * (len(parts) - 1)
-                + margins.top() + margins.bottom())
+                + margins.top() + margins.bottom() + 2 * getattr(self, "shadow_px", 0))
 
     def place(self) -> None:
         """Centred horizontally; vertically in the middle, or in the upper fifth (X11)."""
@@ -603,10 +648,91 @@ class Launcher(QWidget):
         QApplication.quit()
 
     def toggle(self, token: str = "") -> None:
-        if self.isVisible():
-            self.hide()
+        if self.isVisible() and not self.closing():
+            self.close_softly()
         else:
             self.popup(token)
+
+    # ------------------------------------------------------------ the fade
+
+    def fade_ms(self) -> int:
+        """How long the fade lasts; 0: none (turned off here, or in Plasma)."""
+        if not self.engine.cfg.window["animate"]:
+            return 0
+        return int(FADE_MS * animation_factor())
+
+    def closing(self) -> bool:
+        return self.fade.state() == QVariantAnimation.State.Running and \
+            self.fade.direction() == QVariantAnimation.Direction.Backward
+
+    def fade_in(self) -> None:
+        ms = self.fade_ms()
+        self.fade.stop()
+        if not ms:
+            self.set_reveal(1.0)
+            self.fade_finished()
+            return
+        self.box.setGraphicsEffect(QGraphicsOpacityEffect(self.box))
+        self.fade.setDuration(ms)
+        self.fade.setDirection(QVariantAnimation.Direction.Forward)
+        self.set_reveal(0.0)
+        self.fade.start()
+
+    def close_softly(self) -> None:
+        """Esc, the shortcut, a click elsewhere: fade out, then hide. (To paste, the
+        window hides at once: the other window has to get the focus back first.)"""
+        ms = self.fade_ms()
+        if not ms or not self.isVisible():
+            self.hide()
+            return
+        self.fade.stop()
+        if not isinstance(self.box.graphicsEffect(), QGraphicsOpacityEffect):
+            self.box.setGraphicsEffect(QGraphicsOpacityEffect(self.box))
+        self.fade.setDuration(ms * 2 // 3)  # closing is a little quicker
+        self.fade.setDirection(QVariantAnimation.Direction.Backward)
+        self.fade.start()
+
+    def set_reveal(self, value) -> None:
+        """One frame of the fade: the box and its shadow, and the box a little lower."""
+        self.reveal = float(value)
+        effect = self.box.graphicsEffect()
+        if isinstance(effect, QGraphicsOpacityEffect):
+            effect.setOpacity(self.reveal)
+        m, drop = getattr(self, "shadow_px", 0), round((1 - self.reveal) * FADE_RISE)
+        # arriba crece lo que abajo se quita: el tamaño de la ventana no cambia
+        self.layout().setContentsMargins(m, m + drop, m, max(0, m - drop))
+        self.update()
+
+    def fade_finished(self) -> None:
+        if self.fade.direction() == QVariantAnimation.Direction.Backward and self.reveal < 0.5:
+            self.hide()
+        self.set_reveal(1.0)
+        self.box.setGraphicsEffect(None)  # nada que pintar dos veces mientras se escribe
+
+    def hide(self) -> None:
+        self.fade.stop()  # hidden at once: no fade left half done
+        if self.box.graphicsEffect() is not None:
+            self.box.setGraphicsEffect(None)
+        self.reveal = 1.0
+        super().hide()
+
+    def paintEvent(self, event):
+        """The shadow: rings of black, fainter outwards, in the transparent margin."""
+        m = getattr(self, "shadow_px", 0)
+        if not m:
+            return super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        radius = 8 if self.engine.cfg.window["corners"] == "round" else 0
+        rect = QRectF(self.box.geometry())
+        for i in range(1, m + 1):
+            alpha = int(46 * self.reveal * (1 - i / (m + 1)) ** 2)
+            painter.setPen(QPen(QColor(0, 0, 0, alpha), 1))
+            # la sombra cae un poco hacia abajo, como la de las ventanas de KDE
+            ring = rect.adjusted(-i + 0.5, -i + 0.5 + i / 3, i - 0.5, i - 0.5 + i / 3)
+            painter.drawRoundedRect(ring, radius + i, radius + i)
+        painter.end()
 
     def changeEvent(self, event):
         # otro tema (claro u oscuro): el icono se dibuja otra vez con su color
@@ -618,9 +744,9 @@ class Launcher(QWidget):
         if event.type() == QEvent.Type.ActivationChange:
             if self.isActiveWindow():
                 self.was_active = True
-            elif (self.was_active and self.isVisible()
+            elif (self.was_active and self.isVisible() and not self.closing()
                   and self.engine.cfg.window["hide_on_blur"]):
-                self.hide()
+                self.close_softly()
         super().changeEvent(event)
 
     # ------------------------------------------------------------ results
@@ -635,7 +761,7 @@ class Launcher(QWidget):
         if (window, language()) == self.applied:
             return
         self.applied = (dict(window), language())
-        self.line.setPlaceholderText(tr("Abbreviation, |filters, case …, clip …, settings, help"))
+        self.line.setPlaceholderText(tr("Abbreviation, filter or command (help)"))
         font = QFont(QApplication.font())
         if window["font"]:
             font.setFamily(window["font"])
@@ -665,7 +791,10 @@ class Launcher(QWidget):
         # la opacidad: en X11 la pone Qt; en Wayland, KWin (place_js)
         if self.placed_by_qt():
             self.setWindowOpacity(window["opacity"] / 100)
-        self.setFixedWidth(window["width"])
+        # la sombra va en un margen transparente alrededor: el ancho es el de la caja
+        self.shadow_px = SHADOW if window["shadow"] else 0
+        self.layout().setContentsMargins(*[self.shadow_px] * 4)
+        self.setFixedWidth(window["width"] + 2 * self.shadow_px)
         # las teclas: las que Qt no entienda vuelven a las de siempre
         self.keys = {name: key_text(window[name]) or key_text(WINDOW_DEFAULTS[name])
                      for name in WINDOW_KEYS}
@@ -1220,7 +1349,7 @@ class Launcher(QWidget):
             self.complete()
             return True  # Tab never takes the focus out of the line
         if key == K.Key_Escape:
-            self.hide()
+            self.close_softly()
             return True
         if key == K.Key_F1:  # todas las teclas, o solo las de la fila
             self.all_keys = not getattr(self, "all_keys", False)

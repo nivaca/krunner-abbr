@@ -718,6 +718,8 @@ converting the new double quotes again.</p>
         ("opacity", c(str(w["opacity"])), "Percent, 70 to 100."),
         ("corners, border", c(f'"{w["corners"]}", {yes(w["border"])}'), '"round" or '
          '"square" corners, and a thin border.'),
+        ("shadow, animate", c(f'{yes(w["shadow"])}, {yes(w["animate"])}'),
+         "A soft shadow around the window, and a fade when it opens and closes."),
     ]
     a = cfg.ai
     ai_rows = [

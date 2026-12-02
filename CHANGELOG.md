@@ -6,6 +6,12 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
 ## 4.6.1 — not released yet
 
+- **A softer window.** It fades in when it opens and out when it closes
+  (Esc, the shortcut, a click elsewhere), in about 0.15 s, following
+  the speed of Plasma's animations; closing to paste is still at once.
+  It has a soft shadow, a magnifier in the search line, a shorter hint
+  and more room inside. `shadow` and `animate` in `[window]` (the tab
+  Look) turn them off.
 - **The window shows the last 10 abbreviations used** when it opens
   (`recent_count` is 10 by default now, not 5), so the opening list fills
   the usual window. A `recent_count` written in your file stays as it is.

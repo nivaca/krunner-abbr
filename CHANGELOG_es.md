@@ -7,6 +7,12 @@ Las versiones publicadas están en
 
 ## 4.6.1 — sin publicar todavía
 
+- **Una ventana más suave.** Aparece con un fundido al abrirse y
+  desaparece igual al cerrarse (Esc, el atajo, un clic en otra parte), en
+  unos 0,15 s, a la velocidad de las animaciones de Plasma; al cerrarse
+  para pegar sigue siendo inmediata. Tiene una sombra suave, una lupa en
+  la línea de búsqueda, un texto de ayuda más corto y más aire adentro.
+  `shadow` y `animate` en `[window]` (la pestaña Apariencia) los quitan.
 - **La ventana muestra las 10 últimas abreviaturas usadas** al abrirse
   (`recent_count` vale ahora 10 por omisión, no 5), así que la lista del
   comienzo llena la ventana de siempre. Un `recent_count` escrito en el

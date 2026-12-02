@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-two stages.
+by hand.  Here I explain how it was made, in twenty-three stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -678,10 +678,30 @@ settings and the abbreviations to a file I choose, and load one back.
 Loading asks whether to take everything, only the settings or only the
 abbreviations, and, as a backup does, it is written only when I save.
 
+23. A softer window
+------------------
+
+The window still popped in at once, and had no shadow, as frameless
+windows don't get one from KWin.  Both are now drawn by py-abbr itself,
+so they are the same on Wayland and X11.  The shadow is a few rings of
+faint black in a transparent margin around the box; a blurred shadow
+effect of Qt would have been redrawn at every key.  The fade changes the
+opacity of the box, and lowers it a few pixels, for 0.15 s, and the
+effect is taken away when it ends, so typing costs nothing more.  It
+follows the speed of Plasma's animations, and is not there when they
+are off.  Esc, the shortcut and a click elsewhere fade the window out;
+closing to paste is still at once, because the other window must have
+the focus back before the keys of pasting arrive.  The search line got a
+magnifier and a shorter hint, and the box a little more room inside.
+Both the shadow and the fade can be turned off in the tab Look.
+
+At the same time the window began to show the last ten abbreviations
+used when it opens, not five, so that the list fills the window.
+
 Testing
 -------
 
-The program has 224 tests in `tests/`.  They check the filters, the
+The program has 226 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window

@@ -71,6 +71,8 @@ WINDOW_DEFAULTS = {
     "opacity": 100,            # percent
     "corners": "round",        # "round" or "square"
     "border": True,            # a thin line around the window
+    "shadow": True,            # a soft shadow around it
+    "animate": True,           # fade in and out (not when Plasma's animations are off)
 }
 WINDOW_KEYS = ("key_copy", "key_paste", "key_plain", "key_keep", "key_template", "key_edit",
                "key_new", "key_settings", "key_pin", "key_delete")

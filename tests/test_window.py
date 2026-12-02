@@ -2,7 +2,9 @@
 # Copyright (C) 2026 Nicolas Vaughan
 """Pruebas de la ventana sin KRunner, fuera de pantalla (QT_QPA_PLATFORM=offscreen)."""
 
+import os
 import unittest
+from pathlib import Path
 
 import support
 
@@ -94,7 +96,8 @@ class Window(unittest.TestCase):
             self.type("si")
             self.with_window(width=900, rows=4, preview=False, font_size=15,
                              color_scheme="dark", tray_icon=False)
-            self.assertEqual(self.window.width(), 900)
+            self.assertEqual(self.window.box.width(), 900)  # the shadow is around it
+            self.assertEqual(self.window.width(), 900 + 2 * W.SHADOW)
             self.assertEqual(self.window.list.currentRow(), 0)  # still selected
             self.assertTrue(self.window.preview.isHidden())
             self.assertEqual(self.window.font().pointSizeF(), 15)
@@ -109,7 +112,7 @@ class Window(unittest.TestCase):
         finally:
             support.CONFIG.write_text(original)
             W.sync_tray(self.window)
-        self.assertEqual(self.window.width(), 680)
+        self.assertEqual(self.window.box.width(), 680)
         self.assertFalse(self.window.preview.isHidden())
         self.assertEqual(self.window.palette().color(W.QPalette.ColorRole.Window),
                          W.QApplication.palette().color(W.QPalette.ColorRole.Window))
@@ -204,7 +207,12 @@ class Window(unittest.TestCase):
             self.with_window(density="compact", numbers=False, icons=False,
                              alternate_rows=True, key_hints=False, preview_lines=3,
                              preview_font="window", opacity=80, corners="square",
-                             border=False)
+                             border=False, shadow=False, animate=False)
+            self.assertEqual(self.window.width(), self.window.box.width())  # no shadow
+            self.window.close_softly()  # no fade either
+            self.assertFalse(self.window.isVisible())
+            self.window.popup()
+            self.type("si")
             self.assertLess(self.window.list.height(), normal * 3 // 4)  # one line a row
             self.assertTrue(self.window.list.alternatingRowColors())
             self.assertTrue(self.window.hint.isHidden())
@@ -736,7 +744,47 @@ class Window(unittest.TestCase):
         self.assertEqual(self.desk.copied[-1][0], "{input|upper}")
         self.window.popup()
         self.key(Qt.Key.Key_Escape)
+        self.assertTrue(self.window.closing())  # it fades out first
+        self.settle()
         self.assertFalse(self.window.isVisible())
+
+    def settle(self):
+        """Let the fade run to its end (it lasts a fraction of a second)."""
+        import time
+        end = time.monotonic() + 2
+        while self.window.fade.state() == W.QVariantAnimation.State.Running \
+                and time.monotonic() < end:
+            APP.processEvents()
+            time.sleep(0.005)
+
+    def test_the_fade(self):
+        self.window.hide()
+        self.window.popup()
+        self.assertTrue(self.window.fade.state() == W.QVariantAnimation.State.Running)
+        self.assertIsNotNone(self.window.box.graphicsEffect())
+        self.settle()
+        self.assertEqual(self.window.reveal, 1.0)
+        self.assertIsNone(self.window.box.graphicsEffect())  # nothing while typing
+        self.window.toggle()  # the shortcut again: it fades out
+        self.assertTrue(self.window.closing())
+        self.window.toggle()  # and once more before it is gone: it comes back
+        self.assertFalse(self.window.closing())
+        self.settle()
+        self.assertTrue(self.window.isVisible())
+        self.window.hide()  # to paste: hidden at once
+        self.assertFalse(self.window.isVisible())
+
+    def test_no_fade_when_plasma_has_no_animations(self):
+        kdeglobals = Path(os.environ["XDG_CONFIG_HOME"]) / "kdeglobals"
+        kdeglobals.write_text("[General]\nx=1\n\n[KDE]\nAnimationDurationFactor=0\n")
+        try:
+            self.assertEqual(W.animation_factor(), 0.0)
+            self.window.popup()
+            self.key(Qt.Key.Key_Escape)
+            self.assertFalse(self.window.isVisible())  # at once
+        finally:
+            kdeglobals.unlink()
+        self.assertEqual(W.animation_factor(), 1.0)
 
 
 if __name__ == "__main__":

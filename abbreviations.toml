@@ -152,6 +152,8 @@ preview_font = "mono"  # plain text in the preview: "mono" or "window" (its font
 opacity = 100          # percent, 70 to 100
 corners = "round"      # "round" or "square"
 border = true          # a thin line around the window
+shadow = true          # a soft shadow around it
+animate = true         # fade in when it opens, and out when it closes
 
 [clipboard]            # py-abbr's clipboard history ("clip" in the window and in KRunner)
 history = "own"        # "own" (the window keeps it: start it with the session) or "klipper"
