@@ -167,9 +167,7 @@ class ZenodoTest(unittest.TestCase):
         self.git("init", "--quiet", "--initial-branch=main")
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.org")
-        self.git("remote", "add", "origin", "git@codeberg.org:someone/demo.git")
-        self.git("remote", "set-url", "--add", "--push", "origin", "git@codeberg.org:someone/demo.git")
-        self.git("remote", "set-url", "--add", "--push", "origin", "git@github.com:someone/demo.git")
+        self.git("remote", "add", "origin", "git@github.com:someone/demo.git")
         self.git("add", ".")
         self.git("commit", "--quiet", "-m", "first")
         self.git("tag", "--sign", "--local-user", self.fpr, "-m", "demo 1.0", "v1.0")
@@ -304,7 +302,7 @@ class ZenodoTest(unittest.TestCase):
                                  "repository": "https://github.com/someone/demo"})
         self.assertRegex(data["publication_date"], r"^\d{4}-\d\d-\d\d$")
         self.assertEqual([r["identifier"] for r in data["related_identifiers"]],
-                         ["https://codeberg.org/someone/demo/src/tag/v1.0", "https://github.com/someone/demo/tree/v1.0"])
+                         ["https://github.com/someone/demo/tree/v1.0"])
 
     def test_first_upload_makes_a_new_draft(self):
         self.tool.collect(None, packages=False)

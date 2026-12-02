@@ -512,33 +512,26 @@ def markdown_html(text: str, base: str | None = None) -> str:
 
 
 def repository_links(tag: str) -> list[dict[str, str]]:
-    """The tag on each forge of the push remotes (Codeberg, GitHub), as related identifiers of the deposit."""
+    """The tag on GitHub (from the push remotes), as related identifier of the deposit."""
     links = []
     for line in git("remote", "-v").splitlines():
-        m = re.search(r"(codeberg\.org|github\.com)[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?\s+\(push\)$", line)
+        m = re.search(r"github\.com[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?\s+\(push\)$", line)
         if m:
-            host, repo = m.groups()
-            path = f"src/tag/{tag}" if host == "codeberg.org" else f"tree/{tag}"
-            url = f"https://{host}/{repo}/{path}"
+            url = f"https://github.com/{m.group(1)}/tree/{tag}"
+            # (cada dirección una sola vez)
             if all(link["identifier"] != url for link in links):
                 links.append({"identifier": url, "relation": "isSupplementTo", "resource_type": "software",
                               "scheme": "url"})
-    # Codeberg primero: es el repositorio principal
-    return sorted(links, key=lambda link: "codeberg.org" not in link["identifier"])
+    return links
 
 
 def repository() -> tuple[str, str] | None:
-    """The repository's address, GitHub's if it is on GitHub, or else Codeberg's, and the path of a tag in it
-    ("tree/{tag}" or "src/tag/{tag}"); None if it is on neither."""
-    found = {}
+    """The repository's address on GitHub and the path of a tag in it ("blob/{tag}/"); None if it is not on
+    GitHub."""
     for line in git("remote", "-v").splitlines():
-        m = re.search(r"(codeberg\.org|github\.com)[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?\s+\(push\)$", line)
+        m = re.search(r"github\.com[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?\s+\(push\)$", line)
         if m:
-            found.setdefault(m.group(1), f"https://{m.group(1)}/{m.group(2)}")
-    if "github.com" in found:
-        return found["github.com"], "blob/{tag}/"
-    if "codeberg.org" in found:
-        return found["codeberg.org"], "src/tag/{tag}/"
+            return f"https://github.com/{m.group(1)}", "blob/{tag}/"
     return None
 
 
