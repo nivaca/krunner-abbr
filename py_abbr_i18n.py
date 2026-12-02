@@ -204,6 +204,11 @@ ES = {
     "Delete the clipboard history? The pinned entries stay.":
         "¿Borrar el historial del portapapeles? Las entradas fijadas se quedan.",
     "Pin (history)": "Fijar (historial)", "Delete (history)": "Borrar (historial)",
+    "Klipper keeps the clipboard too": "Klipper también guarda el portapapeles",
+    "To let py-abbr's history replace it (and open it with Meta+V), run: "
+    "py-abbr app --replace-klipper":
+        "Para que el historial de py-abbr lo reemplace (y se abra con Meta+V), ejecute: "
+        "py-abbr app --replace-klipper",
     "No clipboard history matches": "Nada del historial coincide",
     "The clipboard history is empty": "El historial del portapapeles está vacío",
     "via alias {}": "por el alias {}",

@@ -5,6 +5,19 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.3.0 — 2026-12-01
+
+- **`py-abbr app --replace-klipper`** hace que el historial del
+  portapapeles de py-abbr reemplace a Klipper en Plasma: quita el
+  Portapapeles de la bandeja del sistema, le da Meta+V a `py-abbr app
+  --clip` (Klipper lo pierde; si lo tiene otro atajo, no se toca), pone
+  `history = "own"` y arranca la ventana con la sesión. `--use-klipper` lo
+  deshace. `install.sh` pregunta si hacerlo (`--replace-klipper` y
+  `--keep-klipper` responden antes); con el RPM, la ventana lo dice una
+  vez, en una notificación, cuando Klipper también guarda el portapapeles.
+- Las versiones se publican solo en GitHub, ya no en Codeberg, y cada una
+  se deposita también en Zenodo (`tools/zenodo.py`).
+
 ## 4.2.0 — 2026-12-01
 
 - **Temas de color**, como en py-pdftools: además de los colores del

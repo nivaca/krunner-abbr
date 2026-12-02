@@ -4,6 +4,19 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.3.0 — 2026-12-01
+
+- **`py-abbr app --replace-klipper`** makes py-abbr's clipboard history
+  replace Klipper in Plasma: it turns the Clipboard off in the system
+  tray, gives Meta+V to `py-abbr app --clip` (Klipper loses it; another
+  shortcut that has it is left alone), sets `history = "own"` and starts
+  the window with the session. `--use-klipper` undoes it. `install.sh`
+  asks whether to do it (`--replace-klipper` and `--keep-klipper` answer
+  before); with the RPM, the window says it once, in a notification, when
+  Klipper is also keeping the clipboard.
+- Releases are published on GitHub only, no longer on Codeberg, and each
+  one is deposited on Zenodo too (`tools/zenodo.py`).
+
 ## 4.2.0 — 2026-12-01
 
 - **Color themes**, as in py-pdftools: besides the colors of the system,

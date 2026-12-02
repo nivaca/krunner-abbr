@@ -334,10 +334,27 @@ the public key, and uploads them with the README as the description.  4.2.0
 was deposited by hand, from the files of its GitHub release; from then on
 `tools/release.py` does it after GitHub, as the last step.
 
+13. Replacing Klipper with one command
+-------------------------------------
+
+Turning Klipper off by hand took four steps in three places, and I
+wanted the installer to do them.  An RPM can't: it installs as root,
+outside anybody's session.  So the steps went into a command of the
+window, `py-abbr app --replace-klipper`, which `install.sh` offers to
+run, and which the window itself suggests once, in a notification,
+when it sees Klipper on the bus.  The tray entry is changed with
+Plasma's own scripting, through `evaluateScript` on D-Bus, and Meta+V
+through kglobalaccel: Klipper's action loses the key, and a small
+`.desktop` file that runs `py-abbr app --clip` gets it.  On my desktop
+Meta+V was already on such a command, made by hand, so the command
+looks at who has the key and leaves alone one that already opens the
+history; a key that belongs to something else is not taken.
+`--use-klipper` undoes it all.
+
 Testing
 -------
 
-The program has 114 tests in `tests/`.  They check the filters, the
+The program has 141 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -357,4 +374,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 62 files, around 13,200 lines, 10,400 of them in Python.
+program now has 66 files, around 15,000 lines, 12,000 of them in Python.

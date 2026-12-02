@@ -52,6 +52,8 @@ class Cli(unittest.TestCase):
         shown = cli("--help", script="py_abbr_app.py").stdout
         self.assertIn("--no-tray", shown)
         self.assertIn("--clip", shown)
+        self.assertIn("--replace-klipper", shown)
+        self.assertIn("--use-klipper", shown)
 
     def test_app_asks_the_running_one(self):
         import py_abbr_app as app

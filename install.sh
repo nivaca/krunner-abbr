@@ -3,14 +3,20 @@
 # Copyright (C) 2026 Nicolas Vaughan
 # Install py-abbr as a D-Bus-activated KRunner plugin for the current user.
 # With --clean, replace your configuration with the example (a backup is kept).
+# In Plasma it asks whether py-abbr's clipboard history should replace Klipper;
+# --replace-klipper and --keep-klipper answer without asking.
 set -euo pipefail
 
 CLEAN=false
-case "${1:-}" in
-    "") ;;
-    --clean) CLEAN=true ;;
-    *) echo "usage: $0 [--clean]" >&2; exit 2 ;;
-esac
+KLIPPER=ask
+for arg in "$@"; do
+    case "$arg" in
+        --clean) CLEAN=true ;;
+        --replace-klipper) KLIPPER=replace ;;
+        --keep-klipper) KLIPPER=keep ;;
+        *) echo "usage: $0 [--clean] [--replace-klipper | --keep-klipper]" >&2; exit 2 ;;
+    esac
+done
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$HERE/py_abbr.py")"
@@ -112,3 +118,19 @@ print(f"'{with_trigger(cfg.prefix, key)}'\t'{with_trigger(cfg.prefix or DEFAULT_
 EOF
 )
 echo "Installed. Open KRunner and type e.g. $EXAMPLE, or $SETTINGS to configure."
+
+# Klipper: solo en Plasma, y preguntando (sin terminal, la respuesta es no)
+if [ "$KLIPPER" = ask ] && pgrep -x plasmashell >/dev/null 2>&1; then
+    KLIPPER=keep
+    if [ -t 0 ]; then
+        echo
+        echo "py-abbr can keep the clipboard history instead of Klipper: Klipper goes off in"
+        echo "the system tray, Meta+V opens py-abbr's history, and the window starts with the"
+        echo "session. (Undo it with: $HERE/py_abbr_app.py --use-klipper)"
+        read -r -p "Replace Klipper? [y/N] " answer
+        case "$answer" in [yY]*) KLIPPER=replace ;; esac
+    fi
+fi
+if [ "$KLIPPER" = replace ]; then
+    python3 "$HERE/py_abbr_app.py" --replace-klipper
+fi

@@ -1,4 +1,4 @@
-# py-abbr 4.2.0: descripción
+# py-abbr 4.3.0: descripción
 
 ## Análisis
 
@@ -26,7 +26,7 @@ Los datos son simples: el archivo de abreviaturas del usuario, un archivo JSON c
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, unas 10 400 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
+Está escrito en Python 3.14 o posterior, unas 12 000 líneas en total. Usa dbus-python y PyGObject para D-Bus y para el bucle de GLib; PyQt6 o PySide6 para las ventanas y, si se quieren importar archivos de espanso, PyYAML. El resto es la biblioteca estándar.
 
 ### Pegar en Wayland
 
@@ -48,13 +48,17 @@ La interfaz habla inglés o español (`language` en `[settings]`; automático se
 
 py-abbr guarda su propio historial del portapapeles (texto e imágenes, y si se quiere la selección primaria), para no depender de Klipper. Lo guarda la ventana residente en una base SQLite, que KRunner también lee. En Wayland mira el portapapeles con `wl-paste --watch`, que usa el protocolo «data control» del compositor (KWin lo tiene); en GNOME, que no lo tiene, y en X11, con un pequeño ayudante por XWayland, como CopyQ. No guarda lo que un gestor de contraseñas marca como secreto ni lo que copian los programas excluidos, y devuelve la última entrada cuando el portapapeles se vacía.
 
+### Reemplazar a Klipper
+
+`py-abbr app --replace-klipper` deja el historial de py-abbr en lugar de Klipper: quita el Portapapeles de la bandeja con el guion de Plasma (`evaluateScript`, por D-Bus), le quita Meta+V a Klipper y se lo da, por kglobalaccel, a un pequeño archivo `.desktop` que abre el historial, salvo que otro atajo ya tenga la tecla. `install.sh` pregunta si hacerlo; con el RPM, que no puede tocar la sesión de nadie, la ventana lo sugiere una vez en una notificación. `--use-klipper` lo deshace.
+
 ### Rapidez
 
 Antes de optimizar se midió. La consulta más larga, la lista completa, tardaba 14 ms; casi todo ese tiempo se iba en leer el portapapeles 41 veces. Ahora se lee una vez por consulta y la lista tarda 5 ms. La orden del atajo, cuando la ventana ya está abierta, carga solo D-Bus y responde en unos 35 ms, en lugar de 100.
 
 ## Validación
 
-Hay 114 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
+Hay 141 pruebas automáticas en `tests/`. Revisan los filtros y las plantillas (argumentos, portapapeles, preguntas, cursor) y la manera en que una consulta encuentra abreviaturas. También comprueban el motor: los resultados, la copia, el pegado con las teclas de una terminal y que el portapapeles se lea una sola vez, además de las opciones de la ventana, que se revisan y se aplican al instante. Verifican además que las respuestas del servicio de KRunner puedan mandarse por D-Bus y ponen a prueba la ventana, el diálogo de configuración y el formulario sin pantalla, la línea de comandos y las páginas de ayuda. Usan una copia de la configuración de ejemplo y un escritorio de mentira, así que nunca tocan el portapapeles real. `tools/test.py` corre cada archivo en un proceso propio, todos a la vez, en un segundo más o menos; el RPM las corre también al construirse.
 
 Hubo además comprobaciones manuales. En la reorganización de la versión 3.0.0 se compararon las respuestas del runner viejo y del nuevo para las mismas consultas: solo difería un UUID aleatorio. Las páginas de ayuda, generadas con un portapapeles fijo, solo cambiaron en los ejemplos aleatorios. El runner real respondió por D-Bus después de cada cambio, y la instancia única de la ventana se probó por D-Bus sin pantalla. `install.sh` y `uninstall.sh` se corrieron en carpetas temporales, y el ZIP se instaló desde una carpeta aparte.
 

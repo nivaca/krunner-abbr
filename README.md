@@ -96,6 +96,8 @@ The script does this:
    also when it is a symbolic link (for example into Dropbox).
 3. It stops the running instance and KRunner, so the new code is used from the next
    query.
+4. In Plasma, it asks whether py-abbr's [clipboard history](#clipboard-history) should
+   replace Klipper (answer it before with `--replace-klipper` or `--keep-klipper`).
 
 The runner works directly from the project folder. If you move the folder, run
 `./install.sh` again.
@@ -429,10 +431,23 @@ CopyQ, cliphist, GPaste and other clipboard managers: see
 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 **Klipper.** In Plasma, Klipper keeps a history too. Two programs that keep the clipboard
-can step on each other, so with py-abbr's history turn Klipper off: right click the
-clipboard icon in the system tray, Configure System Tray, Entries, and Clipboard:
-Disabled. If you prefer Klipper, choose "Klipper's" in the tab Clipboard of the
-settings (`history = "klipper"`); then `clip` lists Klipper's history, as before.
+can step on each other, so with py-abbr's history turn Klipper off. One command does all
+of it (`install.sh` asks to run it; with the RPM, run it once yourself):
+
+    py-abbr app --replace-klipper     # or ./py_abbr_app.py --replace-klipper
+
+It turns the Clipboard off in the system tray, takes Meta+V from Klipper and gives it to
+`py-abbr app --clip` (unless another shortcut has Meta+V already: then it tells you),
+sets `history = "own"`, and starts the window with the session. Klipper, which runs inside
+the Plasma shell, stops entirely at the next login. To go back:
+
+    py-abbr app --use-klipper
+
+By hand, the same is: right click the clipboard icon in the system tray, Configure System
+Tray, Entries, and Clipboard: Disabled; then in System Settings, Shortcuts, clear Meta+V of
+Clipboard and give it to a new command, `py-abbr app --clip`. If you prefer Klipper,
+choose "Klipper's" in the tab Clipboard of the settings (`history = "klipper"`); then
+`clip` lists Klipper's history, as before.
 
 
 ## The configuration file
@@ -927,6 +942,7 @@ The tests run with `python3 tools/test.py`: every test file in a process of its 
 the same time. They use a copy of the example configuration and never touch your clipboard.
 
     ./py_abbr_app.py [--hidden | --show | --clip | --no-tray | --quit]   # the window
+    ./py_abbr_app.py --replace-klipper | --use-klipper   # the clipboard history in Plasma
 
 `--no-tray` starts, this time, a program of its own: it does not pass to the one that is
 running (so a version from the source can be tried without closing the installed one), it

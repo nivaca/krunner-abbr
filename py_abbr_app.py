@@ -89,7 +89,18 @@ def main(argv: list[str] | None = None) -> None:
                     help="open the window on the clipboard history (a shortcut such as "
                          "Meta+V)")
     ap.add_argument("--quit", action="store_true", help="quit the running app")
+    klipper = ap.add_mutually_exclusive_group()
+    klipper.add_argument("--replace-klipper", action="store_true",
+                         help="use py-abbr's clipboard history instead of Klipper: turn "
+                              "Klipper off in the system tray, give Meta+V to --clip, and "
+                              "start the window with the session")
+    klipper.add_argument("--use-klipper", action="store_true",
+                         help="undo --replace-klipper: Klipper and its Meta+V again")
     args = ap.parse_args(argv)
+    if args.replace_klipper or args.use_klipper:
+        import py_abbr_klipper
+
+        sys.exit(py_abbr_klipper.main(replace=args.replace_klipper))
     if args.hidden and args.no_tray:
         print("py-abbr app: --hidden and --no-tray can't go together", file=sys.stderr)
         sys.exit(2)

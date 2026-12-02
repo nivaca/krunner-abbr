@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+"""Pruebas de --replace-klipper y --use-klipper, con un Plasma de mentira."""
+
+import shutil
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+
+import support
+import py_abbr_klipper as k
+
+support  # (se importa por las carpetas XDG temporales, antes que py_abbr_klipper)
+
+
+class FakePlasma:
+    """What replace_klipper and use_klipper ask of Plasma, kept in memory."""
+
+    def __init__(self, tray_has_clipboard=True, meta_v="plasmashell"):
+        self.tray = tray_has_clipboard
+        self.shortcuts = {"plasmashell": [k.META_V] if meta_v == "plasmashell" else []}
+        if meta_v not in ("plasmashell", None):
+            self.shortcuts[meta_v] = [k.META_V]
+        self.registered = []
+
+    def running(self):
+        return True
+
+    def evaluate(self, script):
+        enable = "if (true" in script
+        changed = self.tray != enable
+        self.tray = enable
+        return str(int(changed))
+
+    def keys(self, *keys):
+        return list(keys)
+
+    def accel(self, method, action, keys=None):
+        if method == "setForeignShortcutKeys":
+            self.shortcuts[action[0]] = list(keys)
+        elif method == "doRegister":
+            self.registered.append(action[0])
+            self.shortcuts.setdefault(action[0], [])
+        elif method == "unRegister":
+            self.registered.remove(action[0])
+            self.shortcuts.pop(action[0], None)
+
+    def owners(self, key):
+        return [f"{c}/_launch" for c, keys in self.shortcuts.items() if key in keys]
+
+
+class KlipperTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="py-abbr-klipper-"))
+        self.addCleanup(shutil.rmtree, self.root)
+        self.config = self.root / "abbreviations.toml"
+        self.config.write_text('[settings]\nprefix = "ex"\n\n[clipboard]\nhistory = "klipper"\n'
+                               'max_items = 50\n\n[abbr]\nem = "—"\n')
+        self.autostart = []
+        originals = (k.CONFIG_FILE, k.CLIP_DESKTOP, k.APPLICATIONS)
+        k.APPLICATIONS = self.root / "applications"
+        k.CLIP_DESKTOP = k.APPLICATIONS / "io.github.nivaca.AbbrClip.desktop"
+        k.CONFIG_FILE = self.config
+        self.addCleanup(self.restore, originals)
+
+    def restore(self, originals):
+        k.CONFIG_FILE, k.CLIP_DESKTOP, k.APPLICATIONS = originals
+
+    def history(self):
+        return tomllib.loads(self.config.read_text())["clipboard"]
+
+    def test_replace_and_undo(self):
+        plasma = FakePlasma()
+        lines = k.replace_klipper(plasma, self.autostart.append)
+        self.assertEqual(self.history(), {"history": "own", "max_items": 50})  # rest kept
+        self.assertEqual(self.autostart, [True])
+        self.assertFalse(plasma.tray)
+        self.assertEqual(plasma.shortcuts["plasmashell"], [])
+        self.assertEqual(plasma.owners(k.META_V), [f"{k.CLIP_DESKTOP.name}/_launch"])
+        self.assertIn("--clip", k.CLIP_DESKTOP.read_text())
+        self.assertIn("Meta+V opens the clipboard history", lines)
+        k.use_klipper(plasma)
+        self.assertEqual(self.history()["history"], "klipper")
+        self.assertTrue(plasma.tray)
+        self.assertEqual(plasma.owners(k.META_V), ["plasmashell/_launch"])
+        self.assertFalse(k.CLIP_DESKTOP.exists())
+
+    def test_meta_v_of_someone_else_is_kept(self):
+        plasma = FakePlasma(meta_v="org.other.desktop")
+        lines = k.replace_klipper(plasma, self.autostart.append)
+        self.assertEqual(plasma.owners(k.META_V), ["org.other.desktop/_launch"])
+        self.assertTrue(any("taken by org.other.desktop" in line for line in lines))
+
+    def test_meta_v_already_opening_the_history(self):
+        k.APPLICATIONS.mkdir(parents=True)
+        (k.APPLICATIONS / "net.local.mine.desktop").write_text(
+            "[Desktop Entry]\nExec=py-abbr app --clip\n")
+        plasma = FakePlasma(tray_has_clipboard=False, meta_v="net.local.mine.desktop")
+        lines = k.replace_klipper(plasma, self.autostart.append)
+        self.assertTrue(any("already opens" in line for line in lines))
+        self.assertIn("the Clipboard was already off in the system tray", lines)
+
+    def test_without_plasma_only_the_settings(self):
+        lines = k.replace_klipper(None, self.autostart.append)
+        self.assertEqual(self.history()["history"], "own")
+        self.assertTrue(any("no Plasma" in line for line in lines))
+
+    def test_history_line_added_when_missing(self):
+        self.config.write_text('[abbr]\nem = "—"\n')
+        k.set_history("own", self.config)
+        data = tomllib.loads(self.config.read_text())
+        self.assertEqual((data["clipboard"]["history"], data["abbr"]["em"]), ("own", "—"))
+        self.config.write_text('[clipboard]\nimages = false\n[abbr]\n')
+        k.set_history("own", self.config)
+        self.assertEqual(tomllib.loads(self.config.read_text())["clipboard"],
+                         {"history": "own", "images": False})
+
+    def test_tray_script(self):
+        self.assertIn('"org.kde.plasma.clipboard"', k.tray_script(False))
+        self.assertIn("if (false", k.tray_script(False))
+
+    def test_hint_only_once_and_only_with_klipper(self):
+        class Bus:
+            def __init__(self, names):
+                self.names = names
+
+            def name_has_owner(self, name):
+                return name in self.names
+
+        said, marker = [], self.root / "hint"
+        self.assertFalse(k.klipper_hint(Bus([]), lambda *a: said.append(a), marker))
+        self.assertTrue(k.klipper_hint(Bus(["org.kde.klipper"]), lambda *a: said.append(a), marker))
+        self.assertFalse(k.klipper_hint(Bus(["org.kde.klipper"]), lambda *a: said.append(a), marker))
+        self.assertEqual(len(said), 1)
+        self.assertIn("--replace-klipper", said[0][1])
+
+
+if __name__ == "__main__":
+    unittest.main()

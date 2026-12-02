@@ -845,6 +845,13 @@ def sync_watcher(window: Launcher) -> None:
     window.clip_watcher = Watcher(window.engine.history, lambda: window.engine.cfg.clipboard,
                                   window.engine.active_window, set_entry)
     window.clip_watcher.start()
+    try:  # una vez: si Klipper también guarda el portapapeles, cómo cambiarlo
+        import dbus
+
+        from py_abbr_klipper import klipper_hint
+        klipper_hint(dbus.SessionBus(), lambda t, b, i: notify(tr(t), tr(b), i))
+    except Exception:
+        pass
 
 
 def watch_config(window: Launcher) -> QFileSystemWatcher:
