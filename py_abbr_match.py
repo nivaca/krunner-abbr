@@ -240,6 +240,35 @@ def one_edit_apart(a: str, b: str) -> bool:
     return short[i:] == long[i + 1:]
 
 
+def prefix_typos(typed: str, name: str, limit: int) -> int | None:
+    """The fewest typos that make typed the start of name ("signf" and "signoff": 1);
+    None if more than limit. A typo is a letter changed, added or removed, or two
+    neighbours swapped ("sgino": 1). For names being typed: a typo is found before the
+    word is complete."""
+    if not typed or not name:
+        return None
+    # distancias de edición de typed[:i] contra cada comienzo de name; con dos filas
+    # anteriores, para contar como una sola el cambio de dos letras vecinas
+    before, row = None, list(range(len(name) + 1))
+    for i, ch in enumerate(typed, 1):
+        new = [i]
+        for j, other in enumerate(name, 1):
+            cost = min(row[j] + 1, new[j - 1] + 1, row[j - 1] + (ch != other))
+            if before is not None and j > 1 and ch == name[j - 2] and typed[i - 2] == other:
+                cost = min(cost, before[j - 2] + 1)
+            new.append(cost)
+        if min(new) > limit:  # ya no puede bajar
+            return None
+        before, row = row, new
+    best = min(row)
+    return best if best <= limit else None
+
+
+def typo_limit(typed: str) -> int:
+    """How many typos a name being typed may have: one in four letters (none below 4)."""
+    return len(typed) // 4
+
+
 def fuzzy_gap(typed: str, name: str) -> int | None:
     """How spread the letters of typed are in name, when they are all there in order
     and the first ones agree ("isd" in "isod": 1); None if not. Smaller is closer."""
@@ -321,6 +350,15 @@ def _find_matches(cfg: Config, query: str, clipboard: str | None,
                 listed = any(a is abbr for a, _, _ in matches)
                 if not listed and any(one_edit_apart(key, n) for n in names_of(abbr)):
                     matches.append((abbr, "", LOWEST))
+            # and names whose start has a typo, while they are being typed: "ex signf"
+            # finds signoff (one typo in four letters)
+            limit = typo_limit(key)
+            listed = {id(a) for a, _, _ in matches}
+            near = sorted((d, k, abbr) for k, abbr in cfg.abbrs.items() if id(abbr) not in listed
+                          and (d := min((t for n in names_of(abbr)
+                                         if (t := prefix_typos(key, n, limit)) is not None),
+                                        default=None)) is not None)
+            matches += [(abbr, "", LOWEST) for _, _, abbr in near]
         # then names with the letters in order: "ex mcrns" finds macrons (the closest first)
         if cfg.fuzzy and len(key) >= FUZZY_MIN_CHARS:
             listed = {id(a) for a, _, _ in matches}
@@ -358,6 +396,29 @@ def has_words(text: str, words: list[str]) -> bool:
     return all(re.search(rf"(?<!\w){re.escape(w)}", text, re.I) for w in words)
 
 
+def fallback_matches(cfg: Config, query: str) -> list[tuple[dict, str, int]]:
+    """When nothing matches: the abbreviations with fallback = true, each with all that
+    was typed as its text ("ex lucidus" → rae with "lucidus"). Only those that take a
+    text: an argument, {input}, a command, or ai."""
+    typed = strip_trigger(query.strip(), cfg.prefix) if cfg.prefix else query.strip()
+    typed = (typed or "").strip()
+    if not typed:
+        return []
+    return [(abbr, typed, LOWEST) for _, abbr in sorted(cfg.abbrs.items())
+            if abbr.get("fallback") and (uses_arg(abbr["text"]) or abbr.get("ai"))]
+
+
+def closeness(typed: str, abbr: dict) -> float:
+    """How much of a name the typed letters are, when it starts with them: "isod" is
+    all of isod (1.0) and most of isodt (0.8). 0 when no name starts with them. Among
+    names found alike, the closer one goes first."""
+    typed = typed.lower()
+    if not typed:
+        return 0.0
+    return max((len(typed) / len(n) for n in names_of(abbr) if n.startswith(typed)),
+               default=0.0)
+
+
 def typed_key(cfg: Config, query: str) -> str:
     """The abbreviation as typed (with its case), without the keyword."""
     rest = strip_trigger(query.strip(), cfg.prefix) if cfg.prefix else query.strip()
@@ -373,7 +434,9 @@ def match_reason(cfg: Config, abbr: dict, query: str) -> str:
     for alias in as_list(abbr.get("aliases")):
         if alias.lower().startswith(key):
             return tr("via alias {}").format(alias)
-    if any(one_edit_apart(key, n) for n in names_of(abbr)):
+    if any(one_edit_apart(key, n) for n in names_of(abbr)) or (
+            len(key) >= TYPO_MIN_CHARS
+            and any(prefix_typos(key, n, typo_limit(key)) is not None for n in names_of(abbr))):
         return tr("similar to “{}”").format(key)
     if cfg.fuzzy and fuzzy_match(key, abbr) is not None:
         return tr("the letters of “{}”").format(key)

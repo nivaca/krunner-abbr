@@ -535,6 +535,14 @@ action = "open"
 group = "Lookup"
 icon = "accessories-dictionary"
 
+[abbr.web]
+text = "https://duckduckgo.com/?q={input|strip|urlencode}"
+description = "Search the web (offered also when nothing matches)"
+action = "open"
+group = "Lookup"
+icon = "internet-web-browser"
+fallback = true        # when a search finds nothing: this, with what was typed
+
 [abbr.rae]
 text = "https://dle.rae.es/{input|strip|urlencode}"
 description = "Look up a Spanish word in the RAE dictionary"

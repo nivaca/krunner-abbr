@@ -786,6 +786,7 @@ All the fields of an abbreviation:
 | `description` | Shown under the result in KRunner, and searched from 3 letters. |
 | `icon` | Name of an icon of the theme, for example `edit-paste`, `view-calendar`, `accessories-dictionary`. |
 | `lazy` | `true`: the result is computed only when you press Enter, not while you write. For slow things, like downloads. KRunner shows the description instead of the result. |
+| `fallback` | `true`: offered when a search finds nothing, with all that was typed as its text (its argument or `{input}`): a web search, a dictionary, Claude. Only for abbreviations that take a text. The example `web` has it. |
 | `keywords` | Other words that find this abbreviation: `keywords = "fecha hoy"` or a list. |
 | `aliases` | Other names for the same abbreviation: `aliases = ["today", "hoy"]`. A real name of another abbreviation always wins over an alias. |
 | `group` | The heading in KRunner and the section in `ex list`. Whole groups can be disabled. |
@@ -1059,6 +1060,14 @@ formatted text.
 - **The text.** Then the words of the text of each abbreviation (without its `{…}`):
   the row says "in the text". A word is found at the start of a word only: `day` does not
   find "today".
+- **Typos while you type.** From 4 letters, a name whose start has a typo is found
+  before you finish it: `signf` and `sgino` find `signoff` (one typo in four letters; two
+  swapped letters are one typo).
+- **Closer names first.** Among names found alike, the one that the typed letters cover
+  more goes first: `isod` before `isodt`.
+- **When nothing matches.** The abbreviations with `fallback = true` are offered, with all
+  that you typed as their text: `ex lucidus sidera` offers to search the web for
+  "lucidus sidera" (the example `web`). The row says "nothing else matches".
 - **Several words.** `date iso` finds the abbreviations that have both words, in any
   order, in the name, the description, the keywords or the text. When the first word is
   an abbreviation that takes an argument, it is still found first, with the rest as its

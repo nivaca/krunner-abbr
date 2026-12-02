@@ -127,6 +127,19 @@ ES = {
     "No abbreviation matches.": "Ninguna abreviatura coincide.",
     "No abbreviation matches": "Ninguna abreviatura coincide",
     "in the text": "en el texto",
+    "nothing else matches": "nada más coincide",
+    "Offer it when nothing matches, with what was typed":
+        "Ofrecerla cuando nada coincide, con lo escrito",
+    "When a search finds nothing, this abbreviation is offered with all that was typed as its "
+    "text (its argument or {input}): a web search, a dictionary, Claude. Only for "
+    "abbreviations that take a text.":
+        "Cuando una búsqueda no encuentra nada, se ofrece esta abreviatura con todo lo escrito "
+        "como su texto (su argumento o {input}): una búsqueda en la web, un diccionario, "
+        "Claude. Solo para abreviaturas que toman un texto.",
+    "true: offered when nothing matches, with all that was typed as its text (its argument "
+    "or {input}). For a web search, a dictionary, Claude.":
+        "true: se ofrece cuando nada coincide, con todo lo escrito como su texto (su "
+        "argumento o {input}). Para una búsqueda en la web, un diccionario, Claude.",
     "A soft shadow around the window, and a fade when it opens and closes.":
         "Una sombra suave alrededor de la ventana, y un fundido al abrirse y al cerrarse.",
     "A shadow": "Una sombra", "Animation:": "Animación:",

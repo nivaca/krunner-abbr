@@ -45,6 +45,30 @@ class Matching(unittest.TestCase):
         self.assertEqual(plain_text({"text": "Hi {clipboard}!"}).split(), ["Hi", "!"])
         self.assertEqual(self.found("ex gh nivaca")[0], ("gh", "nivaca", HIGHEST))
 
+    def test_typos_while_typing_and_closeness(self):
+        from py_abbr_match import closeness, match_reason, prefix_typos
+
+        self.assertEqual(prefix_typos("signf", "signoff", 1), 1)
+        self.assertEqual(prefix_typos("sgino", "signoff", 1), 1)  # a swap is one typo
+        self.assertEqual(prefix_typos("sign", "signoff", 1), 0)
+        self.assertIsNone(prefix_typos("sxgnf", "signoff", 1))  # two: too many
+        self.assertIn("signoff", [k for k, _, _ in self.found("ex signf")])
+        self.assertEqual(match_reason(self.cfg, self.cfg.abbrs["signoff"], "ex signf"),
+                         "similar to “signf”")
+        self.assertNotIn("signoff", [k for k, _, _ in self.found("ex sgi")])  # under 4
+        isod, isodt = self.cfg.abbrs["isod"], self.cfg.abbrs["isodt"]
+        self.assertGreater(closeness("iso", isod), closeness("iso", isodt))
+        self.assertEqual(closeness("zz", isod), 0.0)
+
+    def test_fallbacks(self):
+        from py_abbr_match import fallback_matches
+
+        found = fallback_matches(self.cfg, "ex lucidus sidera")
+        self.assertEqual([(a["key"], arg) for a, arg, _ in found], [("web", "lucidus sidera")])
+        self.assertEqual(fallback_matches(self.cfg, "ex "), [])
+        self.cfg.abbrs["web"] = {**self.cfg.abbrs["web"], "text": "no text taken"}
+        self.assertEqual(fallback_matches(self.cfg, "ex x"), [])  # it must take a text
+
     def test_keyword(self):
         self.assertEqual(self.found("sig"), [])  # without the keyword, nothing
         self.assertEqual(strip_trigger("ex sig", "ex"), "sig")

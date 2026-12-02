@@ -33,7 +33,8 @@ from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CH
                                 PASTE_ID, PASTE_WORD,
                                 apply_case, builtin_matches, case_icon, case_query, case_style,
                                 case_variants, chain_pastes, chain_query, complete_chain,
-                                find_matches, keyword_alone, match_reason, open_settings,
+                                closeness, fallback_matches, find_matches, keyword_alone,
+                                match_reason, open_settings,
                                 run_builtin, run_chain, split_paste, typed_key, word_query)
 from py_abbr_i18n import tr
 from py_abbr_ai import AI_ICON, ask
@@ -232,6 +233,10 @@ class Engine:
         # clipboard in their description would only get in the way there (and so "char")
         matches = [] if clip_search is not None or char_search is not None else \
             find_matches(self.cfg, query, self.clipboard(), self.focus_apps)
+        # nada coincide: las abreviaturas de reserva, con todo lo escrito como su texto
+        fallback = not matches and not results and clip_search is None and char_search is None
+        if fallback:
+            matches = fallback_matches(self.cfg, query)
         scores = {a["key"]: self.usage.score(a["key"]) if self.cfg.rank_by_use else 0.0
                   for a, _, _ in matches}
         top = max(scores.values(), default=0.0) or 1.0
@@ -243,14 +248,16 @@ class Engine:
             match_id = f"{abbr['key']}\x1f{arg}\x1f{style}"
             # within a category, used more and more recently ranks higher
             relevance = {HIGHEST: 1.0, HIGH: 0.8, LOW: 0.5}.get(category, 0.3) \
-                + 0.09 * scores[abbr["key"]] / top * (category != HIGHEST)
+                + 0.09 * scores[abbr["key"]] / top * (category != HIGHEST) \
+                + 0.04 * closeness(typed, abbr) * (category != HIGHEST)
             opens = abbr.get("action") == "open"
             buttons = ["template", "edit"]
             group = abbr.get("group") or "py-abbr"
             note = tr("matches the clipboard") + " · " if category == HIGH else ""
             shown_category = {HIGH: HIGHEST, LOW: HIGH}[category] if listing else category
             # the name, and why it matched when the name doesn't show it (alias, typo…)
-            reason = match_reason(self.cfg, abbr, query)
+            reason = tr("nothing else matches") if fallback else \
+                match_reason(self.cfg, abbr, query)
             name = " · ".join(filter(None, [abbr["key"], reason]))
             # para la ventana, las partes por separado (KRunner usa subtext entero); "en la
             # descripción" ya se ve en negrita, y no se repite en cada fila

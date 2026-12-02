@@ -738,6 +738,8 @@ converting the new double quotes again.</p>
         ("description", "Shown under the result in KRunner, and searched from 3 letters."),
         ("icon", "Name of an icon of the theme, like edit-paste or accessories-dictionary."),
         ("lazy", "true: computed only on Enter, for slow things like downloads."),
+        ("fallback", "true: offered when nothing matches, with all that was typed as its "
+         "text (its argument or {input}). For a web search, a dictionary, Claude."),
         ("ai", 'An instruction for Claude: ai = "Reformulate this better in English." On '
          "Enter, the text (what you write after the name, or else the clipboard; or the "
          "text field, if there is one) goes to Claude, and the answer is pasted or copied. "

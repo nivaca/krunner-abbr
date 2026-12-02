@@ -143,6 +143,7 @@ def load_config(path) -> tuple[dict, list[dict]]:
             "apps": " ".join(as_list(val.get("apps"))),
             "propagate_case": bool(val.get("propagate_case", False)),
             "ai": val.get("ai", ""),
+            "fallback": bool(val.get("fallback", False)),
         })
     return settings, entries
 
@@ -219,7 +220,7 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
 
 
 EXTRAS = ("description", "icon", "lazy", "keywords", "format", "aliases", "group", "action",
-          "when", "apps", "propagate_case", "ai")
+          "when", "apps", "propagate_case", "ai", "fallback")
 
 
 def has_extras(e: dict) -> bool:
@@ -242,6 +243,8 @@ def entry_toml(e: dict) -> list[str]:
         out.append(f"icon = {toml_str(e['icon'])}")
     if e.get("lazy"):
         out.append("lazy = true")
+    if e.get("fallback"):
+        out.append("fallback = true")
     if e.get("keywords"):
         out.append(f"keywords = {toml_str(e['keywords'])}")
     if e.get("format"):
@@ -1230,6 +1233,13 @@ class SettingsDialog(QDialog):
             "live preview, and the result is copied (with a notification) when you press "
             "Enter. Commands may then run for up to {} s.").format(f"{LAZY_TIMEOUT:.0f}"))
         form.addRow("", self.lazy_check)
+        # de reserva: se ofrece con lo escrito cuando nada coincide
+        self.fallback_check = QCheckBox("Offer it when nothing matches, with what was typed")
+        self.fallback_check.setToolTip(tr(
+            "When a search finds nothing, this abbreviation is offered with all that was "
+            "typed as its text (its argument or {input}): a web search, a dictionary, "
+            "Claude. Only for abbreviations that take a text."))
+        form.addRow("", self.fallback_check)
         form.addRow("Format:", self.format_combo)
         form.addRow("Enter:", self.action_combo)
         form.addRow("Ask Claude:", self.ai_edit)
@@ -1258,6 +1268,7 @@ class SettingsDialog(QDialog):
         self.desc_edit.textChanged.connect(self._entry_changed)
         self.icon_edit.textChanged.connect(self._entry_changed)
         self.lazy_check.toggled.connect(self._entry_changed)
+        self.fallback_check.toggled.connect(self._entry_changed)
         self.keywords_edit.textChanged.connect(self._entry_changed)
         for w in (self.aliases_edit, self.group_edit, self.when_edit, self.apps_edit):
             w.textChanged.connect(self._entry_changed)
@@ -1572,6 +1583,7 @@ class SettingsDialog(QDialog):
         self.desc_edit.setText(e["description"] if e else "")
         self.icon_edit.setText(e["icon"] if e else "")
         self.lazy_check.setChecked(bool(e and e["lazy"]))
+        self.fallback_check.setChecked(bool(e and e.get("fallback")))
         self.keywords_edit.setText(e.get("keywords", "") if e else "")
         self.aliases_edit.setText(e.get("aliases", "") if e else "")
         self.group_edit.setText(e.get("group", "") if e else "")
@@ -1594,6 +1606,7 @@ class SettingsDialog(QDialog):
         e["description"] = self.desc_edit.text()
         e["icon"] = self.icon_edit.text().strip()
         e["lazy"] = self.lazy_check.isChecked()
+        e["fallback"] = self.fallback_check.isChecked()
         e["keywords"] = self.keywords_edit.text().strip()
         e["aliases"] = self.aliases_edit.text().strip()
         e["group"] = self.group_edit.text().strip()

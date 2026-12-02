@@ -177,7 +177,12 @@ class Window(unittest.TestCase):
         self.assertGreater(self.window.full_height(), self.window.height())
 
     def test_nothing_matches(self):
-        self.assertEqual(self.type("zzqqxx"), [W.EMPTY_ID])
+        # the fallback first: the web search, with what was typed
+        self.assertEqual(self.type("zzqqxx"), ["web"])
+        self.assertEqual(self.window.results[0].id.split("\x1f")[1], "zzqqxx")
+        self.assertIn("nothing else matches", W.details(self.window.results[0]))
+        # in a group with nothing: the grey line
+        self.assertEqual(self.type("#zzqq"), [W.EMPTY_ID])
         self.assertIn("help", self.window.results[0].props["subtext"])
         self.assertEqual(self.window.list.currentRow(), -1)  # nothing to copy
         self.key(Qt.Key.Key_Return)

@@ -57,6 +57,14 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(result.props["actions"], ["template", "edit"])
         self.assertEqual(self.engine.shown[result.id], "Best,\nYour Name")
 
+    def test_closer_names_and_fallbacks(self):
+        ranked = sorted(self.engine.match("ex iso"), key=lambda r: -r.relevance)
+        self.assertEqual(ranked[0].id.split("\x1f")[0], "isod")  # before isodt
+        results = self.engine.match("ex lucidus sidera")  # nothing: the fallback
+        self.assertEqual([r.id for r in results], ["web\x1flucidus sidera\x1f"])
+        self.assertEqual(results[0].props["reason"], "nothing else matches")
+        self.assertIn("lucidus%20sidera", self.engine.shown[results[0].id])
+
     def test_clipboard_read_once_per_query(self):
         self.engine.match("ex")  # the full list: many abbreviations use the clipboard
         self.assertEqual(self.desk.reads, 1)
