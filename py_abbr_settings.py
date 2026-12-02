@@ -335,7 +335,12 @@ def scrolled(page: QWidget) -> QScrollArea:
     """
     area = QScrollArea(widgetResizable=True)
     area.setFrameShape(QScrollArea.Shape.NoFrame)
-    area.setWidget(page)  # widgetResizable: the page takes the width of the tab
+    holder = QWidget()
+    layout = QVBoxLayout(holder)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(page)
+    layout.addStretch(1)  # el sobrante va abajo, no entre las filas
+    area.setWidget(holder)  # widgetResizable: the page takes the width of the tab
     return area
 
 
@@ -464,29 +469,26 @@ class SettingsDialog(QDialog):
             self.language_combo.addItem(LANGUAGE_NAMES[name], name)
         self.language_combo.currentIndexChanged.connect(self._general_changed)
         form.addRow("Language:", self.language_combo)
-        form.addRow("", self._hint(
+        self._tip(form,
             "The language of the window, of this dialog, of the results and of the "
-            "notifications. The help and list pages are in English."
-        ))
+            "notifications. The help and list pages are in English.")
 
         self.min_prefix_spin = QSpinBox(minimum=0, maximum=20)
         self.min_prefix_spin.setSpecialValueText("Off (exact matches only)")
         self.min_prefix_spin.setSuffix(" characters")
         self.min_prefix_spin.valueChanged.connect(self._general_changed)
         form.addRow("Suggest partial matches after:", self.min_prefix_spin)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Also offer abbreviations that start with what you typed (e.g. <code>tm</code> "
-            "suggests <code>tmrw</code>), ranked below exact matches."
-        ))
+            "suggests <code>tmrw</code>), ranked below exact matches.")
 
         self.timeout_spin = QDoubleSpinBox(minimum=0.1, maximum=30, singleStep=0.5, decimals=1)
         self.timeout_spin.setSuffix(" s")
         self.timeout_spin.valueChanged.connect(self._general_changed)
         form.addRow("Shell command timeout:", self.timeout_spin)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Maximum run time for <code>{cmd:…}</code> placeholders. Commands run on "
-            "every keystroke that matches, so keep them fast."
-        ))
+            "every keystroke that matches, so keep them fast.")
 
         # Claude: con qué se le pregunta (el campo «Ask Claude» de cada abreviatura)
         self.ai_loaded = dict(AI_DEFAULTS)  # command and effort have no editor: kept
@@ -503,19 +505,17 @@ class SettingsDialog(QDialog):
         self.ai_timeout_spin.setSuffix(" s")
         self.ai_timeout_spin.valueChanged.connect(self._general_changed)
         form.addRow("Wait for Claude:", self.ai_timeout_spin)
-        form.addRow("", self._hint(
+        self._tip(form,
             "The claude command uses your Claude Code account, with no key. The API needs "
             "<code>ANTHROPIC_API_KEY</code> or <code>ant auth login</code>, and each "
-            "request is paid. Text is sent only when you press Enter."
-        ))
+            "request is paid. Text is sent only when you press Enter.", rows=3)
 
         self.notify_check = QCheckBox("Show a notification after copying")
         self.notify_check.toggled.connect(self._general_changed)
         form.addRow("Notifications:", self.notify_check)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Abbreviations computed on Enter, and errors, always notify, since their "
-            "result isn't shown in KRunner or in the window."
-        ))
+            "result isn't shown in KRunner or in the window.")
 
         self.rank_check = QCheckBox("Rank abbreviations you use often and recently higher")
         self.rank_check.toggled.connect(self._general_changed)
@@ -531,27 +531,24 @@ class SettingsDialog(QDialog):
                                             "Quick Phrase")
         self.quick_phrase_check.toggled.connect(self._general_changed)
         form.addRow("fcitx5:", self.quick_phrase_check)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Where you write with fcitx5, its Quick Phrase key (Super+` or Super+;) and "
             "the name write the abbreviation. The fixed ones are in a file; the others "
             "(dates, clipboard, commands) need fcitx5-lua and the window app running. "
-            "Typed text goes after a colon: <code>tr:hello</code>."
-        ))
+            "Typed text goes after a colon: <code>tr:hello</code>.")
         self.disabled_groups_edit = QLineEdit(placeholderText="e.g. LaTeX, Symbols")
         self.disabled_groups_edit.textChanged.connect(self._general_changed)
         form.addRow("Disabled groups:", self.disabled_groups_edit)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Abbreviations in these groups (comma-separated) are not offered in KRunner "
             "nor in the window; other abbreviations can still include them with "
-            "<code>{abbr:name}</code>."
-        ))
+            "<code>{abbr:name}</code>.")
         restore = QPushButton(QIcon.fromTheme("document-revert"), "Restore a Backup…")
         restore.clicked.connect(self.restore_backup)
         form.addRow("Backups:", restore)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Every save keeps a dated copy of the file (the last 20). Restoring one loads "
-            "it here; it is written only when you save."
-        ))
+            "it here; it is written only when you save.")
         return w
 
     def _build_krunner_tab(self) -> QWidget:
@@ -561,14 +558,13 @@ class SettingsDialog(QDialog):
         self.prefix_edit = QLineEdit(placeholderText="(none — react to any input)")
         self.prefix_edit.textChanged.connect(self._general_changed)
         form.addRow("Trigger keyword:", self.prefix_edit)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Only for KRunner: handle the queries that start with this keyword, e.g. "
             "<code>ex isod</code>. A word keyword must be followed by a space; a "
             "symbol such as <code>;</code> need not be. The keyword alone lists all "
             "abbreviations, and <code>ex settings</code> opens this dialog. Leave "
             "empty to match abbreviations directly. The window without KRunner needs "
-            "no keyword."
-        ))
+            "no keyword.")
         self.trigger_example = QLabel()
         form.addRow("", self.trigger_example)
         return w
@@ -582,29 +578,26 @@ class SettingsDialog(QDialog):
         self.history_combo.addItem("Klipper's (Plasma)", "klipper")
         form.addRow("History:", self.history_combo)
         form.addRow("Shortcut:", self._shortcut_field(clip=True))
-        form.addRow("", self._hint(
+        self._tip(form,
             "With py-abbr's own history, the window (which must be running: start it with "
             "the session) keeps what you copy, and <code>clip …</code> lists it in the "
             "window and in KRunner. Turn Klipper off then (in the system tray settings), so "
-            "that only one program keeps the clipboard."
-        ))
+            "that only one program keeps the clipboard.")
         self.clip_items_spin = QSpinBox(minimum=MAX_ITEMS_RANGE[0], maximum=MAX_ITEMS_RANGE[1],
                                         singleStep=50, suffix=" entries")
         form.addRow("Keep:", self.clip_items_spin)
         self.clip_size_spin = QDoubleSpinBox(minimum=0.1, maximum=100, singleStep=1,
                                              decimals=1, suffix=" MB")
         form.addRow("At most:", self.clip_size_spin)
-        form.addRow("", self._hint(
-            "The pinned entries are always kept. Bigger copies are not kept."
-        ))
+        self._tip(form,
+            "The pinned entries are always kept. Bigger copies are not kept.")
         self.clip_images_check = QCheckBox("Keep pictures too")
         form.addRow("Pictures:", self.clip_images_check)
         self.clip_keep_check = QCheckBox("Put the last entry back when the clipboard empties")
         form.addRow("Contents:", self.clip_keep_check)
-        form.addRow("", self._hint(
+        self._tip(form,
             "When the program that copied something closes, the clipboard empties; with "
-            "this, py-abbr puts back what you copied last."
-        ))
+            "this, py-abbr puts back what you copied last.")
         self.clip_primary_check = QCheckBox("Keep also what is only selected")
         form.addRow("Selection:", self.clip_primary_check)
         self.clip_sync_check = QCheckBox("Selection and clipboard in step: what is selected "
@@ -612,17 +605,15 @@ class SettingsDialog(QDialog):
         form.addRow("", self.clip_sync_check)
         self.clip_exclude_edit = QLineEdit(placeholderText="e.g. org.keepassxc.KeePassXC")
         form.addRow("Not from:", self.clip_exclude_edit)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Programs (their window class or desktop file name, comma-separated) whose "
-            "copies are not kept. What a password manager marks as secret is never kept."
-        ))
+            "copies are not kept. What a password manager marks as secret is never kept.")
         self.clip_ignore_edit = QPlainTextEdit(placeholderText=r"e.g. ^\d{6}$ (one per line)")
         self.clip_ignore_edit.setFixedHeight(self.fontMetrics().lineSpacing() * 3 + 12)
         form.addRow("Not if it matches:", self.clip_ignore_edit)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Regular expressions, one per line: a copied text that matches one of them is "
-            "not kept (one-time codes, card numbers)."
-        ))
+            "not kept (one-time codes, card numbers).")
         self.clip_age_spin = QSpinBox(minimum=0, maximum=MAX_AGE_DAYS, suffix=" days",
                                       specialValueText="Never")
         form.addRow("Forget after:", self.clip_age_spin)
@@ -779,10 +770,9 @@ class SettingsDialog(QDialog):
         for scheme in COLOR_SCHEMES:
             self.scheme_combo.addItem(THEME_NAMES[scheme], scheme)
         form.addRow("Colors:", self.scheme_combo)
-        form.addRow("", self._hint(
+        self._tip(form,
             "The theme of the window, of this dialog and of the questions; the rest of the "
-            "desktop stays as it is. Breeze and Breeze Dark are the colors of KDE."
-        ))
+            "desktop stays as it is. Breeze and Breeze Dark are the colors of KDE.")
 
         self.density_combo = QComboBox()
         for value, text in (("compact", "Compact: one line per result"),
@@ -812,8 +802,8 @@ class SettingsDialog(QDialog):
         row.addWidget(self.preview_lines_spin)
         row.addWidget(self.preview_font_combo, 1)
         form.addRow("Preview:", row)
-        form.addRow("", self._hint("The font is for plain text; formatted text (Markdown, "
-                                   "HTML) uses the font of the window."))
+        self._tip(form, "The font is for plain text; formatted text (Markdown, "
+                                   "HTML) uses the font of the window.")
 
         self.opacity_spin = QSpinBox(minimum=OPACITY_RANGE[0], maximum=OPACITY_RANGE[1],
                                      singleStep=5, suffix=" %")
@@ -932,11 +922,10 @@ class SettingsDialog(QDialog):
                                                maximum=PASTE_DELAY_RANGE[1], singleStep=0.1,
                                                decimals=1, suffix=" s")
         form.addRow("Paste after:", self.paste_delay_spin)
-        form.addRow("", self._hint(
+        self._tip(form,
             "When a key pastes, the window closes first, and the paste comes after this "
             "time, so the window where you were has the focus again. Make it longer if "
-            "the paste goes nowhere."
-        ))
+            "the paste goes nowhere.")
         self.blur_check = QCheckBox("Close it when another window gets the focus")
         form.addRow("Focus:", self.blur_check)
         self.recent_check = QCheckBox("Show the last abbreviations used when it opens")
@@ -953,10 +942,9 @@ class SettingsDialog(QDialog):
         form.addRow("Tray:", self.tray_check)
         self.autostart_check = QCheckBox("Start it with the session, hidden in the tray")
         form.addRow("Start:", self.autostart_check)
-        form.addRow("", self._hint(
+        self._tip(form,
             "Without the tray icon, the shortcut is the only way to open the window. "
-            "The start with the session works from the next login."
-        ))
+            "The start with the session works from the next login.")
 
         # cualquier cambio marca el diálogo como modificado
         for check in (self.preview_check, self.blur_check,
@@ -1201,6 +1189,30 @@ class SettingsDialog(QDialog):
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([340, 520])
         return splitter
+
+    @staticmethod
+    def _tip(form: QFormLayout, html: str, rows: int = 1) -> None:
+        """The explanation of the last rows of form, as a tip shown when the mouse is over
+        their label or their field (it was a text under them, and took too much room)."""
+        widgets = []
+        for row in range(max(0, form.rowCount() - rows), form.rowCount()):
+            for role in (QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.FieldRole):
+                item = form.itemAt(row, role)
+                if item is None:
+                    continue
+                if item.widget() is not None:
+                    widgets.append(item.widget())
+                    widgets += item.widget().findChildren(QWidget)
+                elif item.layout() is not None:  # a row of several widgets
+                    layout = item.layout()
+                    for i in range(layout.count()):
+                        if (child := layout.itemAt(i).widget()) is not None:
+                            widgets.append(child)
+        # traducida ya aquí: <qt> hace que Qt la parta en renglones
+        text = tr(html)
+        for widget in widgets:
+            old = widget.toolTip()
+            widget.setToolTip("<qt>" + (tr(old) + "<br><br>" if old else "") + text + "</qt>")
 
     @staticmethod
     def _hint(html: str) -> QLabel:

@@ -77,6 +77,26 @@ class Settings(unittest.TestCase):
             self.assertEqual(cut, [], tabs.tabText(i))
         dialog.close()
 
+    def test_explanations_are_tips(self):
+        """The explanations of the options are tips on the field and its label, translated."""
+        import py_abbr_i18n as i18n
+        dialog = settings.SettingsDialog()
+        form = dialog.timeout_spin.parentWidget().layout()
+        label = form.labelForField(dialog.timeout_spin)
+        for widget in (dialog.timeout_spin, label):
+            self.assertIn("Maximum run time", widget.toolTip())
+        # one tip for the three rows of Claude
+        for widget in (dialog.ai_backend_combo, dialog.ai_model_edit, dialog.ai_timeout_spin):
+            self.assertIn("Claude Code account", widget.toolTip())
+        i18n.set_language("es")
+        try:
+            dialog = settings.SettingsDialog()
+            self.assertIn(i18n.ES["Abbreviations computed on Enter, and errors, always notify, "
+                                  "since their result isn't shown in KRunner or in the window."],
+                          dialog.notify_check.toolTip())
+        finally:
+            i18n.set_language("en")
+
     def test_asking_claude(self):
         support.CONFIG.write_text(self.original + '\n[ai]\neffort = "low"\ncommand = "my-claude"\n')
         dialog = settings.SettingsDialog()

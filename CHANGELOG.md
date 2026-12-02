@@ -36,9 +36,10 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   a byte is shown now as ␀; Enter still copies the text as it is.
 - The lines on each paste ("paste: …"), left from a search for a bug,
   are written only with `PY_ABBR_DEBUG=1`.
-- **Fixed:** the hints under the options of the settings dialog lost
-  their last lines when a tab was taller than the dialog; the tabs scroll
-  now.
+- The explanations of the options in the settings dialog are now tips,
+  shown when the mouse is over an option, instead of texts under each
+  one, which took much room (and lost their last lines when a tab was
+  taller than the dialog). The tabs scroll when they need it.
 
 ## 4.4.0 — 2026-12-02
 
