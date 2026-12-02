@@ -648,7 +648,7 @@ key_new = "Ctrl+N"
 key_pin = "Ctrl+P"
 key_delete = "Shift+Del"
 recent = false
-recent_count = 5
+recent_count = 10
 density = "normal"
 numbers = true
 icons = true
@@ -675,7 +675,7 @@ border = true
 | `center` | `false` | `true`: the window opens in the middle of the screen; `false`: centred in its upper part. |
 | `paste_delay` | `0.5` | Seconds between closing the window and pasting, from 0.1 to 5. |
 | `recent` | `false` | `true`: when the window opens, it shows the last abbreviations used. |
-| `recent_count` | `5` | How many of them (1 to 30). |
+| `recent_count` | `10` | How many of them (1 to 30). |
 | `density` | `"normal"` | `"compact"`: one line per result, the details in grey beside the title; `"normal"`: two lines; `"roomy"`: two lines with more space. |
 | `numbers` | `true` | The numbers of Alt+1…9, at the left. |
 | `icons` | `true` | The icon of each result. |

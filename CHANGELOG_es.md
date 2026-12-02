@@ -5,6 +5,13 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.6.1 — sin publicar todavía
+
+- **La ventana muestra las 10 últimas abreviaturas usadas** al abrirse
+  (`recent_count` vale ahora 10 por omisión, no 5), así que la lista del
+  comienzo llena la ventana de siempre. Un `recent_count` escrito en el
+  archivo queda como está.
+
 ## 4.6.0 — 2026-12-02
 
 - **Diecisiete temas de color más**, de los temas de Doom Emacs (doom-themes):

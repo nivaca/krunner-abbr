@@ -24,6 +24,7 @@ class WindowSettings(unittest.TestCase):
         from py_abbr_config import WINDOW_DEFAULTS, window_settings
 
         self.assertEqual(window_settings({}), WINDOW_DEFAULTS)
+        self.assertEqual(WINDOW_DEFAULTS["recent_count"], 10)  # the last ten, on opening
         checked = window_settings({"width": 5000, "rows": 1, "color_scheme": "pink",
                                    "preview": "yes", "font_size": 2, "font": " Noto Serif "})
         self.assertEqual((checked["width"], checked["rows"]), (1600, 3))

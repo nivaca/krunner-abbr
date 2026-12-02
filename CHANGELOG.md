@@ -4,6 +4,12 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.6.1 — not released yet
+
+- **The window shows the last 10 abbreviations used** when it opens
+  (`recent_count` is 10 by default now, not 5), so the opening list fills
+  the usual window. A `recent_count` written in your file stays as it is.
+
 ## 4.6.0 — 2026-12-02
 
 - **Seventeen more colour themes**, from the themes of Doom Emacs

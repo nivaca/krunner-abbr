@@ -58,7 +58,7 @@ WINDOW_DEFAULTS = {
     "key_pin": "Ctrl+P",       # pin or unpin an entry of the clipboard history
     "key_delete": "Shift+Del",  # delete an entry of the clipboard history
     "recent": False,           # show the last ones used when the window opens
-    "recent_count": 5,         # how many of them
+    "recent_count": 10,        # how many of them
     # cómo se ve la lista (ideas de CopyQ, GPaste y clipmenu)
     "density": "normal",       # compact: one line per result; normal: two; roomy: two, spaced
     "numbers": True,           # the numbers of Alt+1…9
