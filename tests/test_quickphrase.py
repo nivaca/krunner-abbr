@@ -63,6 +63,29 @@ class QuickPhrase(unittest.TestCase):
         self.assertEqual(len(self.reloads), 2)
         self.assertFalse(self.sync())  # off, and no file: nothing to do
 
+    def test_two_writers_at_once(self):
+        import threading
+        errors = []
+        real_replace = qp.os.replace
+
+        def slow_replace(a, b):  # both have written before either moves its file
+            barrier.wait()
+            real_replace(a, b)
+
+        barrier = threading.Barrier(2)
+        qp.os.replace = slow_replace
+        try:
+            threads = [threading.Thread(target=lambda: errors.append(self.sync()))
+                       for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        finally:
+            qp.os.replace = real_replace
+        self.assertEqual(self.mb.read_text(), qp.mb_text(self.cfg))
+        self.assertEqual(list(self.mb.parent.glob("*.tmp")), [])
+
     def test_never_the_real_fcitx5(self):
         self.assertFalse(qp.reload_fcitx())
         self.assertTrue(str(qp.QP_FILE).startswith(str(support.WORK)))

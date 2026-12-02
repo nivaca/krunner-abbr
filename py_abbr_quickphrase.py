@@ -16,6 +16,7 @@ espacio, y la frase, entre comillas y con escapes si tiene espacios o saltos de 
 
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 from py_abbr_template import PLACEHOLDER_RE, expand, split_cursor, with_includes
@@ -99,9 +100,17 @@ def sync(cfg, path: Path | None = None, reload=reload_fcitx) -> bool:
             if path.exists() and path.read_text() == text:
                 return False
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(".tmp")  # fcitx5 never reads half a file
-            tmp.write_text(text)
-            os.replace(tmp, path)
+            # un nombre propio: el diálogo y la ventana pueden escribirlo a la vez; y
+            # fcitx5 nunca lee medio archivo
+            fd, tmp = tempfile.mkstemp(prefix=".py-abbr-", suffix=".tmp", dir=path.parent)
+            try:
+                with os.fdopen(fd, "w") as f:
+                    f.write(text)
+                os.chmod(tmp, 0o644)
+                os.replace(tmp, path)
+            except BaseException:
+                Path(tmp).unlink(missing_ok=True)
+                raise
         except OSError as e:
             print(f"quick phrases not written: {e}", file=sys.stderr)
             return False
