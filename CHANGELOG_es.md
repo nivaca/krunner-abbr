@@ -15,6 +15,10 @@ Las versiones publicadas están en
   deshace. `install.sh` pregunta si hacerlo (`--replace-klipper` y
   `--keep-klipper` responden antes); con el RPM, la ventana lo dice una
   vez, en una notificación, cuando Klipper también guarda el portapapeles.
+- **Corregido:** en Wayland, la ventana centrada (o en la parte de
+  arriba) aparecía primero donde la ponía KWin, a la izquierda, y luego
+  saltaba a su sitio. Ahora un guion de KWin la espera y la ubica en cuanto
+  KWin la recibe, antes de dibujarla.
 - **Corregido:** la entrada que arranca la ventana con la sesión podía
   nombrar un Python pasajero (una de las compilaciones temporales de uv,
   cuando la ventana se había abierto con `uv run`); borrado ese Python, la

@@ -90,6 +90,19 @@ def kwin_script(name: str, source: str) -> bool:
         return False
 
 
+def kwin_unload(name: str) -> None:
+    """Unload the KWin script name, if KWin is there and has it."""
+    try:
+        import dbus
+
+        bus = dbus.SessionBus()
+        if bus.name_has_owner("org.kde.KWin"):
+            dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"),
+                           "org.kde.kwin.Scripting").unloadScript(name)
+    except Exception:
+        pass
+
+
 def notify_copied(abbr: dict, text: str, verb: str = "Copied") -> None:
     body = one_line(text, 300) if text.strip() else abbr.get("description", "")
     notify(tr(verb + " “{}”").format(abbr["key"]), body, abbr.get("icon", "edit-paste"))

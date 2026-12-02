@@ -20,7 +20,7 @@ from py_abbr_clipboard import Watcher
 from py_abbr_config import (CONFIG_FILE, DEFAULT_PREFIX, HISTORY_KEYS, RECENT, WINDOW_DEFAULTS,
                             WINDOW_KEYS, Config, Usage, ensure_config)
 from py_abbr_desktop import notify, set_clipboard, set_clipboard_image
-from py_abbr_engine import Engine, Result, kwin_script
+from py_abbr_engine import Engine, Result, kwin_script, kwin_unload
 from py_abbr_filters import deaccent, markdown_to_html
 from py_abbr_i18n import install_qt_translations, language, tr
 from py_abbr_match import (BUILTIN_ID, CASE_ID, CASE_WORD, CLIP_ID, CLIP_WORD, FILTER_ID,
@@ -54,6 +54,7 @@ FLASH_MS = 1500  # how long the line of keys says what was copied
 MODIFIER_KEYS = {Qt.Key.Key_Shift, Qt.Key.Key_Control, Qt.Key.Key_Alt, Qt.Key.Key_Meta,
                  Qt.Key.Key_AltGr, Qt.Key.Key_unknown}
 PLACE_SCRIPT = "py-abbr-place"  # the KWin script that places the window on Wayland
+PLACE_WATCH = "py-abbr-place-watch"  # the one that stays, placing it when it appears
 PAGE = 8  # rows that Page Up and Page Down move
 TYPING_DELAY = 30  # ms: se busca un poco después de la última tecla, no en cada una
 DEFAULT_GROUP = "py-abbr"
@@ -132,13 +133,19 @@ def key_label(text: str) -> str:
     return label.replace("Enter", "Intro") if language() == "es" else label
 
 
-def place_js(app_id: str, center: bool, full_height: int) -> str:
+def place_js(app_id: str, center: bool, full_height: int, watch: bool = False) -> str:
     """A KWin script that centres the window horizontally on its screen, and vertically
-    in the middle (center) or in the upper fifth; full_height is its height with results."""
+    in the middle (center) or in the upper fifth; full_height is its height with results.
+
+    With watch, the script stays loaded and places the window as soon as KWin takes it
+    (windowAdded), before it is drawn: so it doesn't appear somewhere else first and
+    jump. (On Wayland each show is a new window for KWin.)"""
     return f"""const app = "{app_id.lower()}";
-for (const w of workspace.windowList()) {{
-    const ids = [w.resourceClass, w.desktopFileName].map(s => (s || "").toLowerCase());
-    if (!ids.includes(app)) continue;
+function ours(w) {{
+    return [w.resourceClass, w.desktopFileName]
+        .map(s => (s || "").toLowerCase()).includes(app);
+}}
+function place(w) {{
     const area = workspace.clientArea(KWin.PlacementArea, w);
     const g = w.frameGeometry;
     const full = Math.max(g.height, {full_height});
@@ -147,7 +154,11 @@ for (const w of workspace.windowList()) {{
     w.frameGeometry = {{x: Math.round(area.x + (area.width - g.width) / 2),
                         y: Math.round(Math.max(area.y, y)), width: g.width, height: g.height}};
 }}
-"""
+for (const w of workspace.windowList()) {{
+    if (ours(w)) place(w);
+}}
+""" + ("""workspace.windowAdded.connect(w => { if (ours(w)) place(w); });
+""" if watch else "")
 
 
 def glyph(size: int, color: QColor) -> QPixmap:
@@ -351,15 +362,19 @@ class Launcher(QWidget):
         self.timer.stop()
         self.refresh()
         self.was_active = False
+        watching = False
         if not self.isVisible():
             self.adjustSize()
             self.place()
+            # en Wayland la ventana no se ubica sola: lo hace KWin, con un guion que la
+            # espera, para que aparezca ya en su sitio
+            watching = not self.placed_by_qt() and self.watch_placement()
         self.show()
         self.raise_()
         self.activateWindow()
         self.line.setFocus()
-        if not self.placed_by_qt():
-            # en Wayland la ventana no se ubica sola: lo hace KWin, ya abierta
+        if not self.placed_by_qt() and not watching:
+            # sin el guion que espera, se la mueve una vez abierta (se ve el salto)
             QTimer.singleShot(60, self.place_with_kwin)
 
     def full_height(self) -> int:
@@ -387,6 +402,15 @@ class Launcher(QWidget):
     @staticmethod
     def placed_by_qt() -> bool:
         return QGuiApplication.platformName() != "wayland"
+
+    def watch_placement(self) -> bool:
+        """Load the KWin script that places the window when it appears, if it isn't
+        loaded with the same place already; whether it is there."""
+        key = (self.engine.cfg.window["center"], self.full_height())
+        if key != getattr(self, "watched", None):
+            self.watched = key if kwin_script(PLACE_WATCH, place_js(APP_ID, *key, watch=True)) \
+                else None
+        return self.watched is not None
 
     def place_with_kwin(self) -> bool:
         return kwin_script(PLACE_SCRIPT, place_js(APP_ID, self.engine.cfg.window["center"],
@@ -977,6 +1001,9 @@ def run(hidden: bool, show: bool, token: str, no_tray: bool = False,
     window.watcher = watch_config(window)
     # al salir, los wl-paste que miran el portapapeles se van también
     app.aboutToQuit.connect(lambda: window.clip_watcher and window.clip_watcher.stop())
+    # y el guion de KWin que esperaba la ventana (otro py-abbr lo carga de nuevo)
+    if not no_tray:
+        app.aboutToQuit.connect(lambda: kwin_unload(PLACE_WATCH))
     AppBus(name, window)
     # escondida, se abre con la combinación de teclas (o con el icono, si lo hay)
     if not hidden:

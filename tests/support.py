@@ -23,7 +23,9 @@ for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
 (WORK / "xdg_config_home" / "py-abbr").mkdir(parents=True)
 CONFIG = WORK / "xdg_config_home" / "py-abbr" / "abbreviations.toml"
 shutil.copy(ROOT / "abbreviations.toml", CONFIG)
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# siempre fuera de pantalla: con QT_QPA_PLATFORM=wayland del escritorio, las ventanas de
+# las pruebas se abrirían de verdad (y cargarían guiones en KWin)
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LANGUAGE"] = "en"  # the tests read the English texts (test_i18n sets Spanish)
 os.environ.pop("XDG_ACTIVATION_TOKEN", None)
 

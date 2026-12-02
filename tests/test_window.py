@@ -477,6 +477,25 @@ class Window(unittest.TestCase):
         self.assertIn('"io.github.nivaca.abbrapp"', js)
         self.assertIn("true ? area.y + (area.height - full) / 2", js)
         self.assertIn("Math.max(g.height, 500)", js)
+        self.assertNotIn("windowAdded", js)  # once, now
+        watching = W.place_js("io.github.nivaca.AbbrApp", False, 500, watch=True)
+        self.assertIn("workspace.windowAdded.connect", watching)  # and when it appears
+        self.assertIn("area.y + area.height / 5", watching)
+
+    def test_placed_when_it_appears(self):
+        loaded = []
+        original = W.kwin_script
+        W.kwin_script = lambda name, source: loaded.append((name, source)) or True
+        original_qt = W.Launcher.__dict__["placed_by_qt"]
+        W.Launcher.placed_by_qt = staticmethod(lambda: False)  # as on Wayland
+        try:
+            self.window.hide()
+            self.window.popup()
+            self.window.hide()
+            self.window.popup()  # the same place: not loaded again
+        finally:
+            W.kwin_script, W.Launcher.placed_by_qt = original, original_qt
+        self.assertEqual([name for name, _ in loaded], [W.PLACE_WATCH])
 
     def test_escape_and_template(self):
         self.type("upper")

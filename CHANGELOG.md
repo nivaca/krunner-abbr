@@ -14,6 +14,10 @@ since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
   asks whether to do it (`--replace-klipper` and `--keep-klipper` answer
   before); with the RPM, the window says it once, in a notification, when
   Klipper is also keeping the clipboard.
+- **Fixed:** on Wayland, a centred window (or one in the upper part)
+  appeared first where KWin put it, on the left, and then jumped to its
+  place. Now a KWin script waits for it and places it as soon as KWin
+  takes it, before it is drawn.
 - **Fixed:** the entry that starts the window with the session could name
   a passing Python (one of uv's temporary builds, when the window had been
   started with `uv run`); once that Python was gone, the window no longer
