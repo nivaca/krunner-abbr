@@ -339,6 +339,18 @@ command a global shortcut:
 - **GNOME:** Settings → Keyboard → Keyboard Shortcuts → Custom Shortcuts, with the
   command `py-abbr app` (or the full path of `py_abbr_app.py`).
 
+The usual keys are **Meta+Alt+Space** for the window and **Meta+V** for the clipboard
+history. The first-steps dialog (below) proposes Meta+Alt+Space already. For both at once,
+in Plasma, import the file `py-abbr.kksrc`: System Settings → Shortcuts → **Import…**, and
+choose `/usr/share/py-abbr/py-abbr.kksrc` (with the Fedora package) or
+`packaging/py-abbr.kksrc` (in the folder of the program). It makes two custom commands,
+"py-abbr window" and "py-abbr clipboard history", which run `py-abbr app` and
+`py-abbr app --clip`; from the folder, `py-abbr` must be in your PATH, or change the
+commands to the full path of `py_abbr_app.py`. Meta+V belongs to Klipper: free it first
+(in Shortcuts, Klipper's "Show Clipboard Items at Mouse Position"). Or skip the file for
+it: `py-abbr app --replace-klipper` takes Meta+V from Klipper and gives it to the
+history by itself.
+
 The very first time (when you never used py-abbr before), a small dialog **First
 steps** comes before the window. It offers three things: the shortcut, starting with the
 session, and (in Plasma, when Klipper keeps the clipboard) keeping the clipboard history

@@ -82,6 +82,27 @@ class Welcome(unittest.TestCase):
         self.assertEqual(self.calls, [("key", False, QKeySequence("Meta+A")[0].toCombined()),
                                       ("klipper",)])
 
+    def test_meta_alt_space_proposed(self):
+        self.with_plasma()  # no shortcut yet
+        dialog = welcome.WelcomeDialog()
+        self.assertEqual(dialog.key(), QKeySequence("Meta+Alt+Space")[0].toCombined())
+        dialog.autostart_check.setChecked(False)
+        self.assertEqual(dialog.apply(), [])
+        self.assertEqual(self.calls, [("key", False, welcome.DEFAULT_KEY)])
+
+    def test_the_shortcut_file(self):
+        import configparser
+        kksrc = support.ROOT / "packaging" / "py-abbr.kksrc"
+        conf = configparser.ConfigParser(interpolation=None)
+        conf.optionxform = str
+        conf.read(kksrc)
+        execs = sorted(conf[s]["Exec"] for s in conf.sections() if "Exec" in conf[s])
+        self.assertEqual(execs, ["py-abbr app", "py-abbr app --clip"])
+        keys = sorted(conf[s]["_launch"] for s in conf.sections() if "_launch" in conf[s])
+        self.assertEqual(keys, ["Meta+Alt+Space", "Meta+V"])
+        spec = (support.ROOT / "packaging" / "py-abbr.spec.in").read_text()
+        self.assertIn("packaging/py-abbr.kksrc", spec)
+
     def test_key_kept_and_key_taken(self):
         self.with_plasma(key=k.META_V, klipper=False)
         dialog = welcome.WelcomeDialog()

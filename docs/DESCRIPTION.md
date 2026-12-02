@@ -757,10 +757,16 @@ who keeps it, and adds the chosen ones at the end of the file; it
 closes their issues with thanks once they are published.  Three of my
 own abbreviations went into the examples at the same time.
 
+The keys I use, Meta+Alt+Space for the window and Meta+V for the
+history, are now the proposed ones.  The first-steps dialog fills in
+Meta+Alt+Space, and a shortcut file for Plasma, `py-abbr.kksrc`, which
+System Settings can import, gives both keys at once; the package puts it
+in `/usr/share/py-abbr/`.
+
 Testing
 -------
 
-The program has 236 tests in `tests/`.  They check the filters, the
+The program has 238 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -780,4 +786,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 79 files, around 22,900 lines, 17,500 of them in Python.
+program now has 80 files, around 23,000 lines, 17,500 of them in Python.

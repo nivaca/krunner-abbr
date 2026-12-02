@@ -16,6 +16,7 @@ from py_abbr_qt.QtWidgets import (
 from py_abbr_config import STATE_DIR, USAGE_FILE
 from py_abbr_i18n import tr, translate_widgets
 
+DEFAULT_KEY = 0x10000000 | 0x08000000 | 0x20  # Meta+Alt+Space (Qt META | ALT | Key_Space)
 SHOWN = STATE_DIR / "welcome-shown"  # once shown (or skipped), never again by itself
 
 
@@ -68,6 +69,8 @@ class WelcomeDialog(QDialog):
                 self.plasma = None
         if self.loaded_key:
             self.key_edit.setKeySequence(QKeySequence(self.loaded_key))
+        elif self.plasma is not None:  # sin atajo aún: el de siempre, que Done pone
+            self.key_edit.setKeySequence(QKeySequence(DEFAULT_KEY))
         key_box = QWidget()
         key_layout = QVBoxLayout(key_box)
         key_layout.setContentsMargins(0, 0, 0, 0)

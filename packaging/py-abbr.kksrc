@@ -1,0 +1,13 @@
+[Custom Commands][net.local.py-abbr-clipboard.desktop]
+Exec=py-abbr app --clip
+Name=py-abbr clipboard history
+
+[Custom Commands][net.local.py-abbr-window.desktop]
+Exec=py-abbr app
+Name=py-abbr window
+
+[net.local.py-abbr-clipboard.desktop][Global Shortcuts]
+_launch=Meta+V
+
+[net.local.py-abbr-window.desktop][Global Shortcuts]
+_launch=Meta+Alt+Space

@@ -42,6 +42,11 @@ Las versiones publicadas están en
 - **Tres ejemplos más:** `GPL` (el identificador SPDX de la GPL 3 o
   posterior), `gclone` (`git clone --depth=1` de la dirección que está en
   el portapapeles) y `c&p` («commit and push»).
+- **Los atajos de siempre.** Los primeros pasos proponen Meta+Alt+Espacio
+  para la ventana (Done lo pone). Un archivo de atajos de Plasma,
+  `py-abbr.kksrc` (en `/usr/share/py-abbr/` con el paquete), da
+  Meta+Alt+Espacio a la ventana y Meta+V al historial del portapapeles de
+  una vez, con Preferencias del sistema → Atajos → Importar.
 - **`tools/examples.py`** muestra las abreviaturas propuestas en GitHub
   para los ejemplos («Suggest for the Examples…»), dice qué mirar en cada
   una, añade las elegidas a `abbreviations.toml` y, una vez publicadas,

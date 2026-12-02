@@ -51,6 +51,7 @@ python3 tools/test.py
 %install
 install -d %{buildroot}%{_datadir}/%{name}
 install -m 644 py_abbr*.py py_abbr_fcitx.lua abbreviations.toml %{buildroot}%{_datadir}/%{name}/
+install -m 644 packaging/py-abbr.kksrc %{buildroot}%{_datadir}/%{name}/
 install -Dm 755 packaging/py-abbr %{buildroot}%{_bindir}/%{name}
 install -Dm 644 packaging/krunner-abbr.desktop \
     %{buildroot}%{_datadir}/krunner/dbusplugins/krunner-abbr.desktop
