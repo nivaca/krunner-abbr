@@ -25,7 +25,7 @@ from py_abbr_match import (BUILTINS, HIGHEST, LAZY_TIMEOUT, builtin_matches,  # 
 from py_abbr_template import (ask_prompts, collect_answers, expand, is_lazy,  # noqa: E402
                                    needs_input, terminal_prompt)
 
-__version__ = "4.4.1"
+__version__ = "4.5.0"
 
 SUBTEXT_MAX = 80
 

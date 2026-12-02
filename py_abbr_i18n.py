@@ -235,6 +235,17 @@ ES = {
     "copied {} h ago": "copiado hace {} h", "copied yesterday": "copiado ayer",
     "copied {} days ago": "copiado hace {} días", "{} in {}": "{} en {}",
     "Recent Copies": "Copias recientes", "Characters": "Caracteres",
+    "Suggest for the Examples…": "Proponer para los ejemplos…",
+    "Suggest for the Examples": "Proponer para los ejemplos",
+    "This abbreviation can go to the examples that py-abbr brings, for everyone. Your "
+    "browser will open a new issue on GitHub with the text below; nothing is sent until "
+    "you submit it there. Remove anything personal first.":
+        "Esta abreviatura puede ir a los ejemplos que trae py-abbr, para todos. El navegador "
+        "abrirá una incidencia nueva en GitHub con el texto de abajo; nada se envía hasta "
+        "que usted la mande allí. Quite antes lo que sea personal.",
+    "Open on GitHub": "Abrir en GitHub", "Is this personal? {}": "¿Es personal? {}",
+    "an email address": "una dirección de correo",
+    "a phone number or a long number": "un teléfono o un número largo",
     "Offer the fixed abbreviations in fcitx5's Quick Phrase":
         "Ofrecer las abreviaturas fijas en la Frase rápida de fcitx5",
     "Where you write with fcitx5, its Quick Phrase key (Super+` or Super+;) and the name "

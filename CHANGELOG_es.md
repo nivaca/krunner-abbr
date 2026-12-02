@@ -5,7 +5,14 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.4.1 — sin publicar todavía
+## 4.5.0 — sin publicar todavía
+
+- **Proponer para los ejemplos…** En el diálogo de configuración, el clic
+  derecho en una abreviatura la propone para los ejemplos que trae
+  py-abbr: se muestra como TOML, para corregirla, con un aviso si algo
+  parece personal, y el navegador abre una incidencia nueva en GitHub
+  con ella. Nada se envía hasta que se la mande allí. El clic derecho
+  también la duplica o la quita.
 
 - **Corregido:** un resultado con un byte NUL (`|unbase64` de datos
   binarios) rompía toda la respuesta a KRunner, y habría roto la de la

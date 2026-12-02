@@ -1029,7 +1029,9 @@ are also a good documentation of the syntax. Some of them:
   fields of the selected one, a menu "Insert Placeholder" with all the placeholders and
   filters, a field for testing the argument, and a preview that is updated while you
   write. For the abbreviations that ask something or that are `lazy`, the button
-  **Run Now** opens the form and shows the result.
+  **Run Now** opens the form and shows the result. The right click on an abbreviation
+  of the list duplicates it, removes it, or **suggests it for the examples** (see
+  below).
 - **Window:** the options of the window without KRunner, with its global shortcut (see
   above).
 - **Look:** the font, the colors, and how the list looks.
@@ -1044,6 +1046,17 @@ General, loads one of them in the dialog; it is written only when you save, so y
 look at it first. Be careful: the comments that you wrote by hand in the file
 are lost when the dialog saves it (the comments at the start, with the reference, are
 written again).
+
+### Suggesting an abbreviation for the examples
+
+If you wrote an abbreviation that can be useful for other people, the right click on it,
+**Suggest for the Examples…**, proposes it for the examples that py-abbr brings
+(`abbreviations.toml`). A small window shows it as TOML, so you can correct it; if
+something looks personal (an email address, a long number) it says so. **Open on
+GitHub** opens a new issue of py-abbr in your browser, with the text already there.
+Nothing is sent by py-abbr: you read it on GitHub and submit it, or close the page. You
+need a GitHub account for that, but py-abbr does not ask for it. An abbreviation too
+long for the address of the page goes to the clipboard, to paste it in the issue.
 
 
 ## The help and list pages

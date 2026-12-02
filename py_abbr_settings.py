@@ -200,33 +200,47 @@ def dump_config(settings: dict, entries: list[dict]) -> str:
         out += [f"{toml_key(app)} = {toml_str(keys)}" for app, keys in settings["paste_keys"].items()]
     out += ["", "[abbr]"]
     # plain key = value pairs must precede sub-tables in TOML
-    extras = ("description", "icon", "lazy", "keywords", "format", "aliases", "group", "action",
-              "when", "apps", "propagate_case")
-    simple = [e for e in entries if not any(e.get(f) for f in extras)]
-    tables = [e for e in entries if any(e.get(f) for f in extras)]
-    out += [f"{toml_key(e['key'])} = {toml_str(e['text'])}" for e in simple]
-    for e in tables:
-        out += ["", f"[abbr.{toml_key(e['key'])}]", f"text = {toml_str(e['text'])}"]
-        if e["description"]:
-            out.append(f"description = {toml_str(e['description'])}")
-        if e["icon"]:
-            out.append(f"icon = {toml_str(e['icon'])}")
-        if e["lazy"]:
-            out.append("lazy = true")
-        if e.get("keywords"):
-            out.append(f"keywords = {toml_str(e['keywords'])}")
-        if e.get("format"):
-            out.append(f"format = {toml_str(e['format'])}")
-        if e.get("aliases"):
-            out.append("aliases = [" + ", ".join(toml_str(a) for a in as_list(e["aliases"])) + "]")
-        for name in ("group", "action", "when"):
-            if e.get(name):
-                out.append(f"{name} = {toml_str(e[name])}")
-        if e.get("apps"):
-            out.append("apps = [" + ", ".join(toml_str(a) for a in as_list(e["apps"])) + "]")
-        if e.get("propagate_case"):
-            out.append("propagate_case = true")
+    simple = [e for e in entries if not has_extras(e)]
+    tables = [e for e in entries if has_extras(e)]
+    for e in simple + tables:
+        out += entry_toml(e)
     return "\n".join(out) + "\n"
+
+
+EXTRAS = ("description", "icon", "lazy", "keywords", "format", "aliases", "group", "action",
+          "when", "apps", "propagate_case")
+
+
+def has_extras(e: dict) -> bool:
+    """Whether the abbreviation needs a table of its own, not only key = text."""
+    return any(e.get(f) for f in EXTRAS)
+
+
+def entry_toml(e: dict) -> list[str]:
+    """The lines of one abbreviation, under [abbr] (a table, when it has more than text)."""
+    if not has_extras(e):
+        return [f"{toml_key(e['key'])} = {toml_str(e['text'])}"]
+    out = ["", f"[abbr.{toml_key(e['key'])}]", f"text = {toml_str(e['text'])}"]
+    if e.get("description"):
+        out.append(f"description = {toml_str(e['description'])}")
+    if e.get("icon"):
+        out.append(f"icon = {toml_str(e['icon'])}")
+    if e.get("lazy"):
+        out.append("lazy = true")
+    if e.get("keywords"):
+        out.append(f"keywords = {toml_str(e['keywords'])}")
+    if e.get("format"):
+        out.append(f"format = {toml_str(e['format'])}")
+    if e.get("aliases"):
+        out.append("aliases = [" + ", ".join(toml_str(a) for a in as_list(e["aliases"])) + "]")
+    for name in ("group", "action", "when"):
+        if e.get(name):
+            out.append(f"{name} = {toml_str(e[name])}")
+    if e.get("apps"):
+        out.append("apps = [" + ", ".join(toml_str(a) for a in as_list(e["apps"])) + "]")
+    if e.get("propagate_case"):
+        out.append("propagate_case = true")
+    return out
 
 
 # ---------------------------------------------------------------- dialog
@@ -922,6 +936,9 @@ class SettingsDialog(QDialog):
         self.list = QListWidget()
         self.list.setItemDelegate(EntryDelegate(self.list))
         self.list.currentRowChanged.connect(self.show_entry)
+        # clic derecho: duplicar, quitar, proponer para los ejemplos
+        self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self.entry_menu)
 
         add_btn = QPushButton(QIcon.fromTheme("list-add"), "Add")
         add_btn.clicked.connect(self.add_entry)
@@ -1396,6 +1413,38 @@ class SettingsDialog(QDialog):
             self.key_edit.setText(name)
         self.text_edit.setPlainText(text)
         self.text_edit.setFocus()
+
+    def entry_menu(self, pos) -> None:
+        """The menu of an abbreviation in the list (right click)."""
+        item = self.list.itemAt(pos)
+        if item is None:
+            return
+        self.list.setCurrentItem(item)
+        menu = QMenu(self)
+        actions = [(menu.addAction(QIcon.fromTheme("edit-copy"), tr("Duplicate")),
+                    self.duplicate_entry),
+                   (menu.addAction(QIcon.fromTheme("list-remove"), tr("Remove")),
+                    self.remove_entry),
+                   (menu.addAction(QIcon.fromTheme("mail-send"),
+                                   tr("Suggest for the Examples…")), self.suggest_entry)]
+        chosen = self.menu_exec(menu, self.list.viewport().mapToGlobal(pos))
+        for action, do in actions:
+            if chosen is action:
+                do()
+
+    def menu_exec(self, menu: QMenu, where):
+        """Open menu and wait (a method of its own, so tests can answer)."""
+        return menu.exec(where)
+
+    def suggest_entry(self) -> None:
+        """Offer the abbreviation for py-abbr's examples, as a new issue on GitHub."""
+        from py_abbr_suggest import suggest
+
+        if (e := self.current()) is None or not e["key"].strip():
+            return
+        toml = "\n".join(entry_toml(e)).strip()
+        # una sola línea va bajo [abbr]; una tabla [abbr.nombre] ya lo dice
+        suggest(e["key"], toml if has_extras(e) else f"[abbr]\n{toml}", self)
 
     def duplicate_entry(self):
         if e := self.current():

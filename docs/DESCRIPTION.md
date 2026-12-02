@@ -545,10 +545,10 @@ same moment, with the same temporary name, and one of them failed;
 and `busctl` writes its JSON without spaces, where Python's has them,
 so the add-on now reads both.
 
-19. Loose ends
---------------
+19. Loose ends, and suggestions
+-------------------------------
 
-Version 4.4.1 closed two things left from before.  Some lines that
+Version 4.5.0 closed first two things left from before.  Some lines that
 described each paste, written while I looked for a bug, were still
 printed every time; now they appear only with `PY_ABBR_DEBUG=1`, which
 is how they will be useful the next time a terminal does not paste.
@@ -556,10 +556,21 @@ And a filter like `|unbase64` can give a NUL byte, which D-Bus does not
 allow in a string: one such result made KRunner receive nothing at all.
 It is shown now as ␀, while Enter still copies the real text.
 
+Then I wanted a way to receive good abbreviations from other people,
+for the examples that the program brings.  Making the pull request
+automatically would have meant a GitHub login inside py-abbr, and the
+risk of sending, without a last look, text that is personal: most
+abbreviations hold a name or an address.  So the settings dialog only
+prepares a suggestion.  It shows the abbreviation as TOML, warns about
+what looks like an email address or a phone number, and opens a new
+issue in the browser with the text already filled in; the person
+submits it there, or not.  For that I took out of the function that
+writes the whole file the part that writes one abbreviation.
+
 Testing
 -------
 
-The program has 197 tests in `tests/`.  They check the filters, the
+The program has 201 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -579,4 +590,4 @@ were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
 `install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 73 files, around 19,700 lines, 15,000 of them in Python.
+program now has 75 files, around 20,000 lines, 15,300 of them in Python.

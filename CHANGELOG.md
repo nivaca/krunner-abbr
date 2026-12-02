@@ -4,7 +4,14 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
-## 4.4.1 — not released yet
+## 4.5.0 — not released yet
+
+- **Suggest for the Examples…** In the settings dialog, the right click on
+  an abbreviation proposes it for the examples that py-abbr brings: it is
+  shown as TOML, to be corrected, with a warning if something looks
+  personal, and the browser opens a new issue on GitHub with it. Nothing
+  is sent until you submit it there. The right click also duplicates or
+  removes the abbreviation.
 
 - **Fixed:** a result with a NUL byte (`|unbase64` of binary data) broke
   the whole answer to KRunner, and would have broken Quick Phrase's. Such
