@@ -5,6 +5,9 @@
 # With --clean, replace your configuration with the example (a backup is kept).
 # In Plasma it asks whether py-abbr's clipboard history should replace Klipper;
 # --replace-klipper and --keep-klipper answer without asking.
+# The AppImage runs it ("py-abbr.AppImage install") with PY_ABBR_COMMAND, its own path,
+# which then goes in the files written here ("PATH runner" for D-Bus, "PATH app" for the
+# window), and PY_ABBR_PYTHON, its Python.
 set -euo pipefail
 
 CLEAN=false
@@ -23,10 +26,22 @@ VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$HERE/py_abbr.py")"
 SERVICE=io.github.nivaca.AbbrKRunner
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/py-abbr"
+PYTHON="${PY_ABBR_PYTHON:-python3}"
+# what the .desktop and D-Bus files run: this folder's scripts, or the AppImage
+if [[ -n "${PY_ABBR_COMMAND:-}" ]]; then
+    # (without arguments the AppImage opens the window: "runner" is the KRunner service)
+    RUNNER_EXEC="\"$PY_ABBR_COMMAND\" runner"
+    APP_EXEC="\"$PY_ABBR_COMMAND\" app"
+    APP_RUN=("$PY_ABBR_COMMAND" app)
+else
+    RUNNER_EXEC="/usr/bin/python3 $HERE/py_abbr.py"
+    APP_EXEC="/usr/bin/python3 $HERE/py_abbr_app.py"
+    APP_RUN=(python3 "$HERE/py_abbr_app.py")
+fi
 
 # the folders of krunner-abbr (its name until 3.0.0) get the new name first, as the
 # program itself does, so the configuration below is the old one and not a new copy
-XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" python3 -c 'import sys
+XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" "$PYTHON" -c 'import sys
 sys.path.insert(0, sys.argv[1])
 import py_abbr_config
 py_abbr_config.migrate_old_folders()' "$HERE"
@@ -56,7 +71,7 @@ EOF
 cat > "$DATA/dbus-1/services/$SERVICE.service" <<EOF
 [D-BUS Service]
 Name=$SERVICE
-Exec=/usr/bin/python3 $HERE/py_abbr.py
+Exec=$RUNNER_EXEC
 EOF
 
 # the window without KRunner ("Abbreviations" in the application menu), with its icon
@@ -69,7 +84,7 @@ Name=py-abbr
 GenericName=Abbreviation expander
 Comment=Expand abbreviations and copy or paste them, without KRunner
 Icon=io.github.nivaca.AbbrApp
-Exec=/usr/bin/python3 $HERE/py_abbr_app.py
+Exec=$APP_EXEC
 Terminal=false
 Categories=Utility;TextTools;
 Keywords=abbreviation;snippet;text;expand;clipboard;py-abbr;krunner-abbr;
@@ -78,7 +93,7 @@ EOF
 # the shortcut scheme (System Settings, Shortcuts, Import lists it), with the commands
 # of this folder, since `py-abbr` is only on the PATH with the package
 mkdir -p "$DATA/kcmkeys"
-sed -e "s|^Exec=py-abbr app|Exec=/usr/bin/python3 $HERE/py_abbr_app.py|" \
+sed -e "s|^Exec=py-abbr app|Exec=$APP_EXEC|" \
     "$HERE/packaging/py-abbr.kksrc" > "$DATA/kcmkeys/py-abbr.kksrc"
 
 # never touch an existing configuration: only create it when there is nothing at all
@@ -103,11 +118,12 @@ fi
 # restart a running instance so code changes take effect; D-Bus re-activates it on demand
 # stop the runner and the window whatever folder they were started from (the project
 # folder or a link to it, like ~/dev), also with their names until 3.0.0
-pkill -f "python3 .*[/](py|krunner)_abbr\.py$" || true
-pkill -f "python3 .*[/](py|krunner)_abbr_app\.py( |$)" || true
+# (python3.14 is the AppImage's Python)
+pkill -f "python3[.0-9]* .*[/](py|krunner)_abbr\.py$" || true
+pkill -f "python3[.0-9]* .*[/](py|krunner)_abbr_app\.py( |$)" || true
 kquitapp6 krunner 2>/dev/null || true
 # build the usage hint from the configured keyword, using the runner's own rules
-IFS=$'\t' read -r EXAMPLE SETTINGS < <(python3 - "$HERE" <<'EOF' 2>/dev/null || printf "'ex isod'\t'ex settings'\n"
+IFS=$'\t' read -r EXAMPLE SETTINGS < <("$PYTHON" - "$HERE" <<'EOF' 2>/dev/null || printf "'ex isod'\t'ex settings'\n"
 import sys
 sys.path.insert(0, sys.argv[1])
 from py_abbr_config import CONFIG_FILE, DEFAULT_PREFIX, Config
@@ -132,11 +148,11 @@ if [ "$KLIPPER" = ask ] && pgrep -x plasmashell >/dev/null 2>&1; then
         echo
         echo "py-abbr can keep the clipboard history instead of Klipper: Klipper goes off in"
         echo "the system tray, Meta+V opens py-abbr's history, and the window starts with the"
-        echo "session. (Undo it with: $HERE/py_abbr_app.py --use-klipper)"
+        echo "session. (Undo it with: $APP_EXEC --use-klipper)"
         read -r -p "Replace Klipper? [y/N] " answer
         case "$answer" in [yY]*) KLIPPER=replace ;; esac
     fi
 fi
 if [ "$KLIPPER" = replace ]; then
-    python3 "$HERE/py_abbr_app.py" --replace-klipper
+    "${APP_RUN[@]}" --replace-klipper
 fi

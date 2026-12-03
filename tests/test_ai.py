@@ -1,6 +1,7 @@
 """Preguntarle a Claude: el campo ai, el filtro ai(), las dos maneras de llamarlo, y que
 nada salga del equipo mientras se escribe."""
 
+import shutil
 import subprocess
 import tempfile
 import time
@@ -57,8 +58,8 @@ class ClaudeCode(unittest.TestCase):
     def setUp(self):
         self.calls = []
         self.answer = SimpleNamespace(returncode=0, stdout="Better text.\n", stderr="")
-        ai.shutil.which, self.which = (lambda c: "/usr/bin/" + c), ai.shutil.which
-        self.addCleanup(setattr, ai.shutil, "which", self.which)
+        shutil.which, self.which = (lambda c: "/usr/bin/" + c), shutil.which
+        self.addCleanup(setattr, shutil, "which", self.which)
 
     def fake_run(self, args, **kw):
         self.calls.append((args, kw))
@@ -88,7 +89,7 @@ class ClaudeCode(unittest.TestCase):
         self.answer = subprocess.TimeoutExpired("claude", 60)
         with self.assertRaisesRegex(ai.AIError, "No answer in 60 s"):
             ai.ask_claude_code("p", "t", settings(), self.fake_run)
-        ai.shutil.which = lambda c: None
+        shutil.which = lambda c: None
         with self.assertRaisesRegex(ai.AIError, "not found"):
             ai.ask_claude_code("p", "t", settings(), self.fake_run)
 

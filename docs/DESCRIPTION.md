@@ -10,7 +10,7 @@ small window of its own that works on other desktops.  Until the
 version 3.0.0 it was called krunner-abbr.  It came from a
 daily need: I write LaTeX, Latin and Spanish texts, and I was tired of
 typing the same dates, signatures, citation commands and quotation marks
-by hand.  Here I explain how it was made, in twenty-seven stages.
+by hand.  Here I explain how it was made, in twenty-eight stages.
 
 py-abbr is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -821,10 +821,60 @@ so the script gives it Breeze.  The emoji come out in black and white,
 for the reason told in the stage before.  The README shows six of the
 pictures, and the RPM installs both manuals with its documentation.
 
+28. An AppImage and a Flatpak
+-----------------------------
+
+The RPM serves Fedora, and the ZIP needs a Python 3.14 with dbus-python and
+PyGObject, which most other systems do not have yet.  So in 4.8.0 every
+release has also an AppImage and a Flatpak, signed like the rest.
+
+The AppImage is made as the one of py-pdftools: the relocatable Python of
+python-appimage, with the wheels of `uv.lock` installed into it.  PyQt6 has
+wheels, but dbus-python and PyGObject have only their source, and they must
+be compiled against a GLib that is not too new, or the AppImage would run
+only on the newest systems.  `tools/bundle-appimage.py` compiles them in an
+Ubuntu 24.04 container, with the AppImage's own Python.  PyGObject 3.58
+needs GLib 2.80 and its `libgirepository-2.0`, which not every system
+installs, so the AppImage carries that library and the typelibs of GLib,
+but not GLib itself: two copies of GLib in one program would have two main
+loops, and dbus-python and PyGObject must share one.  The RUNPATH of
+PyGObject's module is set to find the library inside the AppImage.  An
+AppImage cannot install files, so `install` runs the same `install.sh` of
+the ZIP, which now can write the path of the AppImage, instead of a Python
+and a folder, into the files for KRunner, D-Bus and the menu.
+
+The Flatpak was the harder decision.  py-abbr pastes into other windows,
+watches the clipboard, speaks with KWin, Klipper and kglobalaccel, and runs
+`wl-copy`, `ydotool` and `kdialog`; in a sandbox almost none of this
+works.  I chose a Flatpak that does not pretend to be a sandbox: it has the
+whole session bus and the files of the system, and the programs of the
+system are run outside with `flatpak-spawn --host`.  For that the program
+got a small module, `py_abbr_host.py`, with two functions that every call
+to an outside program now passes through: one that puts `flatpak-spawn
+--host` in front of the command when it runs in Flatpak, with the
+variables the command needs, and one that looks for a program on the
+system and not in the sandbox.  Outside Flatpak both change nothing.  The
+runtime is `org.freedesktop.Platform` 26.08, because KDE's runtime still
+has Python 3.13.  The sources of the Python packages are written by
+`tools/bundle-flatpak.py` from `uv.lock`, with their sha256, so the build
+needs no network.
+
+Three problems appeared.  meson-python, needed to compile dbus-python and
+PyGObject, is not in the SDK, and it calls `patchelf`, which is not either;
+both come as wheels and are removed after the build.  Flatpak exports only
+files whose names begin with the id of the application, so in the Flatpak
+the KRunner service is `io.github.nivaca.AbbrApp.KRunner` and not
+`io.github.nivaca.AbbrKRunner`.  And the tests, run inside the Flatpak and
+with the AppImage's Python to check the packages, failed where they
+expected a folder of source code and found `flatpak run`: now they always
+behave as in the source, and a new test file checks the Flatpak and the
+AppImage cases on purpose.
+
+
 Testing
 -------
 
-The program has 246 tests in `tests/`.  They check the filters, the
+The program has 256 tests in `tests/`.  They check the filters, the
 templates (arguments, clipboard, questions, cursor), the matching of a
 query, the engine (results, copying, pasting with the keys of a terminal,
 and that the clipboard is read only once), the options of the window
@@ -832,17 +882,19 @@ and that the clipboard is read only once), the options of the window
 applied and undone), the move of the old folders, that the
 answers of the
 KRunner service can be sent by D-Bus, the window and the settings dialog
-and the form (without a screen), the command line and the help pages.
+and the form (without a screen), the command line and the help pages, and how commands go to the system from a Flatpak.
 They use a copy of the example configuration and a fake desktop, so they
 never touch the real clipboard.  `tools/test.py` runs them all at the
 same time, each file in a process of its own, in about one second, and
-the RPM runs them too when it is built.
+the RPM runs them too when it is built.  So do the AppImage and the
+Flatpak, each with its own Python and libraries, before they are packed;
+then each package is run once more with an empty home folder.
 
 Other things were checked by hand or with small scripts: the old and the
 new runner gave the same answers for the same queries, the help pages
 were equal before and after the reorganization, the real runner answered
 KRunner's queries by D-Bus after each change, the single copy of the
 window was tried through D-Bus without a screen, and the scripts
-`install.sh` and `uninstall.sh` were run in temporary folders.  The
-program now has 121 files, around 29,500 lines, 18,300 of them in Python (and
-the two manuals, 5,400 lines of LaTeX).
+`install.sh` and `uninstall.sh` were run in temporary folders, also as the
+AppImage runs them.  The program now has 128 files, around 30,300 lines,
+19,200 of them in Python (and the two manuals, 5,500 lines of LaTeX).

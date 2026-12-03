@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+# py-abbr en Flatpak (/app/bin/py-abbr): las mismas órdenes que el RPM
+# (py-abbr, py-abbr app, py-abbr settings, py-abbr --list…).
+
+# la configuración, el historial y el estado son los del sistema (~/.config/py-abbr…),
+# no los de ~/.var/app: el RPM, el ZIP y el Flatpak comparten las abreviaturas
+export XDG_CONFIG_HOME="${HOST_XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_HOME="${HOST_XDG_DATA_HOME:-$HOME/.local/share}"
+export XDG_STATE_HOME="${HOST_XDG_STATE_HOME:-$HOME/.local/state}"
+export XDG_CACHE_HOME="${HOST_XDG_CACHE_HOME:-$HOME/.cache}"
+# the system's data at the end: the names of the emoji (CLDR) and its icon themes
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/app/share:/usr/share}:/run/host/usr/local/share:/run/host/usr/share"
+# colores claro u oscuro según el escritorio, por el portal (Qt no trae el tema de KDE)
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-xdgdesktopportal}"
+
+if [ "$1" = settings ]; then
+    exec python3 /app/share/py-abbr/py_abbr_settings.py
+fi
+if [ "$1" = app ]; then
+    shift
+    exec python3 /app/share/py-abbr/py_abbr_app.py "$@"
+fi
+exec python3 /app/share/py-abbr/py_abbr.py "$@"

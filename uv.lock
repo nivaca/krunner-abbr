@@ -191,7 +191,7 @@ wheels = [
 
 [[package]]
 name = "py-abbr"
-version = "4.7.1"
+version = "4.8.0"
 source = { virtual = "." }
 dependencies = [
     { name = "dbus-python" },

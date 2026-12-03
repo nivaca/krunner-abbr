@@ -5,6 +5,24 @@ Las versiones publicadas están en
 [GitHub](https://github.com/nivaca/py-abbr/releases) y, desde la 4.2.0, en
 [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.8.0 — 2026-12-03
+
+- **Una AppImage y un Flatpak**, en cada versión de GitHub, firmados como
+  lo demás. La AppImage trae su propio Python 3.14, PyQt6, dbus-python y
+  PyGObject; `py-abbr-4.8.0-x86_64.AppImage install` la registra en
+  KRunner, en el menú de aplicaciones y en los atajos. El Flatpak
+  (`flatpak install --user py-abbr-4.8.0-x86_64.flatpak`) usa el runtime de
+  Flathub, `org.freedesktop.Platform` 26.08. No es un sandbox de verdad: ve
+  el bus de la sesión y los archivos del sistema, y corre `wl-copy`,
+  `ydotool`, `kdialog` y los demás programas en el sistema con
+  `flatpak-spawn --host`, para poder hacer todo lo que hace el RPM. Todos
+  los paquetes comparten la configuración de `~/.config/py-abbr`.
+- `tools/bundle-appimage.py` y `tools/bundle-flatpak.py` los hacen, y
+  corren las pruebas con el Python de cada paquete; `tools/release.py` hace
+  los dos (`--no-appimage` y `--no-flatpak` los dejan fuera).
+- `install.sh` puede escribir las órdenes de la AppImage en los archivos
+  que hace, en lugar del Python de la carpeta.
+
 ## 4.7.1 — 2026-12-02
 
 - **Un manual del usuario**, en inglés y en español (`docs/MANUAL_en.pdf`,

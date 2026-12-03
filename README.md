@@ -42,6 +42,7 @@ until then).
 - [Requirements](#requirements)
 - [Installing, updating and removing](#installing-updating-and-removing)
 - [Fedora package](#fedora-package)
+- [AppImage and Flatpak](#appimage-and-flatpak)
 - [First steps](#first-steps)
 - [Built-in commands](#built-in-commands)
 - [Copying and pasting](#copying-and-pasting)
@@ -73,7 +74,8 @@ until then).
   on Fedora with KWin on Wayland. The [window without KRunner](#the-window-without-krunner)
   works also in other desktops, like GNOME; there Plasma is not needed.
 - Python 3.14 or newer, with `dbus-python` and PyGObject (`python3-dbus` and
-  `python3-gobject` on Fedora). Normally they are installed already with Plasma.
+  `python3-gobject` on Fedora). Normally they are installed already with Plasma. The
+  [AppImage and the Flatpak](#appimage-and-flatpak) bring them inside, with Qt.
 - Klipper (the Plasma clipboard), or else `wl-clipboard` (`wl-copy`, `wl-paste`) or
   `xclip`.
 
@@ -178,7 +180,8 @@ file (or link) yet. The files for the package are in the folder `packaging/`.
 ### Releases
 
 Each release on GitHub has the RPM, a ZIP of the program (unzip it and run
-`./install.sh`) and the source (`.tar.gz`), each one with its signature (`.asc`), and
+`./install.sh`), the source (`.tar.gz`), an AppImage and a Flatpak (see
+[AppImage and Flatpak](#appimage-and-flatpak)), each one with its signature (`.asc`), and
 `SHA256SUMS` with its signature too. To check what you downloaded:
 
     gpg --import RPM-GPG-KEY-py-abbr
@@ -188,7 +191,7 @@ Each release on GitHub has the RPM, a ZIP of the program (unzip it and run
 The packages of a release are made with `tools/release.py`: it runs the tests (with the
 Python of the system, without Qt as on Copr, and in the uv environment of `uv.lock`; this
 last one needs the `-devel` packages of the uv section, or `--no-uv`), builds the
-signed RPM, the ZIP and the source, signs them and checks every signature, and keeps the
+signed RPM, the ZIP, the source, the AppImage and the Flatpak, signs them and checks every signature, and keeps the
 newest ones in `dist/`. With `--publish` it also publishes it, always in this order: the build on Copr first
 (if it fails, nothing else is published), then the signed tag and the release on GitHub,
 and last the deposit on Zenodo (`--no-zenodo` leaves it out). `--dry-run` shows the steps
@@ -200,6 +203,72 @@ always leads to the newest version).
 
 Note: use the package **or** `install.sh`, not both. If both are installed, the copy of
 `install.sh` in your home folder wins; run `./uninstall.sh` before installing the RPM.
+The same is true for the AppImage and the Flatpak: install only one of the four.
+
+## AppImage and Flatpak
+
+For other Linux systems than Fedora, each release has also an AppImage and a Flatpak.
+Both bring Python 3.14, Qt (PyQt6), dbus-python and PyGObject with them, so nothing must
+be installed before. The programs that py-abbr only calls (`wl-clipboard`, `ydotool`,
+`kdialog`, `claude`…) are not inside: they are used from the system, as with the RPM.
+Your configuration is the same one, `~/.config/py-abbr/abbreviations.toml`, with any
+package.
+
+### The AppImage
+
+`py-abbr-VERSION-x86_64.AppImage` runs on systems with glibc 2.39 and GLib 2.80 or newer
+(Ubuntu 24.04, Debian 13, Fedora 40 and later). Put it in a folder where it can stay
+(for example `~/Applications`), make it executable, and install it:
+
+    chmod +x py-abbr-4.8.0-x86_64.AppImage
+    ./py-abbr-4.8.0-x86_64.AppImage install
+
+`install` does the same as `./install.sh` (see above): the runner in KRunner, the window
+in the application menu, the scheme of shortcuts and your configuration, but the files
+it writes run the AppImage. So if you move the AppImage, or you change it for a newer
+version, run `install` again with the new file. Other commands:
+
+    ./py-abbr-4.8.0-x86_64.AppImage app          # the window (also without arguments)
+    ./py-abbr-4.8.0-x86_64.AppImage settings     # the settings dialog
+    ./py-abbr-4.8.0-x86_64.AppImage --list       # the options of py-abbr, as in "Command line"
+    ./py-abbr-4.8.0-x86_64.AppImage uninstall    # removes it; --purge removes also your configuration
+
+The AppImage is made with `tools/bundle-appimage.py`. It needs `podman` or `docker`,
+because dbus-python and PyGObject are compiled in an Ubuntu 24.04 container.
+
+### The Flatpak
+
+`py-abbr-VERSION-x86_64.flatpak` is one file, not a repository; it uses the runtime
+`org.freedesktop.Platform` 26.08 of [Flathub](https://flathub.org), and Flatpak
+installs it from there by itself:
+
+    flatpak install --user py-abbr-4.8.0-x86_64.flatpak
+
+After this, py-abbr is in the application menu, and KRunner finds it (the KRunner
+service is called `io.github.nivaca.AbbrApp.KRunner` here, because a Flatpak can only
+export names that start with its id). The commands are the same as `py-abbr`, after
+`flatpak run io.github.nivaca.AbbrApp`:
+
+    flatpak run io.github.nivaca.AbbrApp app --clip
+    flatpak run io.github.nivaca.AbbrApp settings
+    flatpak run io.github.nivaca.AbbrApp --list
+
+Note that this Flatpak is **not a sandbox**. py-abbr pastes in other windows, watches
+the clipboard, talks with KWin, Klipper and KRunner, and runs your `{cmd:}` commands, so
+the Flatpak can see the whole session bus and all the files of the system, and it runs
+the programs of the system (`wl-copy`, `ydotool`, `kdialog`, `xdg-open`, `claude`…) with
+`flatpak-spawn --host`. With a real sandbox most of py-abbr would not work. It has no
+network: to ask Claude it uses the `claude` command of the system (`[ai] backend =
+"api"` needs the `anthropic` library, which is not in the Flatpak). The scheme of
+shortcuts of System Settings is not installed; `app --replace-klipper` or the settings
+dialog make the shortcuts.
+
+To update it, install the new file the same way. To remove it:
+
+    flatpak uninstall --user io.github.nivaca.AbbrApp
+
+The Flatpak is made with `tools/bundle-flatpak.py` (it needs `flatpak-builder`), from
+`packaging/flatpak/io.github.nivaca.AbbrApp.yml`, with the versions of `uv.lock`.
 
 ## First steps
 

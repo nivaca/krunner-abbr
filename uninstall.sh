@@ -25,7 +25,8 @@ fi
 
 # stop the runner and the window whatever folder they were started from (the project
 # folder or a link to it, like ~/dev), also with their names until 3.0.0
-pkill -f "python3 .*[/](py|krunner)_abbr\.py$" || true
-pkill -f "python3 .*[/](py|krunner)_abbr_app\.py( |$)" || true
+# (python3.14 is the AppImage's Python)
+pkill -f "python3[.0-9]* .*[/](py|krunner)_abbr\.py$" || true
+pkill -f "python3[.0-9]* .*[/](py|krunner)_abbr_app\.py( |$)" || true
 kquitapp6 krunner 2>/dev/null || true
 echo "Uninstalled."

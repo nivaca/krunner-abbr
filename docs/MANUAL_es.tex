@@ -1,4 +1,4 @@
-\newcommand*{\version}{4.7.1}
+\newcommand*{\version}{4.8.0}
 
 \documentclass[12pt,
               article,
@@ -377,6 +377,66 @@ cuatro cosas:
 
 \noindent El programa corre directamente desde esa carpeta; si la mueve,
 corra otra vez \texttt{./install.sh}.
+
+\subsection{La AppImage}
+\label{sec:appimage}
+
+\index{appimage@AppImage}%
+Para otros sistemas Linux que no sean Fedora, cada versión trae una
+AppImage, \texttt{py-abbr-VERSIÓN-x86\_64.AppImage}. Lleva dentro
+Python~3.14, Qt (PyQt6), dbus-python y PyGObject, y corre en sistemas con
+glibc~2.39 y GLib~2.80 o posteriores (Ubuntu~24.04, Debian~13, Fedora~40 y
+siguientes). Los programas que \texttt{py-abbr} solo llama
+(\texttt{wl-clipboard}, \texttt{ydotool}, \texttt{kdialog},
+\texttt{claude}\dots) son los del sistema. Ponga el archivo en una carpeta
+donde vaya a quedarse, e instálelo:
+
+\begin{verbatim}
+chmod +x py-abbr-4.8.0-x86_64.AppImage
+./py-abbr-4.8.0-x86_64.AppImage install
+\end{verbatim}
+
+\noindent\texttt{install} hace lo mismo que \texttt{./install.sh}
+(sección~\ref{sec:install-sh}), con las mismas opciones, pero los
+archivos que escribe corren la AppImage. Si mueve el archivo, o lo cambia
+por una versión nueva, corra otra vez \texttt{install} con el nuevo. Las
+demás órdenes son las de \texttt{py-abbr}: \texttt{app} (o nada) abre la
+ventana, \texttt{settings} el diálogo de configuración,
+\texttt{uninstall} lo quita (\texttt{-{}-purge}, también la
+configuración), y las opciones de la sección~\ref{sec:cli} van al
+servicio.
+
+\subsection{El Flatpak}
+\label{sec:flatpak}
+
+\index{flatpak@Flatpak}%
+Cada versión trae también un Flatpak, en un solo archivo,
+\texttt{py-abbr-VERSIÓN-x86\_64.flatpak}. Usa el runtime
+\texttt{org.freedesktop.Platform}~26.08 de Flathub, que Flatpak instala
+de allí por sí mismo:
+
+\begin{verbatim}
+flatpak install --user py-abbr-4.8.0-x86_64.flatpak
+\end{verbatim}
+
+\noindent Después \texttt{py-abbr} está en el menú de aplicaciones y
+KRunner lo encuentra. Las órdenes son las de \texttt{py-abbr} después de
+\texttt{flatpak run io.github.nivaca.AbbrApp}; por ejemplo,
+\texttt{flatpak run io.github.nivaca.AbbrApp app -{}-clip}. Para
+actualizarlo se instala el archivo nuevo de la misma manera; para
+quitarlo, \texttt{flatpak uninstall -{}-user io.github.nivaca.AbbrApp}.
+
+Este Flatpak \emph{no} es un sandbox. \texttt{py-abbr} pega en otras
+ventanas, mira el portapapeles, habla con KWin, Klipper y KRunner, y corre
+sus órdenes \texttt{\{cmd:…\}}; por eso el Flatpak ve todo el bus de la sesión y
+los archivos del sistema, y corre los programas del sistema con
+\texttt{flatpak-spawn -{}-host}. No tiene red: para preguntarle a Claude
+usa la orden \texttt{claude} del sistema. En él el servicio de KRunner se
+llama \texttt{io.github.nivaca.AbbrApp.KRunner}, y el esquema de atajos
+no se instala (sección~\ref{sec:shortcut}).
+
+Todos los paquetes comparten la configuración de \path{~/.config/py-abbr}.
+Instale solo uno: el RPM, \texttt{install.sh}, la AppImage o el Flatpak.
 
 \subsection{Actualizar}
 \label{sec:update}

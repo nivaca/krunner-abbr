@@ -4,13 +4,14 @@
 """Hace los paquetes de una versión de py-abbr, firmados, y si se pide los publica.
 
     python3 tools/release.py [--working-tree] [--publish] [--notes-file FILE]
-                             [--no-tests] [--no-uv] [--no-copr] [--no-zenodo]
-                             [--zenodo-draft] [--dry-run] [--yes]
+                             [--no-tests] [--no-uv] [--no-appimage] [--no-flatpak]
+                             [--no-copr] [--no-zenodo] [--zenodo-draft] [--dry-run] [--yes]
 
 Sin --publish solo construye y firma, en este orden:
 
 1. comprueba que estén rpmbuild, rpmsign, gpg y la clave de firma (SIGNING_KEY de
-   build_rpm.py) y, salvo con --working-tree, que el repositorio esté en main y sin nada
+   build_rpm.py), flatpak-builder y podman o docker (salvo con --no-flatpak y
+   --no-appimage) y, salvo con --working-tree, que el repositorio esté en main y sin nada
    por confirmar (así los paquetes son los de HEAD);
 2. corre las pruebas, cada archivo en un proceso propio, a la vez (tools/test.py; salvo
    con --no-tests): con el Python del sistema, otra vez sin Qt (como en Copr), y otra en
@@ -19,25 +20,29 @@ Sin --publish solo construye y firma, en este orden:
    los paquetes -devel que dice el README);
 3. hace el RPM firmado y comprobado (build_rpm.py), el ZIP y el código fuente (.tar.gz),
    y los reúne en build/release/ con la clave pública;
-4. los firma (tools/sign_release.py: ARCHIVO.asc, SHA256SUMS y SHA256SUMS.asc) y
+4. hace allí la AppImage (tools/bundle-appimage.py; salvo con --no-appimage) y el
+   Flatpak (tools/bundle-flatpak.py; salvo con --no-flatpak); cada uno corre las pruebas
+   con su propio Python, salvo con --no-tests;
+5. los firma (tools/sign_release.py: ARCHIVO.asc, SHA256SUMS y SHA256SUMS.asc) y
    comprueba cada firma solo con la clave pública que se publica;
-5. deja en dist/ el RPM, el ZIP y el .tar.gz, cada uno en lugar de los anteriores.
+6. deja en dist/ el RPM, el ZIP y el .tar.gz, cada uno en lugar de los anteriores (la
+   AppImage y el Flatpak no: GitHub los tiene).
 
 Con --publish, después (nunca con --working-tree):
 
-6. manda el RPM de código a Copr (proyecto nivaca/py-abbr), que lo compila para cada
+7. manda el RPM de código a Copr (proyecto nivaca/py-abbr), que lo compila para cada
    Fedora del proyecto, y espera el resultado; salvo con --no-copr. Copr va primero: si
    su compilación falla, nada llega a GitHub ni a Zenodo;
-7. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
+8. pone en HEAD la etiqueta vVERSIÓN firmada (git tag --sign) y la comprueba (git tag
    --verify); si la etiqueta ya está en otro commit, se detiene;
-8. sube main y la etiqueta a origin (GitHub, la única forja);
-9. hace la versión en GitHub (gh), o reemplaza sus archivos si ya existe; las notas son
+9. sube main y la etiqueta a origin (GitHub, la única forja);
+10. hace la versión en GitHub (gh), o reemplaza sus archivos si ya existe; las notas son
    la sección de la versión en CHANGELOG.md, o --notes-file;
-10. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect --packages:
+11. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect --packages:
     el árbol de la etiqueta y los archivos publicados, firmados y comprobados) y, salvo
     con --no-zenodo, lo sube y lo publica con un DOI nuevo (con --zenodo-draft queda
     como borrador); el token, de $ZENODO_TOKEN o del llavero, se revisa al empezar;
-11. borra build/release/ y build/zenodo/: GitHub y Zenodo ya tienen esos archivos.
+12. borra build/release/ y build/zenodo/: GitHub y Zenodo ya tienen esos archivos.
 
 Antes de hacer nada muestra las órdenes y pregunta; --yes no pregunta y --dry-run solo
 las muestra.
@@ -110,6 +115,12 @@ class Release:
                                capture_output=True).returncode != 0:
             sys.exit("the upload to Zenodo needs a token (see tools/zenodo.py check-token); "
                      "--no-zenodo leaves it out")
+        if not self.args.no_flatpak and not shutil.which("flatpak-builder"):
+            sys.exit("flatpak-builder is missing: sudo dnf install flatpak-builder (or use "
+                     "--no-flatpak)")
+        if not self.args.no_appimage and not (shutil.which("podman") or shutil.which("docker")):
+            sys.exit("the AppImage compiles dbus-python and PyGObject in a container: sudo dnf "
+                     "install podman (or use --no-appimage)")
         if self.args.publish and not self.args.no_copr and not shutil.which("copr-cli"):
             sys.exit("copr-cli is missing: sudo dnf install copr-cli (or use --no-copr)")
         self.fingerprint = build_rpm.signing_fingerprint(build_rpm.SIGNING_KEY)
@@ -131,8 +142,13 @@ class Release:
         """What is published, signed one by one."""
         # (de build/release/: el paso de Copr vacía build/rpm/)
         rpm = next(RELEASE.glob(f"{NAME}-{self.version}-*.noarch.rpm"))
-        return [RELEASE / rpm.name, RELEASE / f"{NAME}-{self.version}.zip",
-                RELEASE / f"{NAME}-{self.version}.tar.gz"]
+        files = [RELEASE / rpm.name, RELEASE / f"{NAME}-{self.version}.zip",
+                 RELEASE / f"{NAME}-{self.version}.tar.gz"]
+        if not self.args.no_appimage:
+            files.append(RELEASE / f"{NAME}-{self.version}-x86_64.AppImage")
+        if not self.args.no_flatpak:
+            files.append(RELEASE / f"{NAME}-{self.version}-x86_64.flatpak")
+        return files
 
     def build(self) -> None:
         if not self.args.no_tests:
@@ -147,6 +163,16 @@ class Release:
                   lambda: sh(sys.executable, "build_rpm.py"))
         self.step(f"Gather the RPM, the ZIP and the source in {RELEASE.relative_to(ROOT)}/",
                   self.gather)
+        # (sus pruebas, con el Python de cada paquete, salvo con --no-tests)
+        check = ["--no-check"] if self.args.no_tests else []
+        if not self.args.no_appimage:
+            self.step("Make the AppImage (tools/bundle-appimage.py)",
+                      lambda: sh(sys.executable, "tools/bundle-appimage.py", "--output",
+                                 str(RELEASE), *check))
+        if not self.args.no_flatpak:
+            self.step("Make the Flatpak (tools/bundle-flatpak.py)",
+                      lambda: sh(sys.executable, "tools/bundle-flatpak.py", "--output",
+                                 str(RELEASE), *check))
         self.step("Sign them, with SHA256SUMS, and check each signature with the public key",
                   self.sign)
         self.step("Keep the newest RPM, ZIP and .tar.gz in dist/", self.keep)
@@ -287,6 +313,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-uv", action="store_true",
                     help="don't run the tests in the uv environment (it needs the -devel "
                          "packages of D-Bus, GObject Introspection and cairo)")
+    ap.add_argument("--no-appimage", action="store_true", help="without the AppImage")
+    ap.add_argument("--no-flatpak", action="store_true", help="without the Flatpak")
     ap.add_argument("--no-copr", action="store_true",
                     help="with --publish: don't send the build to Copr")
     ap.add_argument("--no-zenodo", action="store_true",

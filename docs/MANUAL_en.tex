@@ -1,4 +1,4 @@
-\newcommand*{\version}{4.7.1}
+\newcommand*{\version}{4.8.0}
 
 \documentclass[12pt,
               article,
@@ -373,6 +373,66 @@ you move the folder, run \texttt{./install.sh} again.
 Use the package \emph{or} \texttt{install.sh}, not both. If both are
 installed, the copy of \texttt{install.sh} in your home folder wins; run
 \texttt{./uninstall.sh} before installing the RPM.
+
+\subsection{The AppImage}
+\label{sec:appimage}
+
+\index{appimage@AppImage}%
+For other Linux systems than Fedora, each release has an AppImage,
+\texttt{py-abbr-VERSION-x86\_64.AppImage}. It brings Python~3.14, Qt
+(PyQt6), dbus-python and PyGObject inside, and runs on systems with
+glibc~2.39 and GLib~2.80 or newer (Ubuntu~24.04, Debian~13, Fedora~40
+and later). The programs that py-abbr only calls (\texttt{wl-clipboard},
+\texttt{ydotool}, \texttt{kdialog}, \texttt{claude}\dots) are used from the
+system. Put the file in a folder where it can stay, and install it:
+
+\begin{verbatim}
+$ chmod +x py-abbr-4.8.0-x86_64.AppImage
+$ ./py-abbr-4.8.0-x86_64.AppImage install
+\end{verbatim}
+
+\noindent\texttt{install} does what \texttt{./install.sh} does
+(section~\ref{sec:install-sh}), with the same options, but the files it
+writes run the AppImage. If you move the file, or change it for a newer
+version, run \texttt{install} again with the new one. The other commands
+are those of \texttt{py-abbr}: \texttt{app} (also with nothing) opens the
+window, \texttt{settings} the settings dialog, \texttt{uninstall} removes
+it (\texttt{--purge} also your configuration), and the options of
+section~\ref{sec:cli} go to the runner.
+
+\subsection{The Flatpak}
+\label{sec:flatpak}
+
+\index{flatpak@Flatpak}%
+Each release has also a Flatpak, as one file,
+\texttt{py-abbr-VERSION-x86\_64.flatpak}. It uses the runtime
+\texttt{org.freedesktop.Platform}~26.08 of Flathub, which Flatpak
+installs from there by itself:
+
+\begin{verbatim}
+$ flatpak install --user py-abbr-4.8.0-x86_64.flatpak
+\end{verbatim}
+
+\noindent Then py-abbr is in the application menu and KRunner finds it.
+The commands are those of \texttt{py-abbr} after \texttt{flatpak run
+io.github.nivaca.AbbrApp}, for example \texttt{flatpak run
+io.github.nivaca.AbbrApp app --clip}. To update it, install the new file
+the same way; to remove it, \texttt{flatpak uninstall --user
+io.github.nivaca.AbbrApp}.
+
+This Flatpak is \emph{not} a sandbox. py-abbr pastes in other windows,
+watches the clipboard, talks with KWin, Klipper and KRunner, and runs your
+\ph{cmd:} commands; so the Flatpak sees the whole session bus and the
+files of the system, and runs the programs of the system with
+\texttt{flatpak-spawn --host}. It has no network: to ask Claude it uses
+the \texttt{claude} command of the system. In it the KRunner service is
+called \texttt{io.github.nivaca.AbbrApp.KRunner}, and the scheme of
+shortcuts is not installed (section~\ref{sec:shortcut}).
+
+\index{package or install.sh@package or \texttt{install.sh}}%
+All the packages share the configuration in \path{~/.config/py-abbr}.
+Install only one of them: the RPM, \texttt{install.sh}, the AppImage or
+the Flatpak.
 
 \subsection{Updating}
 

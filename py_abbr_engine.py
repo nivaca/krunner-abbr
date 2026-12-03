@@ -11,7 +11,6 @@ Linux Qt usa el de GLib).
 
 import os
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -38,6 +37,7 @@ from py_abbr_match import (BUILTIN_ID, BUILTINS, CASE_ID, CASE_WORD, CHAR_ID, CH
                                 match_reason, open_settings,
                                 run_builtin, run_chain, split_paste, typed_key, word_query)
 from py_abbr_i18n import language, tr
+from py_abbr_host import host_cmd, which
 from py_abbr_ai import AI_ICON, ask
 from py_abbr_template import (asks_ai, collect_answers, expand, is_lazy, needs_input,
                               runs_command, split_cursor)
@@ -132,15 +132,15 @@ def notify_copied(abbr: dict, text: str, verb: str = "Copied") -> None:
 
 def x11_window() -> list[str]:
     """Clases (en minúsculas) de la ventana activa en X11, con xprop; [] si no se sabe."""
-    if os.environ.get("XDG_SESSION_TYPE") == "wayland" or not shutil.which("xprop"):
+    if os.environ.get("XDG_SESSION_TYPE") == "wayland" or not which("xprop"):
         return []
     try:
-        root = subprocess.run(["xprop", "-root", "_NET_ACTIVE_WINDOW"], capture_output=True,
+        root = subprocess.run(host_cmd(["xprop", "-root", "_NET_ACTIVE_WINDOW"]), capture_output=True,
                               text=True, timeout=1).stdout
         m = re.search(r"window id # (0x[0-9a-f]+)", root)
         if not m:
             return []
-        out = subprocess.run(["xprop", "-id", m[1], "WM_CLASS"], capture_output=True,
+        out = subprocess.run(host_cmd(["xprop", "-id", m[1], "WM_CLASS"]), capture_output=True,
                              text=True, timeout=1).stdout
     except (OSError, subprocess.SubprocessError):
         return []

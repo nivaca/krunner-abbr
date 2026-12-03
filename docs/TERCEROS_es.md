@@ -56,6 +56,28 @@ software libre; py-abbr no la incluye, ni ninguna parte de ella, y solo la llama
 programa aparte cuando está instalada.
 
 
+Lo que traen la AppImage y el Flatpak, y con qué se hacen
+---------------------------------------------------------
+
+La AppImage y el Flatpak (desde la 4.8.0) llevan dentro parte del software de
+arriba, y se hacen con las herramientas de abajo. El código fuente de todo lo
+que llevan está donde apuntan los enlaces (PyPI, los sitios de cada proyecto, y
+Ubuntu para su GLib).
+
+| Software | Licencia | Dónde, y para qué |
+|---|---|---|
+| [Python](https://www.python.org) 3.14 | PSF-2.0 | Dentro de la AppImage, como lo compila python-appimage; el Flatpak usa el de su runtime |
+| [python-appimage](https://github.com/niess/python-appimage) (Valentin Niess) | GPL-3.0-or-later | Su AppImage de Python, que `tools/bundle-appimage.py` desempaqueta y usa como base de la de py-abbr; nada de su código está en py-abbr |
+| [PyQt6](https://www.riverbankcomputing.com/software/pyqt/), PyQt6-sip y el Qt 6 de las ruedas PyQt6-Qt6 (Riverbank Computing, The Qt Company) | GPL-3.0-only, BSD-2-Clause, LGPL-3.0-only | Dentro de los dos, como ruedas de PyPI (las versiones de `uv.lock`); Qt como biblioteca que se carga al ejecutarse |
+| [dbus-python](https://gitlab.freedesktop.org/dbus/dbus-python), [PyGObject](https://pygobject.gnome.org), [PyYAML](https://pyyaml.org) | MIT, LGPL-2.1-or-later, MIT | Dentro de los dos; dbus-python y PyGObject compilados desde su código de PyPI |
+| [GLib](https://gitlab.gnome.org/GNOME/glib): `libgirepository-2.0` y los typelib de GLib, GObject y Gio, de Ubuntu 24.04 | LGPL-2.1-or-later | Dentro de la AppImage, para PyGObject (el resto de GLib es el del sistema) |
+| [Freedesktop SDK](https://freedesktop-sdk.io): el runtime `org.freedesktop.Platform` 26.08 | MIT y las licencias de sus partes | La base del Flatpak, que se instala de Flathub; no va dentro del archivo `.flatpak` |
+| [appimagetool](https://github.com/AppImage/appimagetool) y su [runtime](https://github.com/AppImage/type2-runtime) (el proyecto AppImage) | MIT | Empaqueta la AppImage; su runtime es el comienzo del archivo |
+| [Flatpak](https://flatpak.org) y [flatpak-builder](https://github.com/flatpak/flatpak-builder) | LGPL-2.1-or-later | Construyen el Flatpak; dentro de él, `flatpak-spawn` corre los programas del sistema |
+| [meson-python](https://github.com/mesonbuild/meson-python), [pyproject-metadata](https://github.com/pypa/pyproject-metadata), [patchelf](https://github.com/NixOS/patchelf) | MIT, MIT, GPL-3.0-or-later | Solo para compilar dbus-python y PyGObject; se quitan del Flatpak después |
+| [Ubuntu](https://ubuntu.com) 24.04 (su imagen de contenedor) | Varias licencias libres | Solo el sistema donde se compilan dbus-python y PyGObject para la AppImage |
+
+
 Datos e ideas tomados de otros proyectos
 ----------------------------------------
 
@@ -83,4 +105,6 @@ Datos e ideas tomados de otros proyectos
 | [fcitx5-lua](https://github.com/fcitx/fcitx5-lua) | Weng Xuetian (CSSlayer) | LGPL-2.1-or-later | Código leído, no copiado (`src/addonloader/luaaddonstate.cpp`, `src/addonloader/base.lua`, `test/addon/testlua.conf`): cómo se declara un complemento de Lua y dónde lo busca fcitx5, y sus funciones `addQuickPhraseHandler` y `addConverter`, que usa el complemento de py-abbr. El complemento de py-abbr corre dentro de él cuando está instalado. |
 
 Los temas Sepia y Alto contraste, y el diseño de los temas (paletas enteras, el
-contraste revisado por una prueba), vienen de py-pdftools, del mismo autor.
+contraste revisado por una prueba), vienen de py-pdftools, del mismo autor. De
+ahí viene también la manera de hacer la AppImage: `tools/bundle-appimage.py`
+sigue al de py-pdftools.

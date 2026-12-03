@@ -17,6 +17,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from py_abbr_host import self_command
+
 if sys.version_info < (3, 14):
     sys.exit("py-abbr needs Python 3.14 or later.")
 
@@ -55,9 +57,14 @@ def passing_python(python: str) -> bool:
 
 def launcher(*args: str) -> str:
     """The command line that runs this program with args, for a .desktop file: `py-abbr
-    app` from the package; from the source, this Python and this file, or python3 if this
-    Python is a passing one."""
-    if Path(__file__).resolve().parent == PACKAGE_DIR and shutil.which("py-abbr"):
+    app` from the package, `flatpak run … app` from the Flatpak, the AppImage's path and
+    app from the AppImage; from the source, this Python and this file, or python3 if
+    this Python is a passing one."""
+    installed = self_command()
+    if installed:
+        # Flatpak ("flatpak run io.github.nivaca.AbbrApp app") o AppImage (su ruta)
+        cmd = [*installed, "app"]
+    elif Path(__file__).resolve().parent == PACKAGE_DIR and shutil.which("py-abbr"):
         cmd = ["py-abbr", "app"]
     else:
         python = sys.executable

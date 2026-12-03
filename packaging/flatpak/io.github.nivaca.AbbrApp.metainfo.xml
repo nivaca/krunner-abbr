@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Nicolas Vaughan -->
+<component type="desktop-application">
+  <id>io.github.nivaca.AbbrApp</id>
+  <name>py-abbr</name>
+  <summary>Abbreviation expander: a window of its own and a KRunner plugin</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.nivaca">
+    <name>Nicolas Vaughan</name>
+  </developer>
+  <description>
+    <p>
+      Type a keyword and an abbreviation in KRunner and get the expansion on the
+      clipboard, or pasted in the window you were using: dates in any format and
+      language, clipboard transformations, small forms, links that open in the
+      browser, Latin and Spanish helpers, and more. The same abbreviations work
+      without KRunner too, in a small window of their own.
+    </p>
+    <p>
+      This Flatpak is not sandboxed in practice: to paste in other windows, keep a
+      clipboard history and use the desktop's own tools it has the whole session
+      bus, the files of the system, and runs programs like wl-copy and ydotool
+      outside the sandbox. It shares the configuration in ~/.config/py-abbr with
+      the other packages.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.nivaca.AbbrApp.desktop</launchable>
+  <url type="homepage">https://github.com/nivaca/py-abbr</url>
+  <url type="bugtracker">https://github.com/nivaca/py-abbr/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

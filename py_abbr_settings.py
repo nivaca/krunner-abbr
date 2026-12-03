@@ -44,6 +44,7 @@ from py_abbr_app import autostart_enabled, set_autostart
 from py_abbr_form import apply_config_look, run_form
 from py_abbr_i18n import LANGUAGE_NAMES, LANGUAGES, tr, translate_widgets
 from py_abbr_themes import THEME_NAMES, apply_theme
+from py_abbr_host import host_cmd
 
 KEY_RE = re.compile(r"^\S+$")
 # the actions of the window that have a key, as the tab Keys names them
@@ -1466,7 +1467,7 @@ class SettingsDialog(QDialog):
             # starts: restart it, it comes back by itself the next time it's opened
             self.saved_prefix = settings["prefix"]
             try:
-                subprocess.Popen(["kquitapp6", "krunner"], stdout=subprocess.DEVNULL,
+                subprocess.Popen(host_cmd(["kquitapp6", "krunner"]), stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, start_new_session=True)
             except OSError:
                 pass
@@ -1494,7 +1495,7 @@ class SettingsDialog(QDialog):
         ) == QMessageBox.StandardButton.Yes:
             if not self.save():
                 return
-        subprocess.Popen(["xdg-open", str(self.path)], start_new_session=True)
+        subprocess.Popen(host_cmd(["xdg-open", str(self.path)]), start_new_session=True)
 
     def set_dirty(self, dirty: bool):
         self.dirty = dirty

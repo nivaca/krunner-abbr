@@ -15,9 +15,11 @@ from gi.repository import GLib
 
 from py_abbr_config import CONFIG_FILE, Config, Usage, ensure_config
 from py_abbr_engine import ACTIONS, Engine
+from py_abbr_host import IN_FLATPAK
 from py_abbr_i18n import tr
 
-SERVICE = "io.github.nivaca.AbbrKRunner"
+# en Flatpak el nombre ha de empezar por el id de la aplicación (io.github.nivaca.AbbrApp)
+SERVICE = "io.github.nivaca.AbbrApp.KRunner" if IN_FLATPAK else "io.github.nivaca.AbbrKRunner"
 OBJPATH = "/runner"
 IFACE = "org.kde.krunner1"
 

@@ -98,19 +98,29 @@ def own_action(clip: bool) -> list[str]:
     return [WINDOW_DESKTOP.name, "_launch", "py-abbr window", "py-abbr window"]
 
 
+def desktop_folders() -> list[Path]:
+    """Where .desktop files are: the user's, those Flatpak exports (the Flatpak's menu
+    entry) and the system's."""
+    flatpak = Path("flatpak") / "exports" / "share" / "applications"
+    return [APPLICATIONS, APPLICATIONS.parent / flatpak, Path("/var/lib") / flatpak,
+            Path("/usr/share/applications")]
+
+
 def runs_command(component: str, clip: bool) -> bool:
     """Whether the shortcut component (a .desktop file) runs `py-abbr app --clip` (clip)
     or `py-abbr app` (one made by hand in System Settings, say)."""
     if not component.endswith(".desktop"):
         return False
-    for folder in (APPLICATIONS, Path("/usr/share/applications")):
+    for folder in desktop_folders():
         path = folder / component
         if path.exists():
             text = path.read_text(errors="replace")
             exec_ = re.search(r"^Exec=(.*)$", text, re.M)
             command = exec_[1] if exec_ else ""
-            # "py-abbr app" o la ruta de py_abbr_app.py; sin --hidden (el autoarranque)
-            ours = re.search(r"py-abbr app\b|py_abbr_app\.py", command)
+            # "py-abbr app", la ruta de py_abbr_app.py, el Flatpak o la AppImage con app;
+            # sin --hidden (el autoarranque)
+            ours = re.search(r"py-abbr app\b|py_abbr_app\.py|nivaca\.AbbrApp app\b"
+                             r"|py-abbr[^/ ]*\.AppImage\"? app\b", command)
             if not ours or "--hidden" in command:
                 return False
             return ("--clip" in command) == clip

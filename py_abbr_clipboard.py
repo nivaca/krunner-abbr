@@ -19,7 +19,6 @@ import json
 import math
 import os
 import re
-import shutil
 import sqlite3
 import struct
 import subprocess
@@ -30,6 +29,7 @@ from pathlib import Path
 
 from py_abbr_config import STATE_DIR
 from py_abbr_filters import deaccent
+from py_abbr_host import host_cmd, which
 
 HISTORY_FILE = STATE_DIR / "clipboard.sqlite3"
 IMAGES_DIR = STATE_DIR / "clipboard-images"
@@ -322,7 +322,7 @@ def describe(item: dict) -> str:
 def run_quiet(cmd: list[str], limit: int | None = None, timeout: float = 3) -> bytes | None:
     """The output of cmd (up to limit bytes; None if longer, or if it failed)."""
     try:
-        done = subprocess.run(cmd, capture_output=True, timeout=timeout)
+        done = subprocess.run(host_cmd(cmd, watch=True), capture_output=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None
     if done.returncode != 0:
@@ -366,11 +366,11 @@ def read_wayland(source: str, state: str, max_bytes: int, images: bool,
 
 def wayland_can_watch() -> bool:
     """Whether the compositor lets wl-paste watch the clipboard (data control)."""
-    if not os.environ.get("WAYLAND_DISPLAY") or not shutil.which("wl-paste"):
+    if not os.environ.get("WAYLAND_DISPLAY") or not which("wl-paste"):
         return False
     # sin data control, --watch termina enseguida con un mensaje de error
     try:
-        probe = subprocess.Popen(["wl-paste", "--watch", "true"], stdout=subprocess.DEVNULL,
+        probe = subprocess.Popen(host_cmd(["wl-paste", "--watch", "true"]), stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL)
         try:
             probe.wait(0.5)
@@ -432,7 +432,7 @@ class Watcher:
                 flag = ["--primary"] if source == "primary" else []
                 # el contenido se descarta: solo avisa, con el estado de wl-paste
                 notifier = ["sh", "-c", 'cat >/dev/null; echo "${CLIPBOARD_STATE:-data}"']
-                self._spawn(["wl-paste", *flag, "--watch", *notifier], source)
+                self._spawn(host_cmd(["wl-paste", *flag, "--watch", *notifier], watch=True), source)
         elif self.backend == "xcb":
             env = {**os.environ, "QT_QPA_PLATFORM": "xcb"}
             args = [sys.executable, str(XCB_HELPER), *sources]

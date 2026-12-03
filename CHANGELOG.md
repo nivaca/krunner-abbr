@@ -4,6 +4,24 @@ All notable changes to py-abbr, called krunner-abbr until 3.0.0. The
 releases are on [GitHub](https://github.com/nivaca/py-abbr/releases) and,
 since 4.2.0, on [Zenodo](https://doi.org/10.5281/zenodo.24735541).
 
+## 4.8.0 — 2026-12-03
+
+- **An AppImage and a Flatpak**, in each release on GitHub, signed like the
+  rest. The AppImage brings its own Python 3.14, PyQt6, dbus-python and
+  PyGObject; `py-abbr-4.8.0-x86_64.AppImage install` registers it in
+  KRunner, in the application menu and in the shortcuts. The Flatpak
+  (`flatpak install --user py-abbr-4.8.0-x86_64.flatpak`) uses the runtime
+  of Flathub, `org.freedesktop.Platform` 26.08. It is not a real sandbox:
+  it sees the session bus and the files of the system, and runs `wl-copy`,
+  `ydotool`, `kdialog` and the other programs on the system with
+  `flatpak-spawn --host`, so that it can do all that the RPM does. All the
+  packages share the configuration in `~/.config/py-abbr`.
+- `tools/bundle-appimage.py` and `tools/bundle-flatpak.py` make them, and
+  run the tests with the Python of each package; `tools/release.py` makes
+  both (`--no-appimage` and `--no-flatpak` leave them out).
+- `install.sh` can write the commands of the AppImage in the files it
+  makes, instead of the Python of the folder.
+
 ## 4.7.1 — 2026-12-02
 
 - **A user manual**, in English and in Spanish (`docs/MANUAL_en.pdf`,

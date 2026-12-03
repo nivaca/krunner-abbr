@@ -33,6 +33,12 @@ os.environ["LANGUAGE"] = "en"  # the tests read the English texts (test_i18n set
 os.environ.pop("XDG_ACTIVATION_TOKEN", None)
 os.environ["PY_ABBR_NO_PLASMA"] = "1"  # never the real shortcuts of the session
 os.environ["PY_ABBR_NO_AI"] = "1"  # nunca una petición de verdad a Claude
+# como desde el código fuente, también dentro del Flatpak o con el Python de la AppImage
+# (test_host prueba esos dos casos a propósito)
+os.environ.pop("APPIMAGE", None)
+import py_abbr_host  # noqa: E402
+
+py_abbr_host.IN_FLATPAK = False
 
 # los módulos que importan algo de py_abbr_desktop con "from … import"
 USERS = ("py_abbr_desktop", "py_abbr_template", "py_abbr_match",

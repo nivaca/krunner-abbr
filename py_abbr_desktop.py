@@ -4,12 +4,13 @@
 
 import itertools
 import os
-import shutil
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+
+from py_abbr_host import IN_FLATPAK, host_cmd, which
 
 
 def debug(message: str) -> None:
@@ -48,9 +49,10 @@ def get_clipboard() -> str:
     except Exception:
         pass
     for cmd in (["wl-paste", "--no-newline"], ["xclip", "-o", "-selection", "clipboard"]):
-        if shutil.which(cmd[0]):
+        if which(cmd[0]):
             try:
-                return subprocess.run(cmd, capture_output=True, text=True, timeout=1).stdout
+                return subprocess.run(host_cmd(cmd, watch=True), capture_output=True, text=True,
+                                      timeout=1).stdout
             except Exception:
                 pass
     return ""
@@ -59,9 +61,10 @@ def get_clipboard() -> str:
 def get_selection() -> str:
     """The selected (highlighted) text: the primary selection."""
     for cmd in (["wl-paste", "--primary", "--no-newline"], ["xclip", "-o", "-selection", "primary"]):
-        if shutil.which(cmd[0]):
+        if which(cmd[0]):
             try:
-                return subprocess.run(cmd, capture_output=True, text=True, timeout=1).stdout
+                return subprocess.run(host_cmd(cmd, watch=True), capture_output=True, text=True,
+                                      timeout=1).stdout
             except Exception:
                 pass
     return ""
@@ -89,8 +92,8 @@ def set_clipboard(text: str, html_text: str | None = None) -> None:
     if html_text is not None:
         for cmd in (["wl-copy", "--type", "text/html"],
                     ["xclip", "-selection", "clipboard", "-t", "text/html"]):
-            if shutil.which(cmd[0]):
-                subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True,
+            if which(cmd[0]):
+                subprocess.Popen(host_cmd(cmd), stdin=subprocess.PIPE, text=True,
                                  start_new_session=True).communicate(html_text)
                 return
     try:
@@ -99,8 +102,9 @@ def set_clipboard(text: str, html_text: str | None = None) -> None:
     except Exception:
         pass
     for cmd in (["wl-copy"], ["xclip", "-selection", "clipboard"]):
-        if shutil.which(cmd[0]):
-            subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True, start_new_session=True).communicate(text)
+        if which(cmd[0]):
+            subprocess.Popen(host_cmd(cmd), stdin=subprocess.PIPE, text=True,
+                             start_new_session=True).communicate(text)
             return
     raise RuntimeError("no clipboard backend available (Klipper, wl-copy, xclip)")
 
@@ -108,8 +112,8 @@ def set_clipboard(text: str, html_text: str | None = None) -> None:
 def set_primary(text: str) -> None:
     """Put text in the primary selection (what the middle button pastes)."""
     for cmd in (["wl-copy", "--primary"], ["xclip", "-selection", "primary"]):
-        if shutil.which(cmd[0]):
-            subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True,
+        if which(cmd[0]):
+            subprocess.Popen(host_cmd(cmd), stdin=subprocess.PIPE, text=True,
                              start_new_session=True).communicate(text)
             return
 
@@ -117,9 +121,9 @@ def set_primary(text: str) -> None:
 def set_clipboard_image(path, mime: str) -> None:
     """Copy the picture in the file path, of type mime (image/png…)."""
     for cmd in (["wl-copy", "--type", mime], ["xclip", "-selection", "clipboard", "-t", mime]):
-        if shutil.which(cmd[0]):
+        if which(cmd[0]):
             with open(path, "rb") as data:  # wl-copy and xclip stay, serving it
-                subprocess.Popen(cmd, stdin=data, start_new_session=True,
+                subprocess.Popen(host_cmd(cmd), stdin=data, start_new_session=True,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return
     raise RuntimeError("no clipboard program for pictures (wl-copy, xclip)")
@@ -158,7 +162,7 @@ def paste_commands(combo: str = "ctrl+v", back: int = 0) -> list[list[str]]:
     if os.environ.get("XDG_SESSION_TYPE") != "wayland":  # on Wayland it reaches only XWayland
         cmds.append(["xdotool", "key", "--clearmodifiers",
                      "+".join([KEYS[m][2] for m in mods] + [KEYS[key][2]]), *["Left"] * back])
-    return [c for c in cmds if shutil.which(c[0])]
+    return [c for c in cmds if which(c[0])]
 
 
 # ---------------------------------------------------------------- RemoteDesktop portal
@@ -229,7 +233,8 @@ class Portal:
         import dbus
 
         bus = dbus.SessionBus()
-        if not self.registered:  # a name in the dialog and for the saved permission
+        # (en Flatpak el portal ya sabe el id de la aplicación: no hay que registrarse)
+        if not self.registered and not IN_FLATPAK:  # a name in the dialog and for the saved permission
             self.registered = True
             try:
                 bus.get_object(PORTAL, PORTAL_PATH).get_dbus_method(
@@ -335,7 +340,7 @@ def paste_clipboard(combo: str = "ctrl+v", back: int = 0) -> None:
     except Exception as e:
         errors.append(f"portal: {e}")
     for cmd in paste_commands(combo, back):
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        r = subprocess.run(host_cmd(cmd, watch=True), capture_output=True, text=True, timeout=5)
         if r.returncode == 0:
             debug(f"paste: {combo} sent with {cmd[0]}")
             return
@@ -385,5 +390,5 @@ def notify(summary: str, body: str = "", icon: str = "edit-paste") -> None:
 
 
 def open_url(target: str) -> None:
-    subprocess.Popen(["xdg-open", target.strip()], start_new_session=True,
+    subprocess.Popen(host_cmd(["xdg-open", target.strip()]), start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

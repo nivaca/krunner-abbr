@@ -14,6 +14,7 @@ from py_abbr_filters import (FILTERS, _cap, apply_filters, deaccent,
                                   parse_filter_chain)
 from py_abbr_i18n import tr
 from py_abbr_template import uses_arg
+from py_abbr_host import host_cmd
 
 
 SETTINGS_APP = Path(__file__).resolve().with_name("py_abbr_settings.py")
@@ -194,7 +195,7 @@ def run_builtin(cfg: Config, word: str) -> None:
     except Exception as e:
         notify(tr("Could not build the {} page").format(word), str(e), "dialog-error")
         return
-    subprocess.Popen(["xdg-open", str(path)], start_new_session=True)
+    subprocess.Popen(host_cmd(["xdg-open", str(path)]), start_new_session=True)
 
 
 NEW_TEXT_MAX = 100_000  # characters of a new abbreviation passed to the settings dialog

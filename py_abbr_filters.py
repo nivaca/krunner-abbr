@@ -17,6 +17,7 @@ import urllib.parse
 from datetime import datetime
 
 from py_abbr_ai import ai_filter
+from py_abbr_host import shell_cmd
 
 
 # ---------------------------------------------------------------- filters
@@ -439,7 +440,8 @@ def from_utf16(text: str) -> str:
 
 
 def shell_filter(text: str, command: str, *, timeout: float) -> str:
-    res = subprocess.run(command, shell=True, input=text, capture_output=True, text=True,
+    # (en Flatpak, con los programas del sistema)
+    res = subprocess.run(shell_cmd(command), input=text, capture_output=True, text=True,
                          timeout=timeout)
     return res.stdout.rstrip("\n")
 

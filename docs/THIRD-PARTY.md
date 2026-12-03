@@ -56,6 +56,28 @@ py-abbr does not include it nor any part of it, and only calls it as a separate 
 when it is installed.
 
 
+What the AppImage and the Flatpak bring, and what makes them
+------------------------------------------------------------
+
+The AppImage and the Flatpak (since 4.8.0) carry some of the software above
+inside, and are made with the tools below. The source of everything they carry
+is where the links point (PyPI, the projects' own sites, and Ubuntu for its
+GLib).
+
+| Software | Licence | Where, and what for |
+|---|---|---|
+| [Python](https://www.python.org) 3.14 | PSF-2.0 | Inside the AppImage, as built by python-appimage; the Flatpak uses the one of its runtime |
+| [python-appimage](https://github.com/niess/python-appimage) (Valentin Niess) | GPL-3.0-or-later | Its Python AppImage, unpacked and used as the base of py-abbr's AppImage by `tools/bundle-appimage.py`; none of its code is in py-abbr |
+| [PyQt6](https://www.riverbankcomputing.com/software/pyqt/), PyQt6-sip and the Qt 6 of the PyQt6-Qt6 wheels (Riverbank Computing, The Qt Company) | GPL-3.0-only, BSD-2-Clause, LGPL-3.0-only | Inside both, as wheels of PyPI (the versions of `uv.lock`); Qt as a library loaded at run time |
+| [dbus-python](https://gitlab.freedesktop.org/dbus/dbus-python), [PyGObject](https://pygobject.gnome.org), [PyYAML](https://pyyaml.org) | MIT, LGPL-2.1-or-later, MIT | Inside both; dbus-python and PyGObject compiled from their source of PyPI |
+| [GLib](https://gitlab.gnome.org/GNOME/glib): `libgirepository-2.0` and the typelibs of GLib, GObject and Gio, from Ubuntu 24.04 | LGPL-2.1-or-later | Inside the AppImage, for PyGObject (the rest of GLib is the one of the system) |
+| [Freedesktop SDK](https://freedesktop-sdk.io): the runtime `org.freedesktop.Platform` 26.08 | MIT and the licences of its parts | The base of the Flatpak, installed from Flathub; not inside the `.flatpak` file |
+| [appimagetool](https://github.com/AppImage/appimagetool) and its [runtime](https://github.com/AppImage/type2-runtime) (the AppImage project) | MIT | Packs the AppImage; its runtime is the start of the file |
+| [Flatpak](https://flatpak.org) and [flatpak-builder](https://github.com/flatpak/flatpak-builder) | LGPL-2.1-or-later | Build the Flatpak; inside it, `flatpak-spawn` runs the programs of the system |
+| [meson-python](https://github.com/mesonbuild/meson-python), [pyproject-metadata](https://github.com/pypa/pyproject-metadata), [patchelf](https://github.com/NixOS/patchelf) | MIT, MIT, GPL-3.0-or-later | Only to compile dbus-python and PyGObject; removed from the Flatpak afterwards |
+| [Ubuntu](https://ubuntu.com) 24.04 (its container image) | Various free licences | Only the system where dbus-python and PyGObject are compiled for the AppImage |
+
+
 Data and ideas taken from other projects
 ----------------------------------------
 
@@ -84,4 +106,5 @@ Data and ideas taken from other projects
 
 The themes Sepia and High contrast, and the design of the themes (whole
 palettes, the contrast checked by a test), come from py-pdftools, by the same
-author.
+author. So does the way the AppImage is made: `tools/bundle-appimage.py`
+follows the one of py-pdftools.

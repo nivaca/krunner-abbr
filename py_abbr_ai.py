@@ -9,9 +9,9 @@ al pulsar Enter, nunca mientras se escribe.
 """
 
 import os
-import shutil
 import subprocess
 from pathlib import Path
+from py_abbr_host import host_cmd, which
 
 BACKENDS = ("claude-code", "api")
 API_MODEL = "claude-opus-5-5"  # el de la API cuando [ai] model está vacío
@@ -65,7 +65,7 @@ def message(prompt: str, text: str) -> str:
 def ask_claude_code(prompt: str, text: str, settings: dict, run=subprocess.run) -> str:
     """Through the `claude` command: no tools, no session kept, no settings read."""
     command = settings["command"]
-    if shutil.which(command) is None:
+    if which(command) is None:
         raise AIError(f"The command “{command}” was not found. Install Claude Code, or "
                       "set [ai] backend = \"api\".")
     args = [command, "-p", "--tools", "", "--no-session-persistence", "--strict-mcp-config",
@@ -74,7 +74,7 @@ def ask_claude_code(prompt: str, text: str, settings: dict, run=subprocess.run) 
         args += ["--model", settings["model"]]
     try:
         # desde la carpeta personal: que no lea el CLAUDE.md de otra carpeta
-        res = run(args, input=message(prompt, text), capture_output=True, text=True,
+        res = run(host_cmd(args, watch=True), input=message(prompt, text), capture_output=True, text=True,
                   timeout=settings["timeout"], cwd=Path.home())
     except subprocess.TimeoutExpired:
         raise AIError(f"No answer in {settings['timeout']:.0f} s.") from None

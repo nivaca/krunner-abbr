@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from py_abbr_desktop import get_clipboard, get_clipboard_entry, get_selection
+from py_abbr_host import host_cmd, shell_cmd
 from py_abbr_filters import (apply_filters, calc, parse_filter_args, parse_filter_chain,
                                   split_spec, strftime_in)
 
@@ -154,11 +155,11 @@ def choices(default: str) -> list[str]:
 def kdialog_prompt(name: str, label: str, default: str) -> str | None:
     """Ask with a KDE dialog; None if cancelled."""
     if name == "opt":
-        res = subprocess.run(["kdialog", "--title", "py-abbr", "--yesnocancel", label])
+        res = subprocess.run(host_cmd(["kdialog", "--title", "py-abbr", "--yesnocancel", label]))
         return {0: "1", 1: ""}.get(res.returncode)
     if name == "askdate":
-        res = subprocess.run(["kdialog", "--title", "py-abbr", "--calendar", label,
-                              "--dateformat", "yyyy-MM-dd"], capture_output=True, text=True)
+        res = subprocess.run(host_cmd(["kdialog", "--title", "py-abbr", "--calendar", label,
+                                       "--dateformat", "yyyy-MM-dd"]), capture_output=True, text=True)
         return res.stdout.strip() if res.returncode == 0 else None
     if name == "choose":
         options = choices(default)
@@ -167,7 +168,7 @@ def kdialog_prompt(name: str, label: str, default: str) -> str | None:
     else:
         box = "--textinputbox" if name == "asktext" else "--inputbox"
         cmd = ["kdialog", "--title", "py-abbr", box, label, default]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(host_cmd(cmd), capture_output=True, text=True)
     return res.stdout.removesuffix("\n") if res.returncode == 0 else None
 
 
@@ -319,8 +320,9 @@ def expand(template: str, arg: str = "", timeout: float = CMD_TIMEOUT,
                 env.setdefault("ABBR_ASK", value)
             if "ABBR_INPUT" in spec:
                 env["ABBR_INPUT"] = (arg or clip()).strip()
+            # (en Flatpak corre en el sistema, con las variables ABBR_*)
             res = subprocess.run(
-                spec, shell=True, capture_output=True, text=True, timeout=timeout, env=env
+                shell_cmd(spec, env), capture_output=True, text=True, timeout=timeout, env=env
             )
             return res.stdout.rstrip("\n")
         raise ValueError(f"unknown placeholder {m[0]}")

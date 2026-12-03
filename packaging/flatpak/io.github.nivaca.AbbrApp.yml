@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Nicolas Vaughan
+#
+# El Flatpak de py-abbr. No se construye desde aquí: tools/bundle-flatpak.py copia este
+# archivo a build/flatpak/, escribe a su lado python3-modules.json (las ruedas y fuentes
+# de uv.lock, con su sha256) y la carpeta py-abbr/ con el código, y llama a
+# flatpak-builder. La construcción no usa la red: flatpak-builder descarga antes las
+# fuentes y comprueba su sha256.
+app-id: io.github.nivaca.AbbrApp
+# Python 3.14 (el runtime de KDE 6.11 aún trae 3.13)
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: py-abbr
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # the whole session bus: KRunner, KWin, Klipper, kglobalaccel, the portals,
+  # notifications, and flatpak-spawn --host for wl-copy, ydotool, kdialog...
+  - --socket=session-bus
+  # los archivos del sistema: la configuración (también la que es un enlace a otra
+  # carpeta), los complementos de fcitx5, el arranque con la sesión, los datos de CLDR
+  - --filesystem=host
+  - --filesystem=host-os:ro
+  # sin red: Claude se pregunta con la orden claude del sistema ([ai] backend =
+  # "claude-code"); la biblioteca anthropic de backend = "api" no va en el Flatpak
+modules:
+  - python3-modules.json
+
+  - name: py-abbr
+    buildsystem: simple
+    build-commands:
+      - install -d /app/share/py-abbr
+      - install -m 644 py_abbr*.py py_abbr_fcitx.lua abbreviations.toml /app/share/py-abbr/
+      - install -Dm 755 packaging/flatpak/py-abbr /app/bin/py-abbr
+      # the window, in the application menu (Flatpak writes "flatpak run" in Exec)
+      - install -Dm 644 packaging/io.github.nivaca.AbbrApp.desktop /app/share/applications/io.github.nivaca.AbbrApp.desktop
+      - install -Dm 644 packaging/io.github.nivaca.AbbrApp.svg /app/share/icons/hicolor/scalable/apps/io.github.nivaca.AbbrApp.svg
+      # el complemento de KRunner y su servicio de D-Bus: Flatpak solo exporta nombres que
+      # empiecen por el id de la aplicación, de ahí io.github.nivaca.AbbrApp.KRunner
+      - >-
+        sed -e 's/__VERSION__/'"$(sed -n 's/^__version__ = "\(.*\)"/\1/p' py_abbr.py)"'/'
+        -e 's/^X-Plasma-DBusRunner-Service=.*/X-Plasma-DBusRunner-Service=io.github.nivaca.AbbrApp.KRunner/'
+        packaging/krunner-abbr.desktop > krunner.desktop
+      - install -Dm 644 krunner.desktop /app/share/krunner/dbusplugins/io.github.nivaca.AbbrApp.KRunner.desktop
+      - install -d /app/share/dbus-1/services
+      - printf '[D-BUS Service]\nName=io.github.nivaca.AbbrApp.KRunner\nExec=/app/bin/py-abbr\n' > /app/share/dbus-1/services/io.github.nivaca.AbbrApp.KRunner.service
+      - install -Dm 644 packaging/flatpak/io.github.nivaca.AbbrApp.metainfo.xml /app/share/metainfo/io.github.nivaca.AbbrApp.metainfo.xml
+      - install -Dm 644 LICENSE /app/share/licenses/py-abbr/LICENSE
+    sources:
+      - type: dir
+        path: py-abbr
